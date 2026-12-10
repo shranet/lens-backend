@@ -7,9 +7,9 @@ Panel API va MCP (`cmd/lens`), serverlar va dev konteynerlar bilan işlaydigan a
 
 ```bash
 cd ~/projects/shranet-lens/lens-backend
-cp env.example .env && chmod 600 .env
+cp env.example .env && chmod 600 .env   # SLENS_TAG, SLENS_WEB_TAG — scripts/release.sh chiqargan qiymatlar
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
-docker compose up -d --build
+docker compose pull && docker compose up -d
 # birinçi admin (parol so'raladi, ekranda kórinmaydi):
 read -rsp 'Parol: ' P; echo; printf '%s\n' "$P" | docker compose exec -T backend lens admin create --login shranet --name Shranet; unset P
 ```
@@ -27,15 +27,17 @@ Kerak bo'ladi:
 | Servis | Image | Nima |
 |---|---|---|
 | `postgres` | postgres:18.6 | lens bazasi (volume `slens_pgdata`) |
-| `backend` | slens-backend:local | `/api`, `/mcp`; migratsiyalar ishga tuşganda |
-| `agent` | slens-agent:local | `~/.ssh` (ro), proyektlar (ro), docker socket; volume `slens-state` (IDE tóplamlari, SSH kalitlari, dev holati) |
-| `web` | slens-web:local | `../lens-web`; `${LENS_BIND}:${LENS_PORT}` → 8080 |
+| `backend` | slens/backend | `/api`, `/mcp`; migratsiyalar ishga tuşganda |
+| `agent` | slens/agent | `~/.ssh` (ro), proyektlar (ro), docker socket; volume `slens-state` (IDE tóplamlari, SSH kalitlari, dev holati) |
+| `web` | slens/web | `../lens-web`; `${LENS_BIND}:${LENS_PORT}` → 8080 |
 
 Dev konteynerlar: `slens-dev-<user>.<papka>` (`docker ps --filter label=uz.shranet.slens.dev`), volume lari
 `…_ws`, `…_home`, `…_hostkeys`; image lar `slens-dev/devbox:<hash>`. Portlar: SSH 25000–25999, IDE 26000–26999 (faqat
 `DEV_HOST_IP` da).
 
 ## Ishlab chiqiş
+
+- `scripts/release.sh` — uchala image ni yiǵib `127.0.0.1:5000/slens/*` ga yozadi, teglarni chiqaradi (shranet `127.0.0.1:5001` dan tortadi).
 
 - `scripts/test.sh` — gofmt, migratsiya, `go vet`, `go test -race` vaqtinçalik postgres:18.6 bilan (konteyner va
   tarmoq oxirida óçadi). Bitta test: `scripts/test.sh -run TestAuth ./internal/web`.

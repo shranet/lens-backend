@@ -1,4 +1,5 @@
-# lens (shranet): shranet ning rootless docker ida. ~/projects/shranet-lens/lens-backend da: docker compose up -d --build
+# lens (shranet): shranet ning rootless docker ida. Image lar PC registry dan (scripts/release.sh yozadi, teglar .env da):
+#   cd ~/projects/shranet-lens/lens-backend && docker compose pull && docker compose up -d
 name: slens
 
 services:
@@ -19,8 +20,7 @@ services:
     restart: unless-stopped
 
   backend:
-    build: {context: ., target: backend}
-    image: slens-backend:local
+    image: ${SLENS_REGISTRY:-127.0.0.1:5001}/slens/backend:${SLENS_TAG:?.env da SLENS_TAG}
     environment:
       DATABASE_URL: postgres://slens:${POSTGRES_PASSWORD}@postgres:5432/slens?sslmode=disable
       AGENT_SOCKET: /run/slens/agent.sock
@@ -32,8 +32,7 @@ services:
 
   # Serverlar (SSH root, shranet kaliti), docker (dev konteynerlar) va proyektlar papkasi — faqat shu yerda.
   agent:
-    build: {context: ., target: agent}
-    image: slens-agent:local
+    image: ${SLENS_REGISTRY:-127.0.0.1:5001}/slens/agent:${SLENS_TAG:?.env da SLENS_TAG}
     environment:
       AGENT_SOCKET: /run/slens/agent.sock
       PROJECTS_DIR: /srv/data/claude/projects
@@ -55,8 +54,7 @@ services:
     restart: unless-stopped
 
   web:
-    build: {context: ../lens-web}
-    image: slens-web:local
+    image: ${SLENS_REGISTRY:-127.0.0.1:5001}/slens/web:${SLENS_WEB_TAG:?.env da SLENS_WEB_TAG}
     environment:
       API_UPSTREAM: backend:8080
     ports:
