@@ -1,0 +1,199 @@
+// Package agent — serverga (SSH root), docker socket va proyektlar papkasiga kira oladigan yagona jarayon. Backend
+// bilan faqat unix socket orqali (agentapi); tarmoq porti yóq. Har sórovni ózi tekşiradi: backend buzilsa ham
+// serverda ixtiyoriy buyruq bajarib, ixtiyoriy faylni óqib yoki ixtiyoriy konteyner ishga tuşirib bólmaydi.
+package agent
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"io"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/exec"
+	"syscall"
+	"time"
+
+	"github.com/shranet/lens-backend/internal/agentapi"
+)
+
+// Config — muhit ózgaruvchilaridan (cmd/lens-agent).
+type Config struct {
+	Socket        string
+	ProjectsDir   string
+	StateDir      string
+	StateVolume   string
+	DevHostIP     string
+	DevPublicHost string
+	DevMaxRunning int
+	DevIdle       time.Duration
+	DevMaxUptime  time.Duration
+}
+
+// Agent — holat: tunnellar, parollar keşi, dev oplari.
+type Agent struct {
+	cfg     Config
+	log     *slog.Logger
+	tunnels tunnelPool
+	creds   credCache
+	dev     devs
+	baseCtx context.Context
+	dbSem   chan struct{}
+	logSem  chan struct{}
+}
+
+func New(cfg Config, log *slog.Logger) *Agent {
+	return &Agent{cfg: cfg, log: log, dbSem: make(chan struct{}, 4), logSem: make(chan struct{}, 3)}
+}
+
+// setGroup — bola jarayon óz guruhida; ctx tugasa butun guruh óldiriladi (ssh, docker build qoldiqlari qolmasin).
+func setGroup(cmd *exec.Cmd) {
+	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	cmd.Cancel = func() error {
+		if cmd.Process == nil {
+			return nil
+		}
+		return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
+	}
+	cmd.WaitDelay = 5 * time.Second
+}
+
+const maxRequest = 256 << 10
+
+// Run — socket da tinglaydi, ctx tugaguncha.
+func (a *Agent) Run(ctx context.Context) error {
+	a.baseCtx = ctx
+	_ = os.Remove(a.cfg.Socket)
+	ln, err := net.Listen("unix", a.cfg.Socket)
+	if err != nil {
+		return err
+	}
+	// Socket volume i faqat backend va agentda; backend boşqa uid bilan (distroless nonroot) — 0666.
+	if err := os.Chmod(a.cfg.Socket, 0o666); err != nil {
+		return err
+	}
+	srv := &http.Server{Handler: a.routes(), ReadHeaderTimeout: 10 * time.Second}
+	go a.devWatch(ctx)
+	go func() {
+		<-ctx.Done()
+		sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(sctx)
+		a.tunnels.closeAll()
+	}()
+	a.log.Info("agent tayyor", "socket", a.cfg.Socket, "projects", a.cfg.ProjectsDir)
+	if err := srv.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
+		return err
+	}
+	return nil
+}
+
+func (a *Agent) routes() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /v1/folders", func(w http.ResponseWriter, r *http.Request) {
+		fs, err := a.folders()
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		writeJSON(w, agentapi.FoldersResult{Folders: fs})
+	})
+	mux.HandleFunc("POST /v1/project/info", handle(a, func(ctx context.Context, req agentapi.InfoRequest) (any, error) {
+		p, err := a.loadProject(ctx, req.Folder)
+		if err != nil {
+			return nil, err
+		}
+		return p.info, nil
+	}))
+	mux.HandleFunc("POST /v1/db", handle(a, func(ctx context.Context, req agentapi.DBRequest) (any, error) {
+		select {
+		case a.dbSem <- struct{}{}:
+			defer func() { <-a.dbSem }()
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		return a.handleDB(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/db/apply", handle(a, func(ctx context.Context, req agentapi.ApplyRequest) (any, error) {
+		return a.handleApply(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/logs", handle(a, func(ctx context.Context, req agentapi.LogsRequest) (any, error) {
+		select {
+		case a.logSem <- struct{}{}:
+			defer func() { <-a.logSem }()
+		case <-ctx.Done():
+			return nil, ctx.Err()
+		}
+		return a.handleLogs(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/dev/status", handle(a, func(ctx context.Context, req agentapi.DevRequest) (any, error) {
+		if err := a.devCheck(req); err != nil {
+			return nil, err
+		}
+		return a.devStatus(ctx, req), nil
+	}))
+	mux.HandleFunc("POST /v1/dev/start", handle(a, func(ctx context.Context, req agentapi.DevRequest) (any, error) {
+		if err := a.devCheck(req); err != nil {
+			return nil, err
+		}
+		return a.devStart(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/dev/stop", handle(a, func(ctx context.Context, req agentapi.DevRequest) (any, error) {
+		if err := a.devCheck(req); err != nil {
+			return nil, err
+		}
+		return a.devStop(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/dev/reset", handle(a, func(ctx context.Context, req agentapi.DevRequest) (any, error) {
+		if err := a.devCheck(req); err != nil {
+			return nil, err
+		}
+		return a.devReset(ctx, req)
+	}))
+	mux.HandleFunc("GET /v1/dev/list", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, a.devList(r.Context()))
+	})
+	return mux
+}
+
+// handle — JSON sórovni óqiydi (nomaʼlum maydon — xato), fn natijasini yozadi.
+func handle[T any](a *Agent, fn func(ctx context.Context, req T) (any, error)) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req T
+		dec := json.NewDecoder(io.LimitReader(r.Body, maxRequest))
+		dec.DisallowUnknownFields()
+		if err := dec.Decode(&req); err != nil {
+			a.fail(w, failure(agentapi.CodeRejected, "sórov yaroqsiz"))
+			return
+		}
+		res, err := fn(r.Context(), req)
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		writeJSON(w, res)
+	}
+}
+
+func (a *Agent) fail(w http.ResponseWriter, err error) {
+	var f *agentapi.Failure
+	var pg *pgFailure
+	switch {
+	case errors.As(err, &f):
+	case errors.As(err, &pg):
+		f = failure("pg_error", pg.Error())
+	default:
+		a.log.Error("agent", "err", err)
+		f = failure(agentapi.CodeInternal, msgInternal)
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusUnprocessableEntity)
+	_ = json.NewEncoder(w).Encode(f)
+}
+
+func writeJSON(w http.ResponseWriter, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	_ = json.NewEncoder(w).Encode(v)
+}

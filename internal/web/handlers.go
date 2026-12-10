@@ -1,0 +1,689 @@
+package web
+
+import (
+	"errors"
+	"net/http"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/jackc/pgx/v5/pgtype"
+	"golang.org/x/crypto/ssh"
+
+	"github.com/shranet/lens-backend/internal/agentapi"
+	"github.com/shranet/lens-backend/internal/core"
+	"github.com/shranet/lens-backend/internal/db"
+)
+
+var loginPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,30}$`)
+
+func tsz(t time.Time) pgtype.Timestamptz { return pgtype.Timestamptz{Time: t, Valid: true} }
+
+func ts(t pgtype.Timestamptz) *time.Time {
+	if !t.Valid {
+		return nil
+	}
+	return &t.Time
+}
+
+func pathID(r *http.Request) (int64, error) {
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		return 0, bad("id yaroqsiz")
+	}
+	return id, nil
+}
+
+// --- profil ---
+
+func (s *Server) changePassword(w http.ResponseWriter, r *http.Request, u core.User) error {
+	var in struct {
+		Old string `json:"old"`
+		New string `json:"new"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	row, err := s.core.Q.GetUser(r.Context(), u.ID)
+	if err != nil {
+		return err
+	}
+	if !core.CheckPassword(row.PasswordHash, in.Old) {
+		return bad("Joriy parol notóǵri.")
+	}
+	if err := core.ValidatePassword(in.New); err != nil {
+		return bad(err.Error())
+	}
+	hash, err := core.HashPassword(in.New)
+	if err != nil {
+		return err
+	}
+	if err := s.core.Q.UpdateUserPassword(r.Context(), db.UpdateUserPasswordParams{ID: u.ID, PasswordHash: hash}); err != nil {
+		return err
+	}
+	if c, err := r.Cookie(cookieName); err == nil {
+		_ = s.core.Q.DeleteOtherSessions(r.Context(), db.DeleteOtherSessionsParams{UserID: u.ID, TokenHash: core.HashToken(c.Value)})
+	}
+	_ = s.core.Audit(r.Context(), u, "", "password_change", true, nil)
+	return writeJSON(w, map[string]bool{"ok": true})
+}
+
+func (s *Server) listKeys(w http.ResponseWriter, r *http.Request, u core.User) error {
+	keys, err := s.core.Q.ListSSHKeys(r.Context(), u.ID)
+	if err != nil {
+		return err
+	}
+	out := make([]map[string]any, 0, len(keys))
+	for _, k := range keys {
+		out = append(out, map[string]any{"id": k.ID, "fingerprint": k.Fingerprint, "comment": k.Comment, "created_at": ts(k.CreatedAt)})
+	}
+	return writeJSON(w, out)
+}
+
+// addKey — bitta OpenSSH ochiq kalit (maxfiy kalit, variant va bir necha qator — rad).
+func (s *Server) addKey(w http.ResponseWriter, r *http.Request, u core.User) error {
+	var in struct {
+		Key string `json:"key"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	line := strings.TrimSpace(in.Key)
+	if strings.Contains(line, "PRIVATE KEY") {
+		return bad("Bu maxfiy kalit! Faqat .pub (ochiq kalit) ni qóying.")
+	}
+	if strings.ContainsAny(line, "\r\n") || len(line) > 16384 {
+		return bad("Bitta qator — bitta ochiq kalit.")
+	}
+	pub, comment, options, rest, err := ssh.ParseAuthorizedKey([]byte(line))
+	if err != nil || len(options) > 0 || len(rest) > 0 {
+		return bad("Ochiq kalit yaroqsiz (ssh-ed25519 AAAA… kórinişida, variantsiz).")
+	}
+	switch pub.Type() {
+	case ssh.KeyAlgoED25519, ssh.KeyAlgoRSA, ssh.KeyAlgoECDSA256, ssh.KeyAlgoECDSA384, ssh.KeyAlgoECDSA521,
+		ssh.KeyAlgoSKED25519, ssh.KeyAlgoSKECDSA256:
+	default:
+		return bad("Bu kalit turi qóllab-quvvatlanmaydi.")
+	}
+	comment = strings.Map(func(r rune) rune {
+		if r < 0x20 || r == 0x7f {
+			return -1
+		}
+		return r
+	}, comment)
+	if utf8.RuneCountInString(comment) > 100 {
+		comment = string([]rune(comment)[:100])
+	}
+	norm := strings.TrimSpace(string(ssh.MarshalAuthorizedKey(pub)))
+	if comment != "" {
+		norm += " " + comment
+	}
+	id, err := s.core.Q.CreateSSHKey(r.Context(), db.CreateSSHKeyParams{UserID: u.ID, PublicKey: norm,
+		Fingerprint: ssh.FingerprintSHA256(pub), Comment: comment})
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23505" {
+		return bad("Bu kalit allaqaçon qóşilgan.")
+	}
+	if err != nil {
+		return err
+	}
+	_ = s.core.Audit(r.Context(), u, "", "ssh_key_add", true, map[string]any{"fingerprint": ssh.FingerprintSHA256(pub)})
+	return writeJSON(w, map[string]any{"id": id})
+}
+
+func (s *Server) deleteKey(w http.ResponseWriter, r *http.Request, u core.User) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	n, err := s.core.Q.DeleteSSHKey(r.Context(), db.DeleteSSHKeyParams{ID: id, UserID: u.ID})
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return &core.Error{Status: http.StatusNotFound, Code: "not_found", Message: "Kalit topilmadi."}
+	}
+	_ = s.core.Audit(r.Context(), u, "", "ssh_key_delete", true, map[string]any{"id": id})
+	return writeJSON(w, map[string]bool{"ok": true})
+}
+
+func (s *Server) listTokens(w http.ResponseWriter, r *http.Request, u core.User) error {
+	rows, err := s.core.Q.ListTokens(r.Context(), u.ID)
+	if err != nil {
+		return err
+	}
+	out := make([]map[string]any, 0, len(rows))
+	for _, t := range rows {
+		out = append(out, map[string]any{"id": t.ID, "name": t.Name, "prefix": t.Prefix,
+			"created_at": ts(t.CreatedAt), "last_used_at": ts(t.LastUsedAt)})
+	}
+	return writeJSON(w, out)
+}
+
+// TokenPrefix — MCP tokenlari boşi (qaysi tizimniki ekani kórinsin).
+const TokenPrefix = "slens_"
+
+func (s *Server) createToken(w http.ResponseWriter, r *http.Request, u core.User) error {
+	var in struct {
+		Name string `json:"name"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	in.Name = strings.TrimSpace(in.Name)
+	if n := utf8.RuneCountInString(in.Name); n < 1 || n > 60 {
+		return bad("Nom 1..60 belgi.")
+	}
+	token, hash, err := core.NewToken(TokenPrefix)
+	if err != nil {
+		return err
+	}
+	id, err := s.core.Q.CreateToken(r.Context(), db.CreateTokenParams{UserID: u.ID, Name: in.Name, Prefix: token[:len(TokenPrefix)+4], TokenHash: hash})
+	if err != nil {
+		return err
+	}
+	_ = s.core.Audit(r.Context(), u, "", "token_create", true, map[string]any{"id": id, "name": in.Name})
+	return writeJSON(w, map[string]any{"id": id, "token": token})
+}
+
+func (s *Server) revokeToken(w http.ResponseWriter, r *http.Request, u core.User) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	n, err := s.core.Q.RevokeToken(r.Context(), db.RevokeTokenParams{ID: id, UserID: u.ID})
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return &core.Error{Status: http.StatusNotFound, Code: "not_found", Message: "Token topilmadi."}
+	}
+	_ = s.core.Audit(r.Context(), u, "", "token_revoke", true, map[string]any{"id": id})
+	return writeJSON(w, map[string]bool{"ok": true})
+}
+
+// --- proyektlar ---
+
+func (s *Server) projects(w http.ResponseWriter, r *http.Request, u core.User) error {
+	ps, err := s.core.Projects(r.Context(), u)
+	if err != nil {
+		return err
+	}
+	out := make([]map[string]any, 0, len(ps))
+	for _, p := range ps {
+		out = append(out, map[string]any{"folder": p.Folder, "targets": s.core.Targets(r.Context(), p.Folder)})
+	}
+	return writeJSON(w, out)
+}
+
+func (s *Server) project(w http.ResponseWriter, r *http.Request, u core.User) error {
+	folder := r.PathValue("folder")
+	p, err := s.core.Project(r.Context(), u, folder)
+	if err != nil {
+		return err
+	}
+	info, err := s.core.Agent.Info(r.Context(), folder)
+	if err != nil {
+		return err
+	}
+	applied, err := s.core.Q.ListApplied(r.Context(), p.ID)
+	if err != nil {
+		return err
+	}
+	targets := make([]map[string]any, 0, len(info.Targets))
+	for _, t := range info.Targets {
+		m := map[string]any{"name": t.Name, "kind": t.Kind, "server": t.Server, "error": t.Error, "applied_sha": nil, "applied_at": nil}
+		for _, a := range applied {
+			if a.Target == t.Name {
+				m["applied_sha"], m["applied_at"] = a.ConfSha, ts(a.AppliedAt)
+			}
+		}
+		targets = append(targets, m)
+	}
+	repos := info.Repos
+	if repos == nil {
+		repos = []string{}
+	}
+	dbs := info.DBs
+	if dbs == nil {
+		dbs = []string{}
+	}
+	out := map[string]any{
+		"folder":    folder,
+		"docs_repo": info.DocsRepo,
+		"repos":     repos,
+		"targets":   targets,
+		"db_conf": map[string]any{"present": info.DBConf.Present, "sha": info.DBConf.SHA, "error": info.DBConf.Error,
+			"dbs": dbs, "text": info.DBConf.Text, "path": info.DBConf.Path},
+		"log_conf": map[string]any{"present": info.LogConf.Present, "project": info.LogProject, "error": info.LogConf.Error},
+		"devbox":   map[string]any{"present": info.Devbox.Present, "error": info.Devbox.Error},
+	}
+	if u.IsAdmin {
+		members, err := s.core.Q.ListMembers(r.Context(), p.ID)
+		if err != nil {
+			return err
+		}
+		ms := make([]map[string]any, 0, len(members))
+		for _, m := range members {
+			ms = append(ms, map[string]any{"id": m.ID, "login": m.Login, "name": m.Name})
+		}
+		out["members"] = ms
+	}
+	return writeJSON(w, out)
+}
+
+func (s *Server) dbList(w http.ResponseWriter, r *http.Request, u core.User) error {
+	res, err := s.core.DB(r.Context(), u, r.PathValue("folder"), agentapi.DBRequest{Kind: agentapi.DBKindList, Target: r.URL.Query().Get("target")})
+	if err != nil {
+		return err
+	}
+	dbs := res.Databases
+	if dbs == nil {
+		dbs = []string{}
+	}
+	return writeJSON(w, map[string]any{"databases": dbs})
+}
+
+func (s *Server) dbSchema(w http.ResponseWriter, r *http.Request, u core.User) error {
+	q := r.URL.Query()
+	res, err := s.core.DB(r.Context(), u, r.PathValue("folder"), agentapi.DBRequest{Kind: agentapi.DBKindSchema, Target: q.Get("target"), DB: q.Get("db")})
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, map[string]any{"columns": res.Columns, "rows": res.Rows, "truncated": res.Truncated})
+}
+
+func (s *Server) dbQuery(w http.ResponseWriter, r *http.Request, u core.User) error {
+	var in struct {
+		Target string `json:"target"`
+		DB     string `json:"db"`
+		SQL    string `json:"sql"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	res, err := s.core.DB(r.Context(), u, r.PathValue("folder"), agentapi.DBRequest{Kind: agentapi.DBKindQuery, Target: in.Target, DB: in.DB, SQL: in.SQL})
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, res)
+}
+
+// dbApply — admin: target serverida ruxsatlarni órnatiş (boşqa proyektlar qoidalari bilan birga).
+func (s *Server) dbApply(w http.ResponseWriter, r *http.Request, u core.User) error {
+	folder := r.PathValue("folder")
+	var in struct {
+		Target string `json:"target"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	p, err := s.core.Project(r.Context(), u, folder)
+	if err != nil {
+		return err
+	}
+	all, err := s.core.Q.ListProjects(r.Context())
+	if err != nil {
+		return err
+	}
+	others := make([]string, 0, len(all))
+	for _, o := range all {
+		others = append(others, o.Folder)
+	}
+	ctx := r.Context()
+	res, err := s.core.Agent.Apply(ctx, agentapi.ApplyRequest{Folder: folder, Target: in.Target, Others: others})
+	if err != nil {
+		_ = s.core.Audit(ctx, u, folder, "db_apply", false, map[string]any{"target": in.Target, "error": err.Error()})
+		return err
+	}
+	_ = s.core.Audit(ctx, u, folder, "db_apply", res.OK, map[string]any{"target": in.Target, "sha": res.SHA})
+	if res.OK {
+		target := in.Target
+		if target == "" {
+			target = "prod"
+		}
+		if err := s.core.Q.SetApplied(ctx, db.SetAppliedParams{ProjectID: p.ID, Target: target, ConfSha: res.SHA,
+			AppliedBy: pgtype.Int8{Int64: u.ID, Valid: true}}); err != nil {
+			return err
+		}
+	}
+	return writeJSON(w, map[string]any{"ok": res.OK, "output": res.Output})
+}
+
+func (s *Server) logs(w http.ResponseWriter, r *http.Request, u core.User) error {
+	var in agentapi.LogsRequest
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	res, err := s.core.Logs(r.Context(), u, r.PathValue("folder"), in)
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, res)
+}
+
+// --- dev konteyner ---
+
+func (s *Server) devStatus(w http.ResponseWriter, r *http.Request, u core.User) error {
+	folder := r.PathValue("folder")
+	if _, err := s.core.Project(r.Context(), u, folder); err != nil {
+		return err
+	}
+	st, err := s.core.Agent.DevStatus(r.Context(), agentapi.DevRequest{User: u.Login, Folder: folder})
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, st)
+}
+
+func (s *Server) devAction(w http.ResponseWriter, r *http.Request, u core.User) error {
+	folder, action := r.PathValue("folder"), r.PathValue("action")
+	if _, err := s.core.Project(r.Context(), u, folder); err != nil {
+		return err
+	}
+	req := agentapi.DevRequest{User: u.Login, Folder: folder}
+	var st agentapi.DevStatus
+	var err error
+	switch action {
+	case "start":
+		keys, kerr := s.core.Q.ListSSHKeys(r.Context(), u.ID)
+		if kerr != nil {
+			return kerr
+		}
+		for _, k := range keys {
+			req.SSHKeys = append(req.SSHKeys, k.PublicKey)
+		}
+		st, err = s.core.Agent.DevStart(r.Context(), req)
+	case "stop":
+		st, err = s.core.Agent.DevStop(r.Context(), req)
+	case "reset":
+		st, err = s.core.Agent.DevReset(r.Context(), req)
+	default:
+		return &core.Error{Status: http.StatusNotFound, Code: "not_found", Message: "Nomaʼlum amal."}
+	}
+	_ = s.core.Audit(r.Context(), u, folder, "dev_"+action, err == nil, nil)
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, st)
+}
+
+// --- admin ---
+
+func (s *Server) adminUsers(w http.ResponseWriter, r *http.Request, u core.User) error {
+	rows, err := s.core.Q.ListUsers(r.Context())
+	if err != nil {
+		return err
+	}
+	out := make([]map[string]any, 0, len(rows))
+	for _, x := range rows {
+		out = append(out, map[string]any{"id": x.ID, "login": x.Login, "name": x.Name, "is_admin": x.IsAdmin,
+			"blocked": x.BlockedAt.Valid, "created_at": ts(x.CreatedAt), "projects": x.Folders})
+	}
+	return writeJSON(w, out)
+}
+
+func validName(n string) bool {
+	c := utf8.RuneCountInString(n)
+	return c >= 1 && c <= 100 && !strings.ContainsFunc(n, func(r rune) bool { return r < 0x20 })
+}
+
+func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request, u core.User) error {
+	var in struct {
+		Login    string `json:"login"`
+		Name     string `json:"name"`
+		Password string `json:"password"`
+		IsAdmin  bool   `json:"is_admin"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	in.Login, in.Name = strings.ToLower(strings.TrimSpace(in.Login)), strings.TrimSpace(in.Name)
+	if !loginPattern.MatchString(in.Login) {
+		return bad("Login: kichik lotin harf, raqam va -, 31 belgigaça.")
+	}
+	if !validName(in.Name) {
+		return bad("Ism 1..100 belgi.")
+	}
+	if err := core.ValidatePassword(in.Password); err != nil {
+		return bad(err.Error())
+	}
+	hash, err := core.HashPassword(in.Password)
+	if err != nil {
+		return err
+	}
+	row, err := s.core.Q.CreateUser(r.Context(), db.CreateUserParams{Login: in.Login, Name: in.Name, PasswordHash: hash, IsAdmin: in.IsAdmin})
+	var pg *pgconn.PgError
+	if errors.As(err, &pg) && pg.Code == "23505" {
+		return bad("Bu login band.")
+	}
+	if err != nil {
+		return err
+	}
+	_ = s.core.Audit(r.Context(), u, "", "user_create", true, map[string]any{"login": in.Login, "is_admin": in.IsAdmin})
+	return writeJSON(w, map[string]any{"id": row.ID})
+}
+
+func (s *Server) adminUpdateUser(w http.ResponseWriter, r *http.Request, u core.User) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	var in struct {
+		Name     *string `json:"name"`
+		IsAdmin  *bool   `json:"is_admin"`
+		Blocked  *bool   `json:"blocked"`
+		Password *string `json:"password"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	ctx := r.Context()
+	target, err := s.core.Q.GetUser(ctx, id)
+	if err != nil {
+		return err
+	}
+	if id == u.ID && ((in.IsAdmin != nil && !*in.IsAdmin) || (in.Blocked != nil && *in.Blocked)) {
+		return bad("Ózingizni admin dan olib taşlay yoki bloklay olmaysiz.")
+	}
+	if in.Name != nil {
+		n := strings.TrimSpace(*in.Name)
+		if !validName(n) {
+			return bad("Ism 1..100 belgi.")
+		}
+		if err := s.core.Q.UpdateUserName(ctx, db.UpdateUserNameParams{ID: id, Name: n}); err != nil {
+			return err
+		}
+	}
+	if in.IsAdmin != nil {
+		if err := s.core.Q.UpdateUserAdmin(ctx, db.UpdateUserAdminParams{ID: id, IsAdmin: *in.IsAdmin}); err != nil {
+			return err
+		}
+	}
+	revoke := false
+	if in.Blocked != nil {
+		if err := s.core.Q.UpdateUserBlocked(ctx, db.UpdateUserBlockedParams{ID: id, Blocked: *in.Blocked}); err != nil {
+			return err
+		}
+		revoke = *in.Blocked
+	}
+	if in.Password != nil {
+		if err := core.ValidatePassword(*in.Password); err != nil {
+			return bad(err.Error())
+		}
+		hash, err := core.HashPassword(*in.Password)
+		if err != nil {
+			return err
+		}
+		if err := s.core.Q.UpdateUserPassword(ctx, db.UpdateUserPasswordParams{ID: id, PasswordHash: hash}); err != nil {
+			return err
+		}
+		if err := s.core.Q.DeleteUserSessions(ctx, id); err != nil {
+			return err
+		}
+	}
+	if revoke {
+		if err := s.core.Q.DeleteUserSessions(ctx, id); err != nil {
+			return err
+		}
+		if err := s.core.Q.RevokeUserTokens(ctx, id); err != nil {
+			return err
+		}
+	}
+	_ = s.core.Audit(ctx, u, "", "user_update", true, map[string]any{"login": target.Login, "name": in.Name != nil,
+		"is_admin": in.IsAdmin, "blocked": in.Blocked, "password": in.Password != nil})
+	return writeJSON(w, map[string]bool{"ok": true})
+}
+
+func (s *Server) adminScan(w http.ResponseWriter, r *http.Request, u core.User) error {
+	fs, err := s.core.Agent.Folders(r.Context())
+	if err != nil {
+		return err
+	}
+	ps, err := s.core.Q.ListProjects(r.Context())
+	if err != nil {
+		return err
+	}
+	added := map[string]bool{}
+	for _, p := range ps {
+		added[p.Folder] = true
+	}
+	out := make([]map[string]any, 0, len(fs.Folders))
+	for _, f := range fs.Folders {
+		out = append(out, map[string]any{"folder": f, "added": added[f]})
+	}
+	// Papkasi óçirilgan, lekin bazada qolgan proyektlar ham kórinsin (óçirişi uçun).
+	for _, p := range ps {
+		if !slices.Contains(fs.Folders, p.Folder) {
+			out = append(out, map[string]any{"folder": p.Folder, "added": true, "missing": true})
+		}
+	}
+	return writeJSON(w, out)
+}
+
+func (s *Server) adminAddProjects(w http.ResponseWriter, r *http.Request, u core.User) error {
+	var in struct {
+		Folders []string `json:"folders"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	fs, err := s.core.Agent.Folders(r.Context())
+	if err != nil {
+		return err
+	}
+	var added []string
+	for _, f := range in.Folders {
+		if !slices.Contains(fs.Folders, f) {
+			return bad("Papka topilmadi: " + f)
+		}
+		if err := s.core.Q.CreateProject(r.Context(), f); err != nil {
+			return err
+		}
+		added = append(added, f)
+	}
+	_ = s.core.Audit(r.Context(), u, "", "project_add", true, map[string]any{"folders": added})
+	return writeJSON(w, map[string]any{"added": len(added)})
+}
+
+func (s *Server) adminDeleteProject(w http.ResponseWriter, r *http.Request, u core.User) error {
+	folder := r.PathValue("folder")
+	n, err := s.core.Q.DeleteProject(r.Context(), folder)
+	if err != nil {
+		return err
+	}
+	if n == 0 {
+		return core.ErrNotFound
+	}
+	_ = s.core.Audit(r.Context(), u, folder, "project_delete", true, nil)
+	return writeJSON(w, map[string]bool{"ok": true})
+}
+
+func (s *Server) adminMembers(w http.ResponseWriter, r *http.Request, u core.User) error {
+	p, err := s.core.Project(r.Context(), u, r.PathValue("folder"))
+	if err != nil {
+		return err
+	}
+	ms, err := s.core.Q.ListMembers(r.Context(), p.ID)
+	if err != nil {
+		return err
+	}
+	ids := make([]int64, 0, len(ms))
+	for _, m := range ms {
+		ids = append(ids, m.ID)
+	}
+	return writeJSON(w, map[string]any{"user_ids": ids})
+}
+
+func (s *Server) adminSetMembers(w http.ResponseWriter, r *http.Request, u core.User) error {
+	folder := r.PathValue("folder")
+	var in struct {
+		UserIDs []int64 `json:"user_ids"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	p, err := s.core.Project(r.Context(), u, folder)
+	if err != nil {
+		return err
+	}
+	tx, err := s.core.Pool.Begin(r.Context())
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	q := s.core.Q.WithTx(tx)
+	if err := q.DeleteMembers(r.Context(), p.ID); err != nil {
+		return err
+	}
+	if len(in.UserIDs) > 0 {
+		if err := q.AddMembers(r.Context(), db.AddMembersParams{ProjectID: p.ID, UserIds: in.UserIDs}); err != nil {
+			var pg *pgconn.PgError
+			if errors.As(err, &pg) && pg.Code == "23503" {
+				return bad("User topilmadi.")
+			}
+			return err
+		}
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		return err
+	}
+	_ = s.core.Audit(r.Context(), u, folder, "members_set", true, map[string]any{"user_ids": in.UserIDs})
+	return writeJSON(w, map[string]bool{"ok": true})
+}
+
+func (s *Server) adminDev(w http.ResponseWriter, r *http.Request, u core.User) error {
+	list, err := s.core.Agent.DevList(r.Context())
+	if err != nil {
+		return err
+	}
+	out := make([]map[string]any, 0, len(list.Items))
+	for _, d := range list.Items {
+		out = append(out, map[string]any{"user_login": d.User, "folder": d.Folder, "state": d.State, "ide_url": d.IDEURL,
+			"started_at": d.StartedAt, "last_active_at": d.LastActiveAt})
+	}
+	return writeJSON(w, out)
+}
+
+func (s *Server) adminAudit(w http.ResponseWriter, r *http.Request, u core.User) error {
+	q := r.URL.Query()
+	limit, _ := strconv.Atoi(q.Get("limit"))
+	if limit <= 0 || limit > 500 {
+		limit = 100
+	}
+	before, _ := strconv.ParseInt(q.Get("before"), 10, 64)
+	rows, err := s.core.Q.ListAudit(r.Context(), db.ListAuditParams{Before: before, Lim: int32(limit)})
+	if err != nil {
+		return err
+	}
+	out := make([]map[string]any, 0, len(rows))
+	for _, a := range rows {
+		out = append(out, map[string]any{"id": a.ID, "at": ts(a.At), "user_login": a.UserLogin, "folder": a.Folder,
+			"action": a.Action, "ok": a.Ok, "detail": jsonRaw(a.Detail)})
+	}
+	return writeJSON(w, out)
+}

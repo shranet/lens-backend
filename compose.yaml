@@ -1,0 +1,72 @@
+# lens (shranet): shranet ning rootless docker ida. ~/projects/shranet-lens/lens-backend da: docker compose up -d --build
+name: slens
+
+services:
+  postgres:
+    image: postgres:18.6
+    environment:
+      POSTGRES_USER: slens
+      POSTGRES_DB: slens
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?.env da POSTGRES_PASSWORD}
+    command: postgres -c shared_buffers=128MB -c max_connections=50
+    volumes: [pgdata:/var/lib/postgresql]
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "slens", "-d", "slens", "-q"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: {context: ., target: backend}
+    image: slens-backend:local
+    environment:
+      DATABASE_URL: postgres://slens:${POSTGRES_PASSWORD}@postgres:5432/slens?sslmode=disable
+      AGENT_SOCKET: /run/slens/agent.sock
+    volumes: [sockets:/run/slens]
+    depends_on:
+      postgres: {condition: service_healthy}
+    mem_limit: 256m
+    restart: unless-stopped
+
+  # Serverlar (SSH root, shranet kaliti), docker (dev konteynerlar) va proyektlar papkasi — faqat shu yerda.
+  agent:
+    build: {context: ., target: agent}
+    image: slens-agent:local
+    environment:
+      AGENT_SOCKET: /run/slens/agent.sock
+      PROJECTS_DIR: /srv/data/claude/projects
+      AGENT_STATE_DIR: /state
+      AGENT_STATE_VOLUME: slens-state
+      DEV_HOST_IP: ${DEV_HOST_IP:-100.64.192.72}
+      DEV_PUBLIC_HOST: ${DEV_PUBLIC_HOST:-ubuntupc}
+      DEV_MAX_RUNNING: ${DEV_MAX_RUNNING:-6}
+      DEV_IDLE: ${DEV_IDLE:-2h}
+      DEV_MAX_UPTIME: ${DEV_MAX_UPTIME:-24h}
+    volumes:
+      - sockets:/run/slens
+      - state:/state
+      - ${HOME}/.ssh:/root/.ssh:ro
+      # Dev konteynerga klon uçun bind manbasi — host dagi yól bilan bir xil bólişi şart.
+      - /srv/data/claude/projects:/srv/data/claude/projects:ro
+      - ${XDG_RUNTIME_DIR:-/run/user/1000}/docker.sock:/var/run/docker.sock
+    mem_limit: 512m
+    restart: unless-stopped
+
+  web:
+    build: {context: ../lens-web}
+    image: slens-web:local
+    environment:
+      API_UPSTREAM: backend:8080
+    ports:
+      - "${LENS_BIND:-100.64.192.72}:${LENS_PORT:-8790}:8080"
+    depends_on: [backend]
+    mem_limit: 128m
+    restart: unless-stopped
+
+volumes:
+  pgdata: {}
+  sockets: {}
+  # Nomi qatʼiy: dev konteynerlar undan volume-subpath bilan IDE tóplami va SSH kalitlarini oladi.
+  state: {name: slens-state}

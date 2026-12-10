@@ -1,0 +1,413 @@
+{
+  "name": "lens-ide",
+  "publisher": "lens",
+  "displayName": "lens: JetBrains uslubi",
+  "description": "lens dev konteyneri (lens-docs/38): JetBrains ga yaqin standart sozlamalar, faqat o'zgargan repolar ko'rinadigan Commit oynasi va Android Studio dagi Android ko'rinishi.",
+  "version": "1.0.0",
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.101.0"
+  },
+  "main": "./extension.js",
+  "enabledApiProposals": [
+    "documentFiltersExclusive"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    }
+  },
+  "contributes": {
+    "themes": [
+      {
+        "label": "JetBrains Islands Dark",
+        "uiTheme": "vs-dark",
+        "path": "./theme-islands.json"
+      },
+      {
+        "label": "JetBrains Dark",
+        "uiTheme": "vs-dark",
+        "path": "./theme-dark.json"
+      }
+    ],
+    "semanticTokenTypes": [
+      {
+        "id": "commentReference",
+        "superType": "comment",
+        "description": "Go: izohdagi fayl e'loni nomi (GoLand GO_COMMENT_REFERENCE)"
+      },
+      {
+        "id": "namedArgument",
+        "superType": "parameter",
+        "description": "Kotlin: nomli argument (Android Studio KOTLIN_NAMED_ARGUMENT)"
+      }
+    ],
+    "semanticTokenModifiers": [
+      {
+        "id": "receiver",
+        "description": "Go: metod qabul qiluvchisi (GoLand GO_METHOD_RECEIVER)"
+      },
+      {
+        "id": "mutable",
+        "description": "Kotlin: var xossa/o'zgaruvchi (KOTLIN_MUTABLE_VARIABLE — tagiga chiziq)"
+      },
+      {
+        "id": "extension",
+        "description": "Kotlin: kengaytma funksiya chaqiruvi (KOTLIN_EXTENSION_FUNCTION_CALL)"
+      }
+    ],
+    "configurationDefaults": {
+      "workbench.colorTheme": "JetBrains Islands Dark",
+      "editor.fontFamily": "'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace",
+      "editor.fontSize": 13,
+      "editor.lineHeight": 1.7,
+      "editor.letterSpacing": 0.2,
+      "editor.fontLigatures": false,
+      "editor.semanticHighlighting.enabled": true,
+      "editor.bracketPairColorization.enabled": false,
+      "terminal.integrated.fontFamily": "'JetBrains Mono', monospace",
+      "files.associations": {
+        "**/templates/**/*.html": "jinja-html",
+        "*.jinja": "jinja-html",
+        "*.jinja2": "jinja-html",
+        "*.j2": "jinja-html"
+      },
+      "workbench.iconTheme": "vscode-jetbrains-icon-theme-2023-dark",
+      "workbench.startupEditor": "none",
+      "workbench.tips.enabled": false,
+      "workbench.editor.highlightModifiedTabs": true,
+      "editor.minimap.enabled": false,
+      "editor.renderLineHighlight": "all",
+      "files.autoSave": "afterDelay",
+      "files.autoSaveDelay": 1000,
+      "files.trimTrailingWhitespace": true,
+      "files.insertFinalNewline": true,
+      "scm.defaultViewMode": "tree",
+      "git.autoRepositoryDetection": true,
+      "git.repositoryScanMaxDepth": 2,
+      "git.openDiffOnClick": true,
+      "git.untrackedChanges": "separate",
+      "git.confirmSync": true,
+      "diffEditor.renderSideBySide": true,
+      "diffEditor.useInlineViewWhenSpaceIsLimited": true,
+      "diffEditor.ignoreTrimWhitespace": false,
+      "diffEditor.hideUnchangedRegions.enabled": false,
+      "telemetry.telemetryLevel": "off",
+      "chat.disableAIFeatures": true,
+      "workbench.secondarySideBar.defaultVisibility": "hidden",
+      "workbench.welcomePage.walkthroughs.openOnInstall": false,
+      "diffEditor.renderIndicators": false,
+      "diffEditor.experimental.showMoves": true,
+      "workbench.colorCustomizations": {
+        "[Darcula]": {
+          "diffEditor.insertedLineBackground": "#29443699",
+          "diffEditor.insertedTextBackground": "#447152aa",
+          "diffEditor.removedLineBackground": "#484a4a99",
+          "diffEditor.removedTextBackground": "#656e76aa",
+          "diffEditor.diagonalFill": "#3c3f4180",
+          "diffEditorGutter.insertedLineBackground": "#294436",
+          "diffEditorGutter.removedLineBackground": "#484a4a",
+          "diffEditorOverview.insertedForeground": "#447152",
+          "diffEditorOverview.removedForeground": "#656e76",
+          "editorGutter.modifiedBackground": "#43698d",
+          "editorGutter.addedBackground": "#447152",
+          "editorGutter.deletedBackground": "#656e76"
+        }
+      },
+      "git.blame.statusBarItem.enabled": true,
+      "git.blame.editorDecoration.enabled": false,
+      "timeline.pageOnScroll": true,
+      "editor.rulers": [
+        120
+      ],
+      "editor.colorDecorators": false,
+      "editor.unicodeHighlight.nonBasicASCII": false,
+      "editor.unicodeHighlight.ambiguousCharacters": false,
+      "editor.unicodeHighlight.invisibleCharacters": true,
+      "editor.unicodeHighlight.includeComments": false,
+      "editor.unicodeHighlight.includeStrings": false
+    },
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "lens-commit",
+          "title": "Commit",
+          "icon": "commit.svg"
+        }
+      ]
+    },
+    "views": {
+      "lens-commit": [
+        {
+          "id": "lens.changes",
+          "name": "O'zgarishlar"
+        }
+      ],
+      "explorer": [
+        {
+          "id": "lens.android",
+          "name": "Android",
+          "when": "lens.android",
+          "icon": "$(device-mobile)",
+          "contextualTitle": "Android"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "lens.changes",
+        "contents": "O'zgarish yo'q: barcha repolar toza.",
+        "when": "isWorkspaceTrusted"
+      },
+      {
+        "view": "lens.changes",
+        "contents": "Papkaga hali ishonilmagan (Restricted Mode): git o'chiq.\n[Papkaga ishonish](command:workbench.trust.manage)",
+        "when": "!isWorkspaceTrusted"
+      }
+    ],
+    "commands": [
+      {
+        "command": "lens.changes.refresh",
+        "title": "Yangilash",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "lens.changes.commit",
+        "title": "Commit…",
+        "icon": "$(check)"
+      },
+      {
+        "command": "lens.changes.diffAll",
+        "title": "Hamma diff",
+        "icon": "$(diff-multiple)"
+      },
+      {
+        "command": "lens.changes.rollback",
+        "title": "Rollback",
+        "icon": "$(discard)"
+      },
+      {
+        "command": "lens.changes.open",
+        "title": "Diff ni ochish"
+      },
+      {
+        "command": "lens.changes.openFile",
+        "title": "Faylni ochish",
+        "icon": "$(go-to-file)"
+      },
+      {
+        "command": "lens.changes.log",
+        "title": "Git Log",
+        "icon": "$(git-merge)"
+      },
+      {
+        "command": "lens.mobile.toggle",
+        "title": "Mobil rejim (yoqish/o'chirish)",
+        "icon": "$(device-mobile)"
+      },
+      {
+        "command": "lens.changes.previous",
+        "title": "Oldingi o'zgargan fayl",
+        "icon": "$(arrow-left)"
+      },
+      {
+        "command": "lens.changes.next",
+        "title": "Keyingi o'zgargan fayl",
+        "icon": "$(arrow-right)"
+      },
+      {
+        "command": "lens.changes.toggleView",
+        "title": "O'zgarishlar ro'yxati (ochish/yopish)",
+        "icon": "$(list-tree)"
+      },
+      {
+        "command": "lens.changes.hideTests",
+        "title": "Testlarni yashirish",
+        "icon": "$(eye-closed)"
+      },
+      {
+        "command": "lens.changes.showTests",
+        "title": "Testlarni ko'rsatish",
+        "icon": "$(eye)"
+      },
+      {
+        "command": "lens.android.refresh",
+        "title": "Yangilash",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "lens.android.reveal",
+        "title": "Explorer da ko'rsatish"
+      }
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "lens.changes.hideTests",
+          "when": "view == lens.changes && !lens.changes.hideTests",
+          "group": "navigation@0"
+        },
+        {
+          "command": "lens.changes.showTests",
+          "when": "view == lens.changes && lens.changes.hideTests",
+          "group": "navigation@0"
+        },
+        {
+          "command": "lens.changes.log",
+          "when": "view == lens.changes",
+          "group": "navigation@1"
+        },
+        {
+          "command": "lens.changes.refresh",
+          "when": "view == lens.changes",
+          "group": "navigation@2"
+        },
+        {
+          "command": "lens.android.refresh",
+          "when": "view == lens.android",
+          "group": "navigation@1"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "lens.changes.commit",
+          "when": "view == lens.changes && viewItem == repo",
+          "group": "inline@1"
+        },
+        {
+          "command": "lens.changes.diffAll",
+          "when": "view == lens.changes && viewItem == repo",
+          "group": "inline@2"
+        },
+        {
+          "command": "lens.changes.openFile",
+          "when": "view == lens.changes && viewItem =~ /^file/",
+          "group": "inline@1"
+        },
+        {
+          "command": "lens.changes.rollback",
+          "when": "view == lens.changes && viewItem == file-tracked",
+          "group": "inline@2"
+        },
+        {
+          "command": "lens.android.reveal",
+          "when": "view == lens.android && viewItem == file",
+          "group": "navigation@1"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "lens.changes.open",
+          "when": "false"
+        },
+        {
+          "command": "lens.changes.openFile",
+          "when": "false"
+        },
+        {
+          "command": "lens.changes.rollback",
+          "when": "false"
+        },
+        {
+          "command": "lens.changes.diffAll",
+          "when": "false"
+        },
+        {
+          "command": "lens.android.reveal",
+          "when": "false"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "lens.changes.toggleView",
+          "when": "lens.mobile",
+          "group": "navigation@-3"
+        },
+        {
+          "command": "lens.changes.previous",
+          "when": "isInDiffEditor && lens.changes.count > 1",
+          "group": "navigation@-2"
+        },
+        {
+          "command": "lens.changes.next",
+          "when": "isInDiffEditor && lens.changes.count > 1",
+          "group": "navigation@-1"
+        }
+      ]
+    },
+    "keybindings": [
+      {
+        "command": "workbench.view.extension.lens-commit",
+        "key": "ctrl+k",
+        "when": "!terminalFocus"
+      },
+      {
+        "command": "lens.changes.next",
+        "key": "alt+right",
+        "when": "isInDiffEditor"
+      },
+      {
+        "command": "lens.changes.previous",
+        "key": "alt+left",
+        "when": "isInDiffEditor"
+      }
+    ],
+    "languages": [
+      {
+        "id": "kotlin",
+        "aliases": [
+          "Kotlin",
+          "kotlin"
+        ],
+        "extensions": [
+          ".kt",
+          ".kts"
+        ],
+        "configuration": "./kotlin-language.json"
+      },
+      {
+        "id": "toml",
+        "aliases": [
+          "TOML",
+          "toml"
+        ],
+        "extensions": [
+          ".toml"
+        ]
+      },
+      {
+        "id": "proguard",
+        "aliases": [
+          "ProGuard",
+          "proguard"
+        ],
+        "filenamePatterns": [
+          "**/proguard*.pro",
+          "**/consumer-rules.pro",
+          "**/proguard*.txt",
+          "**/proguard*.cfg"
+        ]
+      }
+    ],
+    "grammars": [
+      {
+        "language": "kotlin",
+        "scopeName": "source.kotlin",
+        "path": "./kotlin.tmLanguage.json"
+      },
+      {
+        "language": "toml",
+        "scopeName": "source.toml",
+        "path": "./toml.tmLanguage.json"
+      },
+      {
+        "language": "proguard",
+        "scopeName": "source.proguard",
+        "path": "./proguard.tmLanguage.json"
+      }
+    ]
+  }
+}

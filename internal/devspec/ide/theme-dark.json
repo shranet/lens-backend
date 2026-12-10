@@ -1,0 +1,1542 @@
+{
+  "name": "JetBrains Dark",
+  "type": "dark",
+  "semanticHighlighting": true,
+  "colors": {
+    "editor.background": "#1E1F22",
+    "editor.foreground": "#BCBEC4",
+    "editorCursor.foreground": "#CED0D6",
+    "editor.lineHighlightBackground": "#26282E",
+    "editor.lineHighlightBorder": "#00000000",
+    "editor.selectionBackground": "#214283",
+    "editor.inactiveSelectionBackground": "#4C4F56",
+    "editor.selectionHighlightBackground": "#373B39",
+    "editor.wordHighlightBackground": "#373B39",
+    "editor.wordHighlightStrongBackground": "#402F33",
+    "editor.findMatchBackground": "#114957",
+    "editor.findMatchHighlightBackground": "#2D543F",
+    "editor.foldBackground": "#393B4080",
+    "editorLineNumber.foreground": "#4B5059",
+    "editorLineNumber.activeForeground": "#A1A3AB",
+    "editorIndentGuide.background1": "#313438",
+    "editorIndentGuide.activeBackground1": "#666870",
+    "editorWhitespace.foreground": "#6F737A",
+    "editorRuler.foreground": "#393B40",
+    "editorBracketMatch.background": "#43454A",
+    "editorBracketMatch.border": "#00000000",
+    "editorGutter.background": "#1E1F22",
+    "editorGutter.addedBackground": "#549159",
+    "editorGutter.modifiedBackground": "#375FAD",
+    "editorGutter.deletedBackground": "#868A91",
+    "editorError.foreground": "#FA6675",
+    "editorWarning.foreground": "#F2C55C",
+    "editorInfo.foreground": "#857042",
+    "editorHint.foreground": "#868A91",
+    "editorInlayHint.foreground": "#868A91",
+    "editorInlayHint.background": "#393B40",
+    "editorBracketHighlight.foreground1": "#BCBEC4",
+    "editorBracketHighlight.foreground2": "#BCBEC4",
+    "editorBracketHighlight.foreground3": "#BCBEC4",
+    "editorBracketHighlight.foreground4": "#BCBEC4",
+    "editorBracketHighlight.foreground5": "#BCBEC4",
+    "editorBracketHighlight.foreground6": "#BCBEC4",
+    "editorStickyScroll.background": "#1E1F22",
+    "editorWidget.background": "#2B2D30",
+    "editorHoverWidget.background": "#2B2D30",
+    "editorSuggestWidget.background": "#2B2D30",
+    "editorGroupHeader.tabsBackground": "#1E1F22",
+    "tab.activeBackground": "#1E1F22",
+    "tab.inactiveBackground": "#1E1F22",
+    "tab.activeBorderTop": "#3574F0",
+    "breadcrumb.background": "#1E1F22",
+    "diffEditor.insertedLineBackground": "#00000000",
+    "diffEditor.insertedTextBackground": "#00000000",
+    "diffEditor.removedLineBackground": "#484A4A",
+    "diffEditor.removedTextBackground": "#00000000",
+    "diffEditor.diagonalFill": "#00000000",
+    "diffEditor.unchangedRegionBackground": "#2B2D30",
+    "diffEditorGutter.insertedLineBackground": "#00000000",
+    "diffEditorGutter.removedLineBackground": "#484A4A",
+    "diffEditorOverview.insertedForeground": "#447152",
+    "diffEditorOverview.removedForeground": "#656E76",
+    "editorOverviewRuler.addedForeground": "#549159",
+    "editorOverviewRuler.modifiedForeground": "#375FAD",
+    "editorOverviewRuler.deletedForeground": "#868A91",
+    "merge.currentHeaderBackground": "#45302B",
+    "merge.incomingHeaderBackground": "#385570",
+    "gitDecoration.addedResourceForeground": "#73BD79",
+    "gitDecoration.untrackedResourceForeground": "#E88F89",
+    "gitDecoration.modifiedResourceForeground": "#70AEFF",
+    "gitDecoration.renamedResourceForeground": "#70AEFF",
+    "gitDecoration.stageModifiedResourceForeground": "#70AEFF",
+    "gitDecoration.stageDeletedResourceForeground": "#6F737A",
+    "gitDecoration.deletedResourceForeground": "#6F737A",
+    "gitDecoration.ignoredResourceForeground": "#D69A6B",
+    "gitDecoration.conflictingResourceForeground": "#DE6A66",
+    "textLink.foreground": "#548AF7",
+    "textLink.activeForeground": "#548AF7"
+  },
+  "tokenColors": [
+    {
+      "scope": [
+        "source",
+        "text"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Izoh",
+      "scope": [
+        "comment",
+        "punctuation.definition.comment"
+      ],
+      "settings": {
+        "foreground": "#7A7E85",
+        "fontStyle": ""
+      }
+    },
+    {
+      "name": "Hujjat izohi (JSDoc, Go doc emas)",
+      "scope": [
+        "comment.block.documentation",
+        "comment.block.documentation punctuation.definition.comment",
+        "string.quoted.docstring"
+      ],
+      "settings": {
+        "foreground": "#5F826B",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": [
+        "comment.block.documentation storage.type.class",
+        "comment.block.documentation entity.name.type.instance",
+        "comment.block.documentation variable.other.jsdoc"
+      ],
+      "settings": {
+        "foreground": "#67A37C",
+        "fontStyle": "underline"
+      }
+    },
+    {
+      "name": "TODO",
+      "scope": [
+        "keyword.codetag.notation",
+        "comment keyword.codetag"
+      ],
+      "settings": {
+        "foreground": "#8BB33D",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Kalit so'z",
+      "scope": [
+        "keyword",
+        "storage.type",
+        "storage.modifier",
+        "constant.language",
+        "variable.language.this",
+        "variable.language.super",
+        "keyword.control",
+        "keyword.other"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D",
+        "fontStyle": ""
+      }
+    },
+    {
+      "name": "Operator va tinish belgilari — matn rangi",
+      "scope": [
+        "keyword.operator",
+        "punctuation",
+        "meta.brace",
+        "punctuation.separator",
+        "punctuation.terminator",
+        "punctuation.accessor",
+        "storage.type.function.arrow"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "scope": [
+        "keyword.operator.new",
+        "keyword.operator.expression",
+        "keyword.operator.logical.python",
+        "keyword.operator.word",
+        "keyword.operator.typeof",
+        "keyword.operator.instanceof",
+        "keyword.operator.delete",
+        "keyword.operator.void",
+        "keyword.operator.in",
+        "keyword.operator.of"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "name": "Satr",
+      "scope": [
+        "string",
+        "punctuation.definition.string",
+        "string.quoted",
+        "string.template",
+        "string.unquoted.cdata"
+      ],
+      "settings": {
+        "foreground": "#6AAB73"
+      }
+    },
+    {
+      "name": "Escape",
+      "scope": [
+        "constant.character.escape",
+        "constant.character.format.placeholder",
+        "constant.other.placeholder",
+        "punctuation.section.embedded"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "name": "JS/TS: shablon ${ } — matn rangi (GoLand)",
+      "scope": [
+        "punctuation.definition.template-expression"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "scope": [
+        "meta.template.expression",
+        "meta.embedded.line",
+        "meta.fstring.python meta.embedded"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Regexp",
+      "scope": [
+        "string.regexp"
+      ],
+      "settings": {
+        "foreground": "#42C3D4"
+      }
+    },
+    {
+      "name": "Son",
+      "scope": [
+        "constant.numeric",
+        "keyword.other.unit"
+      ],
+      "settings": {
+        "foreground": "#2AACB8"
+      }
+    },
+    {
+      "name": "Funksiya e'loni",
+      "scope": [
+        "entity.name.function",
+        "meta.definition.method entity.name.function",
+        "meta.definition.function entity.name.function"
+      ],
+      "settings": {
+        "foreground": "#56A8F5"
+      }
+    },
+    {
+      "name": "Tip, klass, paket — matn rangi",
+      "scope": [
+        "entity.name.type",
+        "entity.name.class",
+        "entity.other.inherited-class",
+        "support.class",
+        "entity.name.namespace",
+        "variable.other.import.go",
+        "entity.name.type.module"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Tip parametri",
+      "scope": [
+        "entity.name.type.parameter",
+        "meta.type.parameters entity.name.type"
+      ],
+      "settings": {
+        "foreground": "#507874"
+      }
+    },
+    {
+      "name": "O'zgaruvchi, parametr",
+      "scope": [
+        "variable",
+        "variable.parameter",
+        "variable.other",
+        "meta.definition.variable"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Maydon",
+      "scope": [
+        "variable.other.property",
+        "variable.other.object.property",
+        "meta.object-literal.key",
+        "support.variable.property"
+      ],
+      "settings": {
+        "foreground": "#C77DBB"
+      }
+    },
+    {
+      "name": "Konstanta",
+      "scope": [
+        "variable.other.constant",
+        "variable.other.enummember"
+      ],
+      "settings": {
+        "foreground": "#C77DBB",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Annotatsiya, dekorator",
+      "scope": [
+        "meta.decorator",
+        "entity.name.function.decorator",
+        "punctuation.decorator",
+        "punctuation.definition.decorator",
+        "meta.function.decorator.python support.type"
+      ],
+      "settings": {
+        "foreground": "#B3AE60"
+      }
+    },
+    {
+      "name": "Go: kalit so'zlar",
+      "scope": [
+        "keyword.package.go",
+        "keyword.import.go",
+        "keyword.control.import.go",
+        "keyword.function.go",
+        "keyword.type.go",
+        "keyword.struct.go",
+        "keyword.interface.go",
+        "keyword.map.go",
+        "keyword.channel.go",
+        "keyword.var.go",
+        "keyword.const.go"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "name": "Go: import yo'li — satr (GoLand)",
+      "scope": [
+        "entity.name.import.go"
+      ],
+      "settings": {
+        "foreground": "#6AAB73"
+      }
+    },
+    {
+      "name": "Go: package nomi — paket rangi (GO_PACKAGE)",
+      "scope": [
+        "entity.name.type.package.go"
+      ],
+      "settings": {
+        "foreground": "#AFBF7E"
+      }
+    },
+    {
+      "name": "Go: ichki tiplar va konstantalar (nil, true) — GoLand da kalit so'zdan to'qroq",
+      "scope": [
+        "storage.type.boolean.go",
+        "storage.type.byte.go",
+        "storage.type.error.go",
+        "storage.type.numeric.go",
+        "storage.type.rune.go",
+        "storage.type.string.go",
+        "storage.type.uintptr.go",
+        "entity.name.type.any.go",
+        "entity.name.type.comparable.go",
+        "constant.language.null.go",
+        "constant.language.boolean.go",
+        "constant.language.iota.go"
+      ],
+      "settings": {
+        "foreground": "#CC7832"
+      }
+    },
+    {
+      "name": "Go: chaqiruv — matn rangi (GoLand), faqat ichki funksiyalar (make, len) ko'k",
+      "scope": [
+        "entity.name.function.support.go"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Go: ichki funksiya",
+      "scope": [
+        "entity.name.function.support.builtin.go"
+      ],
+      "settings": {
+        "foreground": "#57AAF7"
+      }
+    },
+    {
+      "name": "Go: maydon — matn rangi (GoLand: kalit va murojaat oq)",
+      "scope": [
+        "variable.other.property.go",
+        "variable.other.property.field.go"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Go: konstanta",
+      "scope": [
+        "variable.other.constant.go"
+      ],
+      "settings": {
+        "foreground": "#C77DBB",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Go: label — matn rangi (GoLand Islands Dark)",
+      "scope": [
+        "variable.other.label.go"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Go: label",
+      "scope": [],
+      "settings": {
+        "foreground": "#32B8AF"
+      }
+    },
+    {
+      "name": "Go: format",
+      "scope": [
+        "constant.other.placeholder.go"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "name": "Python: chaqiruv — matn rangi",
+      "scope": [
+        "meta.function-call.generic.python"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Python: ichki nomlar",
+      "scope": [
+        "support.function.builtin.python",
+        "support.type.python",
+        "support.type.exception.python"
+      ],
+      "settings": {
+        "foreground": "#8888C6"
+      }
+    },
+    {
+      "name": "Python: self",
+      "scope": [
+        "variable.parameter.function.language.special.self.python",
+        "variable.language.special.self.python",
+        "variable.parameter.function.language.special.cls.python",
+        "variable.language.special.cls.python"
+      ],
+      "settings": {
+        "foreground": "#94558D"
+      }
+    },
+    {
+      "name": "Python: nomli argument",
+      "scope": [
+        "variable.parameter.function-call.python"
+      ],
+      "settings": {
+        "foreground": "#AA4926"
+      }
+    },
+    {
+      "name": "Python: __dunder__",
+      "scope": [
+        "support.function.magic.python",
+        "support.variable.magic.python"
+      ],
+      "settings": {
+        "foreground": "#B200B2"
+      }
+    },
+    {
+      "name": "Python: atribut — matn rangi",
+      "scope": [
+        "meta.member.access.python variable.other.property",
+        "meta.attribute.python"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Python: f-string qavslari",
+      "scope": [
+        "constant.character.format.placeholder.other.python",
+        "storage.type.format.python"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "name": "Python: bytes",
+      "scope": [
+        "string.quoted.binary.single.python",
+        "string.quoted.binary.double.python",
+        "string.quoted.binary.multi.python"
+      ],
+      "settings": {
+        "foreground": "#A5C261"
+      }
+    },
+    {
+      "name": "Python: tip izohi",
+      "scope": [
+        "meta.function.parameters.python support.type.python",
+        "meta.typehint"
+      ],
+      "settings": {
+        "foreground": "#8888C6"
+      }
+    },
+    {
+      "name": "JS/TS: funksiya va metod chaqiruvi",
+      "scope": [
+        "meta.function-call entity.name.function",
+        "meta.method-call entity.name.function",
+        "support.function",
+        "entity.name.function.tagged-template"
+      ],
+      "settings": {
+        "foreground": "#56A8F5"
+      }
+    },
+    {
+      "name": "JS/TS: ichki obyektlar",
+      "scope": [
+        "support.class.builtin",
+        "support.variable.property.dom"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "JS/TS: global obyektlar (console, document, JSON) — JS.GLOBAL_VARIABLE",
+      "scope": [
+        "support.variable.dom",
+        "support.variable.object",
+        "support.class.console",
+        "support.constant.json"
+      ],
+      "settings": {
+        "foreground": "#C77DBA",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "JS/TS: global o'zgaruvchi",
+      "scope": [
+        "support.variable.object.process",
+        "support.variable.object.node"
+      ],
+      "settings": {
+        "foreground": "#C77DBA",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "JS/TS: tip nomi",
+      "scope": [
+        "entity.name.type.interface",
+        "entity.name.type.alias",
+        "entity.name.type.enum",
+        "support.type.primitive",
+        "support.type.builtin"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "scope": [
+        "support.type.primitive.ts",
+        "support.type.primitive.tsx",
+        "support.type.builtin.ts",
+        "support.type.builtin.tsx"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "name": "JS/TS: obyekt kaliti",
+      "scope": [
+        "meta.object-literal.key",
+        "meta.object.member meta.object-literal.key",
+        "variable.object.property"
+      ],
+      "settings": {
+        "foreground": "#C77DBB"
+      }
+    },
+    {
+      "name": "JSX: teg",
+      "scope": [
+        "entity.name.tag.js",
+        "entity.name.tag.jsx",
+        "entity.name.tag.tsx",
+        "punctuation.definition.tag.begin.js",
+        "punctuation.definition.tag.end.js",
+        "punctuation.definition.tag.begin.tsx",
+        "punctuation.definition.tag.end.tsx",
+        "punctuation.definition.tag.js",
+        "punctuation.definition.tag.tsx"
+      ],
+      "settings": {
+        "foreground": "#D5B778"
+      }
+    },
+    {
+      "name": "JSX: komponent",
+      "scope": [
+        "support.class.component.js",
+        "support.class.component.jsx",
+        "support.class.component.tsx",
+        "entity.name.tag.component"
+      ],
+      "settings": {
+        "foreground": "#2FBAA3"
+      }
+    },
+    {
+      "name": "JSX: atribut",
+      "scope": [
+        "entity.other.attribute-name.js",
+        "entity.other.attribute-name.jsx",
+        "entity.other.attribute-name.tsx"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "HTML/XML: teg",
+      "scope": [
+        "entity.name.tag",
+        "punctuation.definition.tag",
+        "meta.tag.sgml.doctype",
+        "meta.tag.preprocessor.xml"
+      ],
+      "settings": {
+        "foreground": "#D5B778"
+      }
+    },
+    {
+      "name": "HTML: atribut",
+      "scope": [
+        "entity.other.attribute-name",
+        "meta.attribute-with-value entity.other.attribute-name"
+      ],
+      "settings": {
+        "foreground": "#BABABA"
+      }
+    },
+    {
+      "scope": [
+        "text.xml entity.other.attribute-name"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "HTML: atribut qiymati",
+      "scope": [
+        "string.quoted.double.html",
+        "string.quoted.single.html",
+        "string.unquoted.html",
+        "meta.attribute-with-value string",
+        "punctuation.definition.string.begin.html",
+        "punctuation.definition.string.end.html"
+      ],
+      "settings": {
+        "foreground": "#6AAB73"
+      }
+    },
+    {
+      "name": "HTML: entity",
+      "scope": [
+        "constant.character.entity",
+        "punctuation.definition.entity"
+      ],
+      "settings": {
+        "foreground": "#56A8F5"
+      }
+    },
+    {
+      "scope": [
+        "meta.attribute.style.html",
+        "source.css.embedded.html",
+        "source.js.embedded.html"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Jinja: ajratgichlar va teglar",
+      "scope": [
+        "entity.other.jinja.delimiter.tag",
+        "variable.entity.other.jinja.delimiter",
+        "entity.other.jinja.delimiter",
+        "keyword.control.jinja"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "name": "Jinja: izoh",
+      "scope": [
+        "comment.block.jinja",
+        "entity.other.jinja.delimiter.comment"
+      ],
+      "settings": {
+        "foreground": "#7A7E85"
+      }
+    },
+    {
+      "name": "Jinja: o'zgaruvchi",
+      "scope": [
+        "variable.other.jinja",
+        "variable.other.jinja.block",
+        "variable.other.jinja.attribute",
+        "variable.meta.scope.jinja",
+        "meta.scope.jinja.tag"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Jinja: filtr va test",
+      "scope": [
+        "variable.other.jinja.filter",
+        "variable.other.jinja.test"
+      ],
+      "settings": {
+        "foreground": "#56A8F5"
+      }
+    },
+    {
+      "name": "Jinja: til so'zlari",
+      "scope": [
+        "constant.language.jinja",
+        "variable.language.jinja",
+        "keyword.operator.word.jinja"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "scope": [
+        "string.quoted.single.jinja",
+        "string.quoted.double.jinja"
+      ],
+      "settings": {
+        "foreground": "#6AAB73"
+      }
+    },
+    {
+      "name": "CSS: xossa",
+      "scope": [
+        "support.type.property-name.css",
+        "support.type.property-name.scss",
+        "support.type.property-name.less",
+        "support.type.vendored.property-name",
+        "meta.property-name",
+        "support.type.property-name.media.css"
+      ],
+      "settings": {
+        "foreground": "#BABABA"
+      }
+    },
+    {
+      "name": "CSS: qiymat",
+      "scope": [
+        "support.constant.property-value",
+        "support.constant.font-name",
+        "support.constant.vendored.property-value"
+      ],
+      "settings": {
+        "foreground": "#6AAB73"
+      }
+    },
+    {
+      "scope": [
+        "constant.numeric.css",
+        "keyword.other.unit.css",
+        "keyword.other.unit.percentage.css"
+      ],
+      "settings": {
+        "foreground": "#2AACB8"
+      }
+    },
+    {
+      "name": "CSS: selektor",
+      "scope": [
+        "entity.name.tag.css",
+        "entity.name.tag.scss",
+        "entity.name.tag.wildcard"
+      ],
+      "settings": {
+        "foreground": "#D5B778"
+      }
+    },
+    {
+      "name": "CSS: nomli rang (CSS.COLOR)",
+      "scope": [
+        "support.constant.color.w3c-standard-color-name.css",
+        "support.constant.color"
+      ],
+      "settings": {
+        "foreground": "#56A8F5"
+      }
+    },
+    {
+      "scope": [
+        "entity.other.attribute-name.class.css",
+        "entity.other.attribute-name.id.css",
+        "entity.other.attribute-name.class",
+        "entity.other.attribute-name.id",
+        "entity.other.attribute-name.pseudo-class",
+        "entity.other.attribute-name.pseudo-element"
+      ],
+      "settings": {
+        "foreground": "#D5B778"
+      }
+    },
+    {
+      "scope": [
+        "support.function.misc.css",
+        "support.function.url.css",
+        "support.function.transform.css",
+        "support.function.calc.css",
+        "support.function.gradient.css",
+        "support.function.color.css",
+        "support.function.timing-function.css",
+        "support.function.shape.css",
+        "support.function.variable.css"
+      ],
+      "settings": {
+        "foreground": "#D5B778"
+      }
+    },
+    {
+      "scope": [
+        "keyword.other.important.css"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "scope": [
+        "variable.css",
+        "variable.scss",
+        "variable.argument.css",
+        "support.type.custom-property"
+      ],
+      "settings": {
+        "foreground": "#BABABA"
+      }
+    },
+    {
+      "name": "JSON: kalit",
+      "scope": [
+        "support.type.property-name.json",
+        "support.type.property-name.jsonc",
+        "meta.structure.dictionary.key.json string"
+      ],
+      "settings": {
+        "foreground": "#C77DBB"
+      }
+    },
+    {
+      "scope": [
+        "string.quoted.double.json",
+        "meta.structure.dictionary.value.json string"
+      ],
+      "settings": {
+        "foreground": "#6AAB73"
+      }
+    },
+    {
+      "name": "YAML: kalit",
+      "scope": [
+        "entity.name.tag.yaml"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "name": "YAML: oddiy skalyar, son, bool, anchor — matn rangi (GoLand)",
+      "scope": [
+        "string.unquoted.plain.out.yaml",
+        "constant.numeric.integer.decimal.yaml",
+        "constant.numeric.float.decimal.yaml",
+        "constant.numeric.integer.yaml",
+        "constant.numeric.float.yaml",
+        "constant.language.boolean.yaml",
+        "constant.language.null.yaml",
+        "punctuation.definition.anchor.yaml",
+        "entity.name.type.anchor.yaml",
+        "keyword.control.flow.anchor.yaml"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "YAML: izoh — kursiv",
+      "scope": [
+        "comment.line.number-sign.yaml",
+        "comment.line.number-sign.yaml punctuation.definition.comment"
+      ],
+      "settings": {
+        "foreground": "#7A7E85",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": [
+        "string.unquoted.block.yaml"
+      ],
+      "settings": {
+        "foreground": "#6AAB73"
+      }
+    },
+    {
+      "scope": [
+        "variable.other.alias.yaml",
+        "keyword.control.flow.alias.yaml"
+      ],
+      "settings": {
+        "foreground": "#E8BF6A"
+      }
+    },
+    {
+      "name": "Markdown",
+      "scope": [
+        "markup.heading",
+        "entity.name.section.markdown",
+        "punctuation.definition.heading.markdown"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "scope": [
+        "markup.bold"
+      ],
+      "settings": {
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "scope": [
+        "markup.italic"
+      ],
+      "settings": {
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": [
+        "markup.inline.raw",
+        "markup.fenced_code.block.markdown",
+        "markup.raw"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "scope": [
+        "markup.underline.link",
+        "string.other.link",
+        "meta.link.inline.markdown"
+      ],
+      "settings": {
+        "foreground": "#56A8F5"
+      }
+    },
+    {
+      "scope": [
+        "punctuation.definition.list.begin.markdown",
+        "markup.quote",
+        "punctuation.definition.quote.begin.markdown"
+      ],
+      "settings": {
+        "foreground": "#7A7E85"
+      }
+    },
+    {
+      "name": "Jinja: tinish belgilari",
+      "scope": [
+        "punctuation.other.jinja"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Python: docstring qo'shtirnoqlari",
+      "scope": [
+        "string.quoted.docstring punctuation.definition.string",
+        "string.quoted.docstring.multi.python"
+      ],
+      "settings": {
+        "foreground": "#5F826B",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Python: satr prefiksi (f, r, b)",
+      "scope": [
+        "storage.type.string.python"
+      ],
+      "settings": {
+        "foreground": "#6AAB73"
+      }
+    },
+    {
+      "name": "Regexp: to'liq (chegaralar va bayroqlar bilan)",
+      "scope": [
+        "string.regexp punctuation.definition.string",
+        "string.regexp keyword.other"
+      ],
+      "settings": {
+        "foreground": "#42C3D4"
+      }
+    },
+    {
+      "name": "Regexp: belgilar sinfi (REGEXP.CHAR_CLASS)",
+      "scope": [
+        "string.regexp constant.other.character-class",
+        "string.regexp constant.character.character-class.regexp",
+        "string.regexp constant.other.character-class.set.regexp"
+      ],
+      "settings": {
+        "foreground": "#B2AE60",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "name": "Regexp: kvantor, anchor, | (REGEXP.META), escape",
+      "scope": [
+        "string.regexp keyword.operator",
+        "string.regexp keyword.control.anchor",
+        "string.regexp constant.character.escape"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D",
+        "fontStyle": ""
+      }
+    },
+    {
+      "name": "Regexp: qavslar — matn rangi",
+      "scope": [
+        "string.regexp punctuation.definition.character-class",
+        "string.regexp punctuation.definition.group"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "CSS: selektor belgilari",
+      "scope": [
+        "punctuation.definition.entity.css",
+        "punctuation.definition.entity.scss"
+      ],
+      "settings": {
+        "foreground": "#D5B778"
+      }
+    },
+    {
+      "name": "CSS: rang",
+      "scope": [
+        "constant.other.color.rgb-value.hex.css",
+        "punctuation.definition.constant.css",
+        "constant.other.color.rgb-value"
+      ],
+      "settings": {
+        "foreground": "#56A8F5"
+      }
+    },
+    {
+      "name": "Diff fayli",
+      "scope": [
+        "markup.inserted",
+        "meta.diff.header.to-file"
+      ],
+      "settings": {
+        "foreground": "#73BD79"
+      }
+    },
+    {
+      "scope": [
+        "markup.deleted",
+        "meta.diff.header.from-file"
+      ],
+      "settings": {
+        "foreground": "#868A91"
+      }
+    },
+    {
+      "scope": [
+        "markup.changed",
+        "meta.diff.range"
+      ],
+      "settings": {
+        "foreground": "#70AEFF"
+      }
+    },
+    {
+      "scope": [
+        "invalid",
+        "invalid.illegal"
+      ],
+      "settings": {
+        "foreground": "#F75464"
+      }
+    },
+    {
+      "scope": [
+        "invalid.deprecated"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4",
+        "fontStyle": "strikethrough"
+      }
+    },
+    {
+      "name": "Java/Kotlin/Groovy (Android Studio, Islands Dark): package va import yo'li — matn rangi",
+      "scope": [
+        "storage.modifier.package.java",
+        "storage.modifier.import.java",
+        "entity.name.package.kotlin",
+        "meta.package.kotlin entity.name",
+        "meta.import.kotlin entity.name"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Java: tip nomi — matn rangi (primitivlar — kalit so'z)",
+      "scope": [
+        "storage.type.java",
+        "storage.type.generic.java",
+        "storage.type.object.array.java",
+        "storage.type.annotation.java meta.declaration.annotation.java storage.type.java"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "",
+      "scope": [
+        "storage.type.primitive.java",
+        "storage.type.primitive.array.java",
+        "storage.type.generic.wildcard.java"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "name": "Java/Kotlin: annotatsiya (DEFAULT_METADATA)",
+      "scope": [
+        "storage.type.annotation.java",
+        "punctuation.definition.annotation.java",
+        "entity.name.type.annotation.kotlin",
+        "entity.name.type.annotation-site.kotlin",
+        "storage.type.annotation.groovy",
+        "punctuation.definition.annotation.groovy"
+      ],
+      "settings": {
+        "foreground": "#B3AE60"
+      }
+    },
+    {
+      "name": "Java/Kotlin: metod chaqiruvi — matn rangi (e'lon — ko'k)",
+      "scope": [
+        "meta.method-call.java entity.name.function.java",
+        "meta.function-call.java entity.name.function.java",
+        "entity.name.function.call.kotlin",
+        "entity.name.function.reference.kotlin",
+        "meta.method-call.groovy entity.name.function",
+        "entity.name.function.groovy meta.method-call"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Java: obyekt va xossa — matn rangi (maydonlar — lens semantik tokenlari)",
+      "scope": [
+        "variable.other.object.java",
+        "variable.other.object.property.java",
+        "variable.other.definition.java",
+        "variable.parameter.java"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Java: enum konstantasi",
+      "scope": [
+        "constant.other.enum.java"
+      ],
+      "settings": {
+        "foreground": "#C77DBB",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Java: super, this — kalit so'z",
+      "scope": [
+        "variable.language.java",
+        "variable.language.this.kotlin",
+        "variable.language.super.kotlin"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "name": "Javadoc/KDoc (DEFAULT_DOC_COMMENT)",
+      "scope": [
+        "comment.block.javadoc.java",
+        "comment.block.javadoc.kotlin",
+        "comment.block.documentation.groovy",
+        "comment.block.javadoc.java punctuation.definition.comment",
+        "comment.block.javadoc.kotlin punctuation.definition.comment"
+      ],
+      "settings": {
+        "foreground": "#5F826B",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Javadoc teglari (DEFAULT_DOC_COMMENT_TAG)",
+      "scope": [
+        "keyword.other.documentation.javadoc.java",
+        "keyword.other.documentation.javadoc.kotlin",
+        "comment.block.javadoc.java keyword.other.documentation",
+        "comment.block.javadoc.java entity.name.tag"
+      ],
+      "settings": {
+        "foreground": "#67A37C",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "name": "Kotlin: satr shabloni — `$` va `${ }` kalit so'z rangida, ichidagi kod — matn",
+      "scope": [
+        "variable.string-escape.kotlin",
+        "string.quoted.double.kotlin punctuation.definition.template-expression",
+        "string.quoted.triple.kotlin punctuation.definition.template-expression"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "name": "",
+      "scope": [
+        "meta.template.expression.kotlin"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "XML (Android): nom fazosi prefiksi (`android:`) — XML_NS_PREFIX",
+      "scope": [
+        "entity.other.attribute-name.namespace.xml",
+        "entity.name.tag.namespace.xml"
+      ],
+      "settings": {
+        "foreground": "#C77DBB"
+      }
+    },
+    {
+      "name": "",
+      "scope": [
+        "text.xml entity.other.attribute-name.localname.xml",
+        "text.xml punctuation.separator.namespace.xml"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "TOML (libs.versions.toml): jadval va kalit — kalit so'z rangida",
+      "scope": [
+        "entity.name.table.toml",
+        "support.type.property-name.toml"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "name": "Gradle .properties: kalit (PROPERTIES.KEY) va qiymat",
+      "scope": [
+        "keyword.other.definition.ini",
+        "entity.name.section.group-title.ini"
+      ],
+      "settings": {
+        "foreground": "#CF8E6D"
+      }
+    },
+    {
+      "name": "",
+      "scope": [
+        "text.ini string.unquoted",
+        "source.ini string.unquoted"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "ProGuard (proguard-rules.pro): bayroq — matn rangi, Java so'zlari — kalit so'z, atributlar — satr",
+      "scope": [
+        "keyword.other.flag.proguard"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "scope": [
+        "string.unquoted.attribute.proguard"
+      ],
+      "settings": {
+        "foreground": "#6AAB73"
+      }
+    },
+    {
+      "name": "Python (PyCharm Islands Dark, skrinshot 2026-11-27): ichki nomli dekorator (@property) — dekorator rangi",
+      "scope": [
+        "meta.function.decorator.python support.type.python",
+        "meta.function.decorator.python support.function.builtin.python"
+      ],
+      "settings": {
+        "foreground": "#B3AE60"
+      }
+    },
+    {
+      "name": "Python: bytes prefiksi (b\"\") — bytes rangida (PY.STRING.B)",
+      "scope": [
+        "string.quoted.binary.single.python storage.type.string.python",
+        "string.quoted.binary.double.python storage.type.string.python",
+        "string.quoted.binary.multi.python storage.type.string.python"
+      ],
+      "settings": {
+        "foreground": "#A5C261"
+      }
+    },
+    {
+      "name": "Python: __name__, __file__ — matn rangi (PyCharm), __dunder__ metod e'loni — #B200B2",
+      "scope": [
+        "support.variable.magic.python"
+      ],
+      "settings": {
+        "foreground": "#BCBEC4"
+      }
+    },
+    {
+      "name": "Python: regexp satri (re.compile(r\"...\")) — satr rangi, metabelgilar va sinflar — REGEXP ranglari",
+      "scope": [
+        "string.regexp.quoted.single.python",
+        "string.regexp.quoted.double.python",
+        "string.regexp.quoted.multi.python",
+        "string.regexp.quoted.single.python punctuation.definition.string",
+        "string.regexp.quoted.double.python punctuation.definition.string"
+      ],
+      "settings": {
+        "foreground": "#6AAB73"
+      }
+    }
+  ],
+  "semanticTokenColors": {
+    "namespace": "#BCBEC4",
+    "namespace:go": "#AFBF7E",
+    "class": "#BCBEC4",
+    "interface": "#BCBEC4",
+    "enum": "#BCBEC4",
+    "struct": "#BCBEC4",
+    "type": "#BCBEC4",
+    "type.defaultLibrary": "#CF8E6D",
+    "typeParameter": "#507874",
+    "parameter": "#BCBEC4",
+    "variable": "#A9B7C6",
+    "variable.readonly.defaultLibrary": {
+      "foreground": "#C77DBA",
+      "fontStyle": "italic"
+    },
+    "property": "#C77DBB",
+    "property.static": {
+      "foreground": "#C77DBB",
+      "fontStyle": "italic"
+    },
+    "enumMember": {
+      "foreground": "#C77DBB",
+      "fontStyle": "italic"
+    },
+    "function": "#56A8F5",
+    "function.defaultLibrary": "#56A8F5",
+    "method": "#56A8F5",
+    "method.static": {
+      "foreground": "#57AAF7",
+      "fontStyle": "italic"
+    },
+    "decorator": "#B3AE60",
+    "keyword": "#CF8E6D",
+    "string": "#6AAB73",
+    "number": "#2AACB8",
+    "regexp": "#42C3D4",
+    "comment": "#7A7E85",
+    "variable.readonly": {
+      "foreground": "#A9B7C6",
+      "fontStyle": ""
+    },
+    "property.readonly": {
+      "foreground": "#C77DBB",
+      "fontStyle": ""
+    },
+    "parameter.readonly": {
+      "foreground": "#BCBEC4",
+      "fontStyle": ""
+    },
+    "variable.defaultLibrary": {
+      "foreground": "#C77DBA",
+      "fontStyle": "italic"
+    },
+    "variable.readonly:go": {
+      "foreground": "#C77DBB",
+      "fontStyle": "italic"
+    },
+    "parameter.receiver:go": "#4EADE5",
+    "commentReference:go": "#A1A1A1",
+    "property:java": "#C77DBB",
+    "property.static:java": {
+      "foreground": "#C77DBB",
+      "fontStyle": "italic"
+    },
+    "method.static:java": {
+      "foreground": "#BCBEC4",
+      "fontStyle": "italic"
+    },
+    "typeParameter:java": "#16BAAC",
+    "typeParameter:kotlin": "#16BAAC",
+    "property:kotlin": "#C77DBB",
+    "property.static:kotlin": {
+      "foreground": "#C77DBB",
+      "fontStyle": "italic"
+    },
+    "property.mutable:kotlin": {
+      "foreground": "#C77DBB",
+      "fontStyle": "underline"
+    },
+    "property.static.mutable:kotlin": {
+      "foreground": "#C77DBB",
+      "fontStyle": "italic underline"
+    },
+    "variable:kotlin": "#BCBEC4",
+    "variable.mutable:kotlin": {
+      "foreground": "#BCBEC4",
+      "fontStyle": "underline"
+    },
+    "function.extension:kotlin": {
+      "foreground": "#56A8F5",
+      "fontStyle": "italic"
+    },
+    "function.static:kotlin": {
+      "foreground": "#BCBEC4",
+      "fontStyle": "italic"
+    },
+    "namedArgument:kotlin": "#56C1D6",
+    "label:kotlin": "#32B8AF",
+    "commentReference:java": {
+      "foreground": "#ABADB3",
+      "fontStyle": "italic"
+    },
+    "commentReference:kotlin": {
+      "foreground": "#ABADB3",
+      "fontStyle": "italic"
+    },
+    "namespace:xml": "#C77DBB",
+    "variable:xml": "#BCBEC4",
+    "method.static.declaration:java": {
+      "foreground": "#56A8F5",
+      "fontStyle": "italic"
+    },
+    "string:properties": "#6AAB73",
+    "function.defaultLibrary:python": "#8888C6",
+    "variable:python": "#BCBEC4"
+  }
+}

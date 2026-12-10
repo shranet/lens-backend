@@ -1,0 +1,239 @@
+// Package core — panel API va MCP uçun umumiy mantiq: kim qaysi proyektni kóradi, cheklovlar, audit, agentga sórov.
+package core
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"net/http"
+	"slices"
+	"sync"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/shranet/lens-backend/internal/agentapi"
+	"github.com/shranet/lens-backend/internal/db"
+)
+
+// User — tekşirilgan user (sessiya yoki MCP token).
+type User struct {
+	ID      int64
+	Login   string
+	Name    string
+	IsAdmin bool
+	// Via — "web" yoki "mcp" (audit).
+	Via string
+}
+
+// Error — HTTP status bilan xato (Message — userga).
+type Error struct {
+	Status  int
+	Code    string
+	Message string
+}
+
+func (e *Error) Error() string { return e.Message }
+
+var (
+	ErrNotFound  = &Error{Status: http.StatusNotFound, Code: "not_found", Message: "Proyekt topilmadi yoki sizga biriktirilmagan."}
+	ErrForbidden = &Error{Status: http.StatusForbidden, Code: "forbidden", Message: "Faqat admin uçun."}
+)
+
+func errLimit(msg string) *Error {
+	return &Error{Status: http.StatusTooManyRequests, Code: "rate_limited", Message: msg}
+}
+
+// Core — xizmatlar.
+type Core struct {
+	Pool  *pgxpool.Pool
+	Q     *db.Queries
+	Agent *agentapi.Client
+	Log   *slog.Logger
+
+	dbRate, logRate *window
+	busy            *counter
+}
+
+func New(pool *pgxpool.Pool, agent *agentapi.Client, log *slog.Logger) *Core {
+	return &Core{Pool: pool, Q: db.New(pool), Agent: agent, Log: log,
+		dbRate: newWindow(60, 10*time.Minute), logRate: newWindow(30, 10*time.Minute), busy: &counter{m: map[string]int{}}}
+}
+
+// Project — user kóra oladigan proyekt (admin — hammasi).
+func (c *Core) Project(ctx context.Context, u User, folder string) (db.Project, error) {
+	p, err := c.Q.GetProject(ctx, folder)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return p, ErrNotFound
+	}
+	if err != nil {
+		return p, err
+	}
+	if u.IsAdmin {
+		return p, nil
+	}
+	ok, err := c.Q.IsMember(ctx, db.IsMemberParams{ProjectID: p.ID, UserID: u.ID})
+	if err != nil {
+		return p, err
+	}
+	if !ok {
+		return p, ErrNotFound
+	}
+	return p, nil
+}
+
+// Projects — userning proyektlari (admin — hammasi).
+func (c *Core) Projects(ctx context.Context, u User) ([]db.Project, error) {
+	if u.IsAdmin {
+		return c.Q.ListProjects(ctx)
+	}
+	return c.Q.ListUserProjects(ctx, u.ID)
+}
+
+// Audit — yozib bólmasa xato (DB sórov va loglar audit siz bajarilmaydi).
+func (c *Core) Audit(ctx context.Context, u User, folder, action string, ok bool, detail map[string]any) error {
+	if detail == nil {
+		detail = map[string]any{}
+	}
+	if u.Via != "" {
+		detail["via"] = u.Via
+	}
+	raw, err := json.Marshal(detail)
+	if err != nil {
+		return err
+	}
+	return c.Q.InsertAudit(ctx, db.InsertAuditParams{UserID: pgtype.Int8{Int64: u.ID, Valid: u.ID != 0}, UserLogin: u.Login, Folder: folder, Action: action, Ok: ok, Detail: raw})
+}
+
+// DB — prod bazaga sórov: aʼzolik, cheklovlar, audit, agent.
+func (c *Core) DB(ctx context.Context, u User, folder string, req agentapi.DBRequest) (agentapi.DBResult, error) {
+	if _, err := c.Project(ctx, u, folder); err != nil {
+		return agentapi.DBResult{}, err
+	}
+	if !c.dbRate.allow("u:" + u.Login) {
+		return agentapi.DBResult{}, errLimit("10 daqiqada kópi bilan 60 ta sórov — biroz kuting.")
+	}
+	release, err := c.busy.take(map[string]int{"db:u:" + u.Login: 1, "db:p:" + folder: 2})
+	if err != nil {
+		return agentapi.DBResult{}, errLimit("Oldingi sórov hali tugamadi — kuting.")
+	}
+	defer release()
+	req.Folder = folder
+	detail := map[string]any{"kind": req.Kind, "target": req.Target, "db": req.DB}
+	if req.SQL != "" {
+		detail["sql"] = req.SQL
+	}
+	if err := c.Audit(ctx, u, folder, "db_"+req.Kind, true, detail); err != nil {
+		c.Log.Error("audit", "err", err)
+		return agentapi.DBResult{}, &Error{Status: http.StatusInternalServerError, Code: "internal", Message: "Audit yozilmadi — sórov bajarilmadi."}
+	}
+	actx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	return c.Agent.DB(actx, req)
+}
+
+// Logs — prod loglar; full_pii faqat admin.
+func (c *Core) Logs(ctx context.Context, u User, folder string, req agentapi.LogsRequest) (agentapi.LogsResult, error) {
+	if _, err := c.Project(ctx, u, folder); err != nil {
+		return agentapi.LogsResult{}, err
+	}
+	if req.FullPII && !u.IsAdmin {
+		return agentapi.LogsResult{}, &Error{Status: http.StatusForbidden, Code: "forbidden", Message: "full_pii — faqat admin uçun."}
+	}
+	if !c.logRate.allow("u:" + u.Login) {
+		return agentapi.LogsResult{}, errLimit("10 daqiqada kópi bilan 30 ta log sórovi — biroz kuting.")
+	}
+	release, err := c.busy.take(map[string]int{"log:p:" + folder: 2})
+	if err != nil {
+		return agentapi.LogsResult{}, errLimit("Bu proyekt loglari hozir óqilyapti — kuting.")
+	}
+	defer release()
+	req.Folder = folder
+	detail := map[string]any{"target": req.Target, "sources": req.Sources, "app": req.App, "since": req.Since,
+		"lines": req.Lines, "grep": req.Grep, "full_pii": req.FullPII}
+	if err := c.Audit(ctx, u, folder, "logs", true, detail); err != nil {
+		c.Log.Error("audit", "err", err)
+		return agentapi.LogsResult{}, &Error{Status: http.StatusInternalServerError, Code: "internal", Message: "Audit yozilmadi — sórov bajarilmadi."}
+	}
+	actx, cancel := context.WithTimeout(ctx, 70*time.Second)
+	defer cancel()
+	return c.Agent.Logs(actx, req)
+}
+
+// Targets — proyekt targetlari nomlari (MCP projects uçun; agent ishlamasa — bo'sh).
+func (c *Core) Targets(ctx context.Context, folder string) []string {
+	info, err := c.Agent.Info(ctx, folder)
+	if err != nil {
+		return []string{}
+	}
+	out := []string{}
+	for _, t := range info.Targets {
+		out = append(out, t.Name)
+	}
+	return out
+}
+
+// window — kalit bo'yicha sirpanuvçi oyna.
+type window struct {
+	mu  sync.Mutex
+	n   int
+	per time.Duration
+	m   map[string][]time.Time
+}
+
+func newWindow(n int, per time.Duration) *window {
+	return &window{n: n, per: per, m: map[string][]time.Time{}}
+}
+
+func (w *window) allow(key string) bool {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	now := time.Now()
+	ts := slices.DeleteFunc(w.m[key], func(t time.Time) bool { return now.Sub(t) > w.per })
+	if len(ts) >= w.n {
+		w.m[key] = ts
+		return false
+	}
+	w.m[key] = append(ts, now)
+	return true
+}
+
+// counter — bir vaqtdagi ishlar soni (kalit başiga chegara).
+type counter struct {
+	mu sync.Mutex
+	m  map[string]int
+}
+
+var errBusy = errors.New("band")
+
+func (c *counter) take(limits map[string]int) (func(), error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	for k, max := range limits {
+		if c.m[k] >= max {
+			return nil, errBusy
+		}
+	}
+	for k := range limits {
+		c.m[k]++
+	}
+	return func() {
+		c.mu.Lock()
+		defer c.mu.Unlock()
+		for k := range limits {
+			if c.m[k]--; c.m[k] <= 0 {
+				delete(c.m, k)
+			}
+		}
+	}, nil
+}
+
+// Allow — login urinişlari kabi boşqa cheklovlar uçun.
+type Limiter = window
+
+func NewLimiter(n int, per time.Duration) *Limiter { return newWindow(n, per) }
+
+func (w *window) Allow(key string) bool { return w.allow(key) }

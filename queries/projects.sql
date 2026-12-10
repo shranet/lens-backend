@@ -1,0 +1,42 @@
+-- name: CreateProject :exec
+INSERT INTO projects (folder) VALUES ($1) ON CONFLICT (folder) DO NOTHING;
+
+-- name: GetProject :one
+SELECT * FROM projects WHERE folder = $1;
+
+-- name: DeleteProject :execrows
+DELETE FROM projects WHERE folder = $1;
+
+-- name: ListProjects :many
+SELECT * FROM projects ORDER BY folder;
+
+-- name: ListUserProjects :many
+SELECT p.* FROM projects p JOIN project_members m ON m.project_id = p.id WHERE m.user_id = $1 ORDER BY p.folder;
+
+-- name: IsMember :one
+SELECT EXISTS (SELECT 1 FROM project_members WHERE project_id = $1 AND user_id = $2);
+
+-- name: ListMembers :many
+SELECT u.id, u.login, u.name FROM project_members m JOIN users u ON u.id = m.user_id
+WHERE m.project_id = $1 ORDER BY u.login;
+
+-- name: DeleteMembers :exec
+DELETE FROM project_members WHERE project_id = $1;
+
+-- name: AddMembers :exec
+INSERT INTO project_members (project_id, user_id)
+SELECT $1, unnest(sqlc.arg(user_ids)::bigint[]) ON CONFLICT DO NOTHING;
+
+-- name: SetApplied :exec
+INSERT INTO db_applied (project_id, target, conf_sha, applied_by) VALUES ($1, $2, $3, $4)
+ON CONFLICT (project_id, target) DO UPDATE SET conf_sha = EXCLUDED.conf_sha, applied_by = EXCLUDED.applied_by, applied_at = now();
+
+-- name: ListApplied :many
+SELECT target, conf_sha, applied_at FROM db_applied WHERE project_id = $1;
+
+-- name: InsertAudit :exec
+INSERT INTO audit_log (user_id, user_login, folder, action, ok, detail) VALUES ($1, $2, $3, $4, $5, $6);
+
+-- name: ListAudit :many
+SELECT * FROM audit_log WHERE sqlc.arg(before)::bigint = 0 OR id < sqlc.arg(before)::bigint
+ORDER BY id DESC LIMIT sqlc.arg(lim)::int;

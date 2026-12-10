@@ -1,0 +1,26 @@
+# Ikki image bitta manbadan: backend (panel API, MCP) va agent (SSH, docker, proyektlar papkasi).
+FROM golang:1.26.10 AS build
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN --mount=type=cache,id=gomod,target=/go/pkg/mod go mod download
+COPY . .
+RUN --mount=type=cache,id=gomod,target=/go/pkg/mod --mount=type=cache,id=gobuild,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -trimpath -ldflags=-s -o /out/lens ./cmd/lens && \
+    CGO_ENABLED=0 go build -trimpath -ldflags=-s -o /out/lens-agent ./cmd/lens-agent
+
+# backend — imtiyozsiz user, tarmoqdan keladigan sórovlar; SSH kaliti va docker socket yóq.
+FROM alpine:3.24.4 AS backend
+RUN adduser -D -H -u 10001 lens
+COPY --from=build /out/lens /usr/local/bin/lens
+USER 10001:10001
+EXPOSE 8080
+HEALTHCHECK --interval=30s --timeout=5s CMD ["lens", "healthcheck"]
+ENTRYPOINT ["lens"]
+CMD ["serve"]
+
+# agent — root (rootless docker da = shranet): ~/.ssh kalitlari, docker CLI (dev image va IDE tóplami build), git.
+FROM alpine:3.24.4 AS agent
+RUN --mount=type=cache,id=apk-cache,target=/var/cache/apk,sharing=locked \
+    apk add bash openssh-client git ca-certificates docker-cli docker-cli-buildx tini
+COPY --from=build /out/lens-agent /usr/local/bin/lens-agent
+ENTRYPOINT ["/sbin/tini", "--", "lens-agent"]
