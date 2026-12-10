@@ -563,14 +563,30 @@ func (a *Agent) devStop(ctx context.Context, req agentapi.DevRequest) (agentapi.
 	if err != nil {
 		return agentapi.DevStatus{}, err
 	}
-	defer o.done()
+	err = a.removeContainer(ctx, o, name)
+	o.reset()
+	o.done()
+	if err != nil {
+		return agentapi.DevStatus{}, failure(agentapi.CodeInternal, "tóxtatib bólmadi")
+	}
+	return a.devStatus(ctx, req), nil
+}
+
+// removeContainer — tóxtatadi va óçirilişini kutadi (--rm fonda óçiradi; volume larni şundan keyin óçirsa bóladi).
+func (a *Agent) removeContainer(ctx context.Context, o *devOp, name string) error {
 	if a.containerRunning(ctx, name) {
 		if err := a.docker(ctx, o, "stop", "-t", "10", name); err != nil {
-			return agentapi.DevStatus{}, failure(agentapi.CodeInternal, "tóxtatib bólmadi")
+			return err
 		}
 	}
-	o.reset()
-	return a.devStatus(ctx, req), nil
+	for i := 0; i < 50; i++ {
+		if _, err := a.dockerOut(ctx, "inspect", "-f", "{{.Id}}", name); err != nil {
+			return nil
+		}
+		_ = a.docker(ctx, nil, "rm", "-f", name)
+		time.Sleep(200 * time.Millisecond)
+	}
+	return errors.New("konteyner óçmadi")
 }
 
 // devReset — konteyner, uning volume lari (ish nusxasi ham) va holati óçadi.
@@ -580,16 +596,24 @@ func (a *Agent) devReset(ctx context.Context, req agentapi.DevRequest) (agentapi
 	if err != nil {
 		return agentapi.DevStatus{}, err
 	}
-	defer o.done()
-	if a.containerRunning(ctx, name) {
-		_ = a.docker(ctx, o, "stop", "-t", "10", name)
+	err = a.removeContainer(ctx, o, name)
+	if err == nil {
+		for _, v := range []string{"_ws", "_home", "_hostkeys"} {
+			if out, verr := a.dockerOut(ctx, "volume", "rm", "-f", name+v); verr != nil {
+				err = fmt.Errorf("volume %s%s: %v %s", name, v, verr, out)
+			}
+		}
 	}
-	for _, v := range []string{"_ws", "_home", "_hostkeys"} {
-		_ = a.docker(ctx, nil, "volume", "rm", "-f", name+v)
+	if err == nil {
+		_ = os.RemoveAll(filepath.Join(a.cfg.StateDir, "keys", name))
+		_ = os.Remove(a.statePath(name))
 	}
-	_ = os.RemoveAll(filepath.Join(a.cfg.StateDir, "keys", name))
-	_ = os.Remove(a.statePath(name))
 	o.reset()
+	o.done()
+	if err != nil {
+		a.log.Warn("dev reset", "name", name, "err", err)
+		return agentapi.DevStatus{}, failure(agentapi.CodeInternal, "óçirib bólmadi — keyinroq qayta urinib kóring")
+	}
 	return a.devStatus(ctx, req), nil
 }
 
