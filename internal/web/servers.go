@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net"
 	"net/http"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -22,6 +23,7 @@ import (
 
 var (
 	errServerNotFound = &core.Error{Status: http.StatusNotFound, Code: "not_found", Message: "Server topilmadi."}
+	errScriptNotFound = &core.Error{Status: http.StatusNotFound, Code: "not_found", Message: "Bunday skript yóq."}
 	serverNamePattern = loginPattern
 )
 
@@ -347,16 +349,48 @@ func (s *Server) projectServers(r *http.Request) (map[string]map[string]any, err
 	return out, nil
 }
 
+const (
+	scriptsInstallCmd = "install -d -m 755 ~/.config/slens/scripts && install -m 644 ~/projects/shranet-lens/lens-backend/internal/agent/remote/*.sh ~/.config/slens/scripts/"
+	scriptsReviewCmd  = "diff -ru ~/.config/slens/scripts ~/projects/shranet-lens/lens-backend/internal/agent/remote"
+)
+
 // scriptsBlock — «Tizim holati»: skriptlar papkasi va owner buyruqlari (agent işlamasa — nil).
 func scriptsBlock(sc agentapi.Scripts) map[string]any {
 	files := sc.Files
 	if files == nil {
 		files = []agentapi.ScriptFile{}
 	}
-	return map[string]any{
-		"dir":         sc.Dir,
-		"files":       files,
-		"install_cmd": "install -d -m 755 ~/.config/slens/scripts && install -m 644 ~/projects/shranet-lens/lens-backend/internal/agent/remote/*.sh ~/.config/slens/scripts/",
-		"review_cmd":  "diff -ru ~/.config/slens/scripts ~/projects/shranet-lens/lens-backend/internal/agent/remote",
+	return map[string]any{"dir": sc.Dir, "files": files, "install_cmd": scriptsInstallCmd, "review_cmd": scriptsReviewCmd}
+}
+
+// adminScripts — skriptlarni kórib çiqiş ró'yxati (diff siz; fayl sahifasi — adminScript).
+func (s *Server) adminScripts(w http.ResponseWriter, r *http.Request, u core.User) error {
+	sc, err := s.core.Agent.Scripts(r.Context())
+	if err != nil {
+		return err
 	}
+	files := make([]map[string]string, 0, len(sc.Files))
+	for _, f := range sc.Files {
+		files = append(files, map[string]string{"name": f.Name, "role": f.Role, "status": f.Status})
+	}
+	return writeJSON(w, map[string]any{"dir": sc.Dir, "files": files, "install_cmd": scriptsInstallCmd, "review_cmd": scriptsReviewCmd})
+}
+
+var scriptNameRE = regexp.MustCompile(`^[a-z0-9_]+\.sh$`)
+
+// adminScript — bitta fayl: órnatilgan, namuna va farq (agent obyekti óz holicha).
+func (s *Server) adminScript(w http.ResponseWriter, r *http.Request, u core.User) error {
+	name := r.PathValue("name")
+	if !scriptNameRE.MatchString(name) {
+		return errScriptNotFound
+	}
+	d, err := s.core.Agent.Script(r.Context(), name)
+	var af *agentapi.Failure
+	if errors.As(err, &af) && af.Code == agentapi.CodeNotFound {
+		return errScriptNotFound
+	}
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, d)
 }

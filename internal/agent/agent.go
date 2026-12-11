@@ -167,6 +167,14 @@ func (a *Agent) routes() http.Handler {
 	mux.HandleFunc("GET /v1/scripts", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, a.scripts(r.Context()))
 	})
+	mux.HandleFunc("GET /v1/scripts/{name}", func(w http.ResponseWriter, r *http.Request) {
+		d, err := a.script(r.Context(), r.PathValue("name"))
+		if err != nil {
+			a.fail(w, err)
+			return
+		}
+		writeJSON(w, d)
+	})
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, a.health(r.Context()))
 	})

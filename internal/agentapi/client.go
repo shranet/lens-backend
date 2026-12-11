@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"syscall"
 	"time"
 )
@@ -153,6 +154,12 @@ func (c *Client) Check(ctx context.Context, req ServerRequest) (CheckResult, err
 func (c *Client) Scripts(ctx context.Context) (Scripts, error) {
 	var r Scripts
 	return r, c.do(ctx, http.MethodGet, "/v1/scripts", nil, &r)
+}
+
+// Script — bitta skript (nom ^[a-z0-9_]+\.sh$; tekşiruvni agent ham qiladi).
+func (c *Client) Script(ctx context.Context, name string) (ScriptDetail, error) {
+	var r ScriptDetail
+	return r, c.do(ctx, http.MethodGet, "/v1/scripts/"+url.PathEscape(name), nil, &r)
 }
 
 func (c *Client) Health(ctx context.Context) (Health, error) {

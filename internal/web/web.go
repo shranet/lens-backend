@@ -77,6 +77,8 @@ func New(c *core.Core, log *slog.Logger, mcp http.Handler) http.Handler {
 	mux.HandleFunc("PUT /api/admin/projects/{folder}/members", s.admin(s.adminSetMembers))
 	mux.HandleFunc("GET /api/admin/dev", s.admin(s.adminDev))
 	mux.HandleFunc("GET /api/admin/status", s.admin(s.adminStatus))
+	mux.HandleFunc("GET /api/admin/scripts", s.admin(s.adminScripts))
+	mux.HandleFunc("GET /api/admin/scripts/{name}", s.admin(s.adminScript))
 	mux.HandleFunc("GET /api/admin/audit", s.admin(s.adminAudit))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "ok") })
 	if mcp != nil {

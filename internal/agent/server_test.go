@@ -4,7 +4,10 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/base64"
+	"encoding/json"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -154,5 +157,67 @@ func TestScripts(t *testing.T) {
 	c := a.scriptsCheck(context.Background())
 	if c.OK || !strings.Contains(c.Detail, "logs.sh") || !strings.Contains(c.Detail, "cmd_readonly_set.sh") {
 		t.Fatalf("check: %+v", c)
+	}
+}
+
+func TestScriptDetail(t *testing.T) {
+	dir := scriptsDir(t)
+	a := New(Config{ScriptsDir: dir}, slog.New(slog.DiscardHandler))
+	// Hamma namuna fayllarining vazifasi yozilgan (yangi fayl qóşilsa — scriptRoles ga ham).
+	entries, _ := remoteFS.ReadDir("remote")
+	for _, e := range entries {
+		if scriptRoles[e.Name()] == "" {
+			t.Errorf("%s: role yóq", e.Name())
+		}
+	}
+	write(t, filepath.Join(dir, "cmd_readonly_set.sh"), "echo ózgargan\n")
+	_ = os.Remove(filepath.Join(dir, "logs.sh"))
+	write(t, filepath.Join(dir, "boshqa.sh"), "x\n")
+	srv := httptest.NewServer(a.routes())
+	t.Cleanup(srv.Close)
+	get := func(path string, out any) int {
+		t.Helper()
+		resp, err := http.Get(srv.URL + path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer resp.Body.Close()
+		if out != nil {
+			_ = json.NewDecoder(resp.Body).Decode(out)
+		}
+		return resp.StatusCode
+	}
+	var d agentapi.ScriptDetail
+	if get("/v1/scripts/base.sh", &d); d.Status != agentapi.ScriptOK || d.Installed == nil || d.Reference == nil ||
+		*d.Installed != *d.Reference || d.Diff != "" || d.Role == "" {
+		t.Fatalf("ok: %+v", d)
+	}
+	d = agentapi.ScriptDetail{}
+	if get("/v1/scripts/cmd_readonly_set.sh", &d); d.Status != agentapi.ScriptDiffers || *d.Installed != "echo ózgargan\n" ||
+		!strings.Contains(d.Diff, "+echo ózgargan") || d.Reference == nil {
+		t.Fatalf("differs: %+v", d)
+	}
+	d = agentapi.ScriptDetail{}
+	if get("/v1/scripts/logs.sh", &d); d.Status != agentapi.ScriptMissing || d.Installed != nil || d.Reference == nil {
+		t.Fatalf("missing: %+v", d)
+	}
+	d = agentapi.ScriptDetail{}
+	if get("/v1/scripts/boshqa.sh", &d); d.Status != agentapi.ScriptExtra || d.Reference != nil || *d.Installed != "x\n" {
+		t.Fatalf("extra: %+v", d)
+	}
+	var sc agentapi.Scripts
+	get("/v1/scripts", &sc)
+	for _, f := range sc.Files {
+		if f.Name == "pg.sh" && f.Role == "" {
+			t.Fatalf("list role: %+v", f)
+		}
+	}
+	// Nomaʼlum nom, yól ajratgiç, nuqta — not_found; papka tashqarisidagi fayl óqilmaydi.
+	write(t, filepath.Join(filepath.Dir(dir), "sir.sh"), "secret\n")
+	for _, name := range []string{"yoq.sh", "..%2Fsir.sh", "%2E%2E%2Fsir.sh", "Base.sh", "base.sh.bak", ".sh"} {
+		var f agentapi.Failure
+		if code := get("/v1/scripts/"+name, &f); code != http.StatusUnprocessableEntity || f.Code != agentapi.CodeNotFound {
+			t.Fatalf("%s: %d %+v", name, code, f)
+		}
 	}
 }

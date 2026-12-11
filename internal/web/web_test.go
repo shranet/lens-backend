@@ -35,6 +35,7 @@ type fakeAgent struct {
 	logs    []agentapi.LogsRequest
 	apply   []agentapi.ApplyRequest
 	check   []agentapi.ServerRequest
+	scripts []string
 	hostKey agentapi.HostKey
 }
 
@@ -107,8 +108,21 @@ func (f *fakeAgent) serve(t *testing.T) string {
 		js(w, agentapi.CheckResult{OK: true, Output: "host: shop\n"})
 	})
 	mux.HandleFunc("GET /v1/scripts", func(w http.ResponseWriter, r *http.Request) {
-		js(w, agentapi.Scripts{Dir: "/scripts", Files: []agentapi.ScriptFile{{Name: "base.sh", Status: agentapi.ScriptOK},
-			{Name: "pg.sh", Status: agentapi.ScriptDiffers, Diff: "--- namuna/pg.sh\n"}}})
+		js(w, agentapi.Scripts{Dir: "/scripts", Files: []agentapi.ScriptFile{{Name: "base.sh", Role: "Umumiy", Status: agentapi.ScriptOK},
+			{Name: "pg.sh", Role: "PostgreSQL", Status: agentapi.ScriptDiffers, Diff: "--- namuna/pg.sh\n"}}})
+	})
+	mux.HandleFunc("GET /v1/scripts/{name}", func(w http.ResponseWriter, r *http.Request) {
+		f.mu.Lock()
+		f.scripts = append(f.scripts, r.PathValue("name"))
+		f.mu.Unlock()
+		if r.PathValue("name") != "pg.sh" {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			js(w, agentapi.Failure{Code: agentapi.CodeNotFound, Message: "Bunday skript yóq."})
+			return
+		}
+		inst, ref := "echo a\n", "echo b\n"
+		js(w, agentapi.ScriptDetail{Name: "pg.sh", Role: "PostgreSQL", Status: agentapi.ScriptDiffers, Installed: &inst, Reference: &ref,
+			Diff: "-echo b\n+echo a\n"})
 	})
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, r *http.Request) {
 		js(w, agentapi.Health{Checks: []agentapi.Check{{Name: "ssh", OK: false, Detail: "kalit yóq"}}})
@@ -488,6 +502,47 @@ func TestAdminStatus(t *testing.T) {
 	}
 	if code, body := adm.do("GET", "/api/admin/dev", nil); code != 503 || !strings.Contains(body, "agent_down") {
 		t.Fatalf("dev: %d %s", code, body)
+	}
+}
+
+func TestAdminScripts(t *testing.T) {
+	e := setup(t)
+	adm := e.login("admin")
+	var list struct {
+		Dir        string              `json:"dir"`
+		Files      []map[string]string `json:"files"`
+		InstallCmd string              `json:"install_cmd"`
+		ReviewCmd  string              `json:"review_cmd"`
+	}
+	adm.json("GET", "/api/admin/scripts", nil, &list)
+	if list.Dir != "/scripts" || len(list.Files) != 2 || list.Files[1]["name"] != "pg.sh" || list.Files[1]["role"] != "PostgreSQL" ||
+		list.Files[1]["status"] != "differs" || list.Files[1]["diff"] != "" || !strings.HasPrefix(list.InstallCmd, "install -d") ||
+		!strings.HasPrefix(list.ReviewCmd, "diff -ru ") {
+		t.Fatalf("list: %+v", list)
+	}
+	var d agentapi.ScriptDetail
+	adm.json("GET", "/api/admin/scripts/pg.sh", nil, &d)
+	if d.Name != "pg.sh" || d.Status != "differs" || d.Installed == nil || *d.Installed != "echo a\n" || *d.Reference != "echo b\n" ||
+		d.Diff == "" || d.Role != "PostgreSQL" {
+		t.Fatalf("detail: %+v", d)
+	}
+	if code, body := adm.do("GET", "/api/admin/scripts/base.sh", nil); code != 404 || !strings.Contains(body, "not_found") {
+		t.Fatalf("agent not_found: %d %s", code, body)
+	}
+	// Yaroqsiz nom agentga yetib bormaydi.
+	n := len(e.agent.scripts)
+	for _, name := range []string{"..%2Fx.sh", "PG.sh", "pg", "a.b.sh"} {
+		if code, _ := adm.do("GET", "/api/admin/scripts/"+name, nil); code != 404 {
+			t.Fatalf("%s: %d", name, code)
+		}
+	}
+	if len(e.agent.scripts) != n {
+		t.Fatalf("yaroqsiz nom agentga ketdi: %v", e.agent.scripts)
+	}
+	for _, p := range []string{"/api/admin/scripts", "/api/admin/scripts/pg.sh"} {
+		if code, _ := e.login("ali").do("GET", p, nil); code != 403 {
+			t.Fatalf("user %s: %d", p, code)
+		}
 	}
 }
 

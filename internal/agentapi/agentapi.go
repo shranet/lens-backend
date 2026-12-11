@@ -25,6 +25,7 @@ const (
 	CodeNoDevbox          = "no_devbox"
 	CodeInternal          = "internal"
 	CodeAgentDown         = "agent_down"
+	CodeNotFound          = "not_found"
 )
 
 // Failure — agentning tuşunarli xatosi (Message — userga/AI ga kórsatiladi, sir va IP siz).
@@ -246,11 +247,23 @@ const (
 	ScriptExtra   = "extra"
 )
 
-// ScriptFile — bitta skript fayli: Diff — namuna → papka (unified diff, differs da).
+// ScriptFile — bitta skript fayli: Role — nima uçun kerak (qisqa); Diff — namuna → papka (unified diff, differs da).
 type ScriptFile struct {
 	Name   string `json:"name"`
+	Role   string `json:"role"`
 	Status string `json:"status"`
 	Diff   string `json:"diff"`
+}
+
+// ScriptDetail — bitta fayl kórib çiqiş uçun: Installed — papkadagi (owner órnatgan), Reference — agentdagi namuna;
+// yóq tomoni null.
+type ScriptDetail struct {
+	Name      string  `json:"name"`
+	Role      string  `json:"role"`
+	Status    string  `json:"status"`
+	Installed *string `json:"installed"`
+	Reference *string `json:"reference"`
+	Diff      string  `json:"diff"`
 }
 
 // Scripts — owner nazoratidagi skriptlar papkasi va agentdagi namunadan farqi.
