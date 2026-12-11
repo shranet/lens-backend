@@ -21,10 +21,10 @@ type AuditLog struct {
 
 type DbApplied struct {
 	ProjectID int64
-	Target    string
 	ConfSha   string
 	AppliedBy pgtype.Int8
 	AppliedAt pgtype.Timestamptz
+	ConfText  string
 }
 
 type LogApplied struct {
@@ -50,11 +50,22 @@ type Project struct {
 	ID        int64
 	Folder    string
 	CreatedAt pgtype.Timestamptz
+	ServerID  pgtype.Int8
 }
 
 type ProjectMember struct {
 	ProjectID int64
 	UserID    int64
+	CreatedAt pgtype.Timestamptz
+}
+
+type Server struct {
+	ID        int64
+	Name      string
+	Host      string
+	Port      int32
+	HostKey   string
+	Note      string
 	CreatedAt pgtype.Timestamptz
 }
 

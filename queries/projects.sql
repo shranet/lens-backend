@@ -27,12 +27,30 @@ DELETE FROM project_members WHERE project_id = $1;
 INSERT INTO project_members (project_id, user_id)
 SELECT $1, unnest(sqlc.arg(user_ids)::bigint[]) ON CONFLICT DO NOTHING;
 
--- name: SetApplied :exec
-INSERT INTO db_applied (project_id, target, conf_sha, applied_by) VALUES ($1, $2, $3, $4)
-ON CONFLICT (project_id, target) DO UPDATE SET conf_sha = EXCLUDED.conf_sha, applied_by = EXCLUDED.applied_by, applied_at = now();
+-- name: SetDBApplied :exec
+INSERT INTO db_applied (project_id, conf_sha, conf_text, applied_by) VALUES ($1, $2, $3, $4)
+ON CONFLICT (project_id) DO UPDATE SET conf_sha = EXCLUDED.conf_sha, conf_text = EXCLUDED.conf_text,
+    applied_by = EXCLUDED.applied_by, applied_at = now();
 
--- name: ListApplied :many
-SELECT target, conf_sha, applied_at FROM db_applied WHERE project_id = $1;
+-- name: GetDBApplied :one
+SELECT conf_sha, conf_text, applied_at FROM db_applied WHERE project_id = $1;
+
+-- name: ListServerDBApplied :many
+-- Şu serverdagi boşqa proyektlarning qóllangan db-read.conf matnlari («Qóllaş» da birlaştiriladi).
+SELECT p.folder, a.conf_text FROM db_applied a JOIN projects p ON p.id = a.project_id
+WHERE p.server_id = sqlc.arg(server_id) AND p.id <> sqlc.arg(except_id) ORDER BY p.folder;
+
+-- name: UpdateProjectServer :exec
+UPDATE projects SET server_id = $2 WHERE id = $1;
+
+-- name: DeleteProjectDBApplied :exec
+DELETE FROM db_applied WHERE project_id = $1;
+
+-- name: DeleteProjectLogApplied :exec
+DELETE FROM log_applied WHERE project_id = $1;
+
+-- name: ListProjectServers :many
+SELECT p.folder, s.id, s.name FROM projects p JOIN servers s ON s.id = p.server_id;
 
 -- name: InsertAudit :exec
 INSERT INTO audit_log (user_id, user_login, folder, action, ok, detail) VALUES ($1, $2, $3, $4, $5, $6);

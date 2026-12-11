@@ -7,7 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -65,7 +64,8 @@ type tunnelPool struct {
 	closed  bool
 }
 
-func (p *tunnelPool) acquire(ctx context.Context, a *Agent, server string) (*tunnel, func(), error) {
+func (p *tunnelPool) acquire(ctx context.Context, a *Agent, srv target) (*tunnel, func(), error) {
+	server := srv.addr()
 	for {
 		t, wait, err := p.take(server)
 		if err != nil || t != nil {
@@ -79,7 +79,7 @@ func (p *tunnelPool) acquire(ctx context.Context, a *Agent, server string) (*tun
 				return nil, nil, pgError(ctx.Err())
 			}
 		}
-		return p.open(ctx, a, server)
+		return p.open(ctx, a, srv)
 	}
 }
 
@@ -113,8 +113,9 @@ func (p *tunnelPool) take(server string) (*tunnel, chan struct{}, error) {
 	return nil, nil, nil
 }
 
-func (p *tunnelPool) open(ctx context.Context, a *Agent, server string) (*tunnel, func(), error) {
-	t, err := a.openTunnel(ctx, server)
+func (p *tunnelPool) open(ctx context.Context, a *Agent, srv target) (*tunnel, func(), error) {
+	server := srv.addr()
+	t, err := a.openTunnel(ctx, srv)
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	close(p.opening[server])
@@ -179,22 +180,25 @@ func (p *tunnelPool) closeAll() {
 	}
 }
 
-// openTunnel — shranet ning SSH kaliti; faqat yónaltiriş (buyruq, agent, X11 yóq), host kaliti known_hosts da bólişi
-// şart. Socket faqat agent kira oladigan papkada (MkdirTemp — 0700) va 0600 huquq bilan.
-func (a *Agent) openTunnel(ctx context.Context, server string) (*tunnel, error) {
-	ip, port, err := net.SplitHostPort(server)
-	if err != nil {
-		return nil, fmt.Errorf("server manzili %q: %w", server, err)
-	}
+// openTunnel — shranet ning SSH kaliti; faqat yónaltiriş (buyruq, agent, X11 yóq), host kaliti slens bazasida
+// tasdiqlangan bólişi şart (known_hosts — tunnel papkasida). Socket faqat agent kira oladigan papkada (MkdirTemp —
+// 0700) va 0600 huquq bilan.
+func (a *Agent) openTunnel(ctx context.Context, srv target) (*tunnel, error) {
+	server := srv.addr()
 	dir, err := os.MkdirTemp("", "slens-db-")
 	if err != nil {
 		return nil, fmt.Errorf("tunnel papkasi: %w", err)
 	}
+	kh, err := writeKnownHosts(dir, srv)
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		return nil, err
+	}
 	sock := filepath.Join(dir, tunnelSocket)
 	tctx, cancel := context.WithCancel(context.Background())
-	argv := append(sshBase(port), "-N", "-o", "ExitOnForwardFailure=yes",
+	argv := append(sshBase(srv.port, kh), "-N", "-o", "ExitOnForwardFailure=yes",
 		"-o", "StreamLocalBindMask=0177", "-o", "StreamLocalBindUnlink=yes",
-		"-L", sock+":"+remotePGAddr, "root@"+ip)
+		"-L", sock+":"+remotePGAddr, "root@"+srv.ip)
 	cmd := exec.CommandContext(tctx, "ssh", argv...)
 	setGroup(cmd)
 	var stderr strings.Builder

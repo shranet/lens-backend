@@ -1,8 +1,9 @@
 package agent
 
-// «Qóllaş»: target serverida deploy_readonly rol va ruxsatlar (ruvex-deploy pg_ro.sh --project mantiği). Rol server
-// başiga bitta, şuning uçun şu serverga yozilgan hamma qóşilgan proyektlarning qoidalari birlaştiriladi; ulardan
-// birortasida bypass_rls bólsa — rol BYPASSRLS.
+// «Qóllaş»: serverda deploy_readonly rol va ruxsatlar (ruvex-deploy pg_ro.sh --project mantiği). Rol server başiga
+// bitta, şuning uçun şu serverdagi boşqa proyektlarning qóllangan qoidalari ham birlaştiriladi; ulardan birortasida
+// bypass_rls bólsa — rol BYPASSRLS. Proyektning óz db-read.conf i — git HEAD dan, admin kórgan sha bilan bir xil
+// bólişi şart.
 
 import (
 	"context"
@@ -19,6 +20,10 @@ const applyTimeout = 5 * time.Minute
 func (a *Agent) handleApply(ctx context.Context, req agentapi.ApplyRequest) (agentapi.ApplyResult, error) {
 	ctx, cancel := context.WithTimeout(ctx, applyTimeout)
 	defer cancel()
+	srv, err := checkServer(req.Server)
+	if err != nil {
+		return agentapi.ApplyResult{}, err
+	}
 	p, err := a.loadProject(ctx, req.Folder)
 	if err != nil {
 		return agentapi.ApplyResult{}, err
@@ -26,42 +31,24 @@ func (a *Agent) handleApply(ctx context.Context, req agentapi.ApplyRequest) (age
 	if !p.info.DBConf.Present || p.info.DBConf.Error != "" {
 		return agentapi.ApplyResult{}, failure(agentapi.CodeConfigInvalid, "db-read.conf yóq yoki xato: "+p.info.DBConf.Error)
 	}
-	t, err := p.target(req.Target)
-	if err != nil {
-		return agentapi.ApplyResult{}, err
-	}
-	server, err := a.resolveServer(ctx, t.Server)
-	if err != nil {
-		return agentapi.ApplyResult{}, err
+	if req.SHA != p.info.DBConf.SHA {
+		return agentapi.ApplyResult{}, failure(agentapi.CodeChanged, "db-read.conf orada ózgardi — sahifani yangilab, qayta kóring.")
 	}
 	rules := slices.Clone(p.db.rules)
 	bypass := p.db.bypass
 	var log strings.Builder
 	for _, other := range req.Others {
-		if other == req.Folder || !ValidFolder(other) {
+		if other.Folder == req.Folder || !ValidFolder(other.Folder) {
 			continue
 		}
-		op, err := a.loadProject(ctx, other)
-		if err != nil || !op.info.DBConf.Present {
+		oc, err := parseDBConf(other.Text)
+		if err != nil {
+			fmt.Fprintf(&log, "DIQQAT: %s ning qóllangan db-read.conf i xato — hisobga olinmadi: %s\n", other.Folder, err)
 			continue
 		}
-		if op.info.DBConf.Error != "" {
-			fmt.Fprintf(&log, "DIQQAT: %s db-read.conf xato — hisobga olinmadi: %s\n", other, op.info.DBConf.Error)
-			continue
-		}
-		for _, ot := range op.info.Targets {
-			if ot.Error != "" || ot.Server == "" {
-				continue
-			}
-			srv, err := a.resolveServer(ctx, ot.Server)
-			if err != nil || srv != server {
-				continue
-			}
-			rules = append(rules, op.db.rules...)
-			bypass = bypass || op.db.bypass
-			fmt.Fprintf(&log, "Şu server uçun %s (%s) qoidalari ham qóşildi\n", other, ot.Name)
-			break
-		}
+		rules = append(rules, oc.rules...)
+		bypass = bypass || oc.bypass
+		fmt.Fprintf(&log, "Şu serverdagi %s qoidalari ham qóşildi\n", other.Folder)
 	}
 	slices.Sort(rules)
 	rules = slices.Compact(rules)
@@ -70,19 +57,24 @@ func (a *Agent) handleApply(ctx context.Context, req agentapi.ApplyRequest) (age
 		bp = "1"
 		log.WriteString("deploy_readonly BYPASSRLS (bypass_rls)\n")
 	}
-	res := agentapi.ApplyResult{SHA: p.info.DBConf.SHA}
+	res := agentapi.ApplyResult{SHA: p.info.DBConf.SHA, Text: p.info.DBConf.Text}
+	// Skriptlar rol parolini almaştiradi (sinov uçun vaqtinçalik) — keşdagi sessiya paroli endi işlamaydi.
+	defer a.creds.drop(srv.addr())
 	steps := []struct {
 		cmd  string
 		data map[string]string
 		args []string
 	}{
-		{"readonly_set", nil, []string{"0", bp}},
+		{"readonly_set", nil, []string{bp}},
 		{"readonly_grants", map[string]string{"QOIDALAR": strings.Join(rules, "\n")}, nil},
 	}
 	for _, s := range steps {
 		fmt.Fprintf(&log, "== %s\n", s.cmd)
-		run, err := a.runRemote(ctx, server, s.cmd, libsPG, s.data, s.args...)
+		run, err := a.runRemote(ctx, srv, s.cmd, libsPG, s.data, s.args...)
 		if err != nil {
+			if f, ok := err.(*agentapi.Failure); ok {
+				return agentapi.ApplyResult{}, f
+			}
 			fmt.Fprintf(&log, "XATO: %v\n", err)
 			res.Output = log.String()
 			return res, nil
@@ -93,14 +85,13 @@ func (a *Agent) handleApply(ctx context.Context, req agentapi.ApplyRequest) (age
 		}
 		if run.code != 0 {
 			if run.code == 255 {
-				log.WriteString("SSH ulanib bólmadi (server óçiq, kalit yoki known_hosts)\n")
+				log.WriteString("SSH ulanib bólmadi (server óçiq, kalit yoki host kaliti ózgargan)\n")
 			}
 			fmt.Fprintf(&log, "XATO: %s — kod %d\n", s.cmd, run.code)
 			res.Output = log.String()
 			return res, nil
 		}
 	}
-	a.creds.drop(server)
 	res.OK = true
 	res.Output = log.String()
 	return res, nil

@@ -41,6 +41,8 @@ func (e *Error) Error() string { return e.Message }
 var (
 	ErrNotFound  = &Error{Status: http.StatusNotFound, Code: "not_found", Message: "Proyekt topilmadi yoki sizga biriktirilmagan."}
 	ErrForbidden = &Error{Status: http.StatusForbidden, Code: "forbidden", Message: "Faqat admin uçun."}
+	ErrNoServer  = &Error{Status: http.StatusConflict, Code: "no_server",
+		Message: "Proyektga server biriktirilmagan — admin proyekt sahifasida serverni tanlasin."}
 )
 
 func errLimit(msg string) *Error {
@@ -108,11 +110,36 @@ func (c *Core) Audit(ctx context.Context, u User, folder, action string, ok bool
 	return c.Q.InsertAudit(ctx, db.InsertAuditParams{UserID: pgtype.Int8{Int64: u.ID, Valid: u.ID != 0}, UserLogin: u.Login, Folder: folder, Action: action, Ok: ok, Detail: raw})
 }
 
-// DB — prod bazaga sórov: aʼzolik, cheklovlar, audit, agent.
+// Server — proyekt serveri agent uçun (biriktirilmagan — ErrNoServer).
+func (c *Core) Server(ctx context.Context, p db.Project) (agentapi.Server, error) {
+	if !p.ServerID.Valid {
+		return agentapi.Server{}, ErrNoServer
+	}
+	s, err := c.Q.GetServerByID(ctx, p.ServerID.Int64)
+	if err != nil {
+		return agentapi.Server{}, err
+	}
+	return agentapi.Server{Name: s.Name, Host: s.Host, Port: int(s.Port), HostKey: s.HostKey}, nil
+}
+
+// DB — prod bazaga sórov: aʼzolik, server, qóllangan db-read.conf, cheklovlar, audit, agent.
 func (c *Core) DB(ctx context.Context, u User, folder string, req agentapi.DBRequest) (agentapi.DBResult, error) {
-	if _, err := c.Project(ctx, u, folder); err != nil {
+	p, err := c.Project(ctx, u, folder)
+	if err != nil {
 		return agentapi.DBResult{}, err
 	}
+	if req.Server, err = c.Server(ctx, p); err != nil {
+		return agentapi.DBResult{}, err
+	}
+	applied, err := c.Q.GetDBApplied(ctx, p.ID)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return agentapi.DBResult{}, &Error{Status: http.StatusConflict, Code: "not_applied",
+			Message: "Bu proyektda prod bazani óqiş hali yoqilmagan: admin Ma'lumot bólimida db-read.conf ni «Qóllaş» qilişi kerak."}
+	case err != nil:
+		return agentapi.DBResult{}, err
+	}
+	req.Conf = applied.ConfText
 	if !c.dbRate.allow("u:" + u.Login) {
 		return agentapi.DBResult{}, errLimit("10 daqiqada kópi bilan 60 ta sórov — biroz kuting.")
 	}
@@ -122,7 +149,7 @@ func (c *Core) DB(ctx context.Context, u User, folder string, req agentapi.DBReq
 	}
 	defer release()
 	req.Folder = folder
-	detail := map[string]any{"kind": req.Kind, "target": req.Target, "db": req.DB}
+	detail := map[string]any{"kind": req.Kind, "server": req.Server.Name, "db": req.DB}
 	if req.SQL != "" {
 		detail["sql"] = req.SQL
 	}
@@ -153,6 +180,9 @@ func (c *Core) Logs(ctx context.Context, u User, folder string, req agentapi.Log
 		return agentapi.LogsResult{}, err
 	}
 	req.Project = la.LogProject
+	if req.Server, err = c.Server(ctx, p); err != nil {
+		return agentapi.LogsResult{}, err
+	}
 	if !c.logRate.allow("u:" + u.Login) {
 		return agentapi.LogsResult{}, errLimit("10 daqiqada kópi bilan 30 ta log sórovi — biroz kuting.")
 	}
@@ -162,7 +192,7 @@ func (c *Core) Logs(ctx context.Context, u User, folder string, req agentapi.Log
 	}
 	defer release()
 	req.Folder = folder
-	detail := map[string]any{"target": req.Target, "sources": req.Sources, "app": req.App, "since": req.Since,
+	detail := map[string]any{"server": req.Server.Name, "sources": req.Sources, "app": req.App, "since": req.Since,
 		"lines": req.Lines, "grep": req.Grep, "full_pii": req.FullPII}
 	if err := c.Audit(ctx, u, folder, "logs", true, detail); err != nil {
 		c.Log.Error("audit", "err", err)
@@ -171,19 +201,6 @@ func (c *Core) Logs(ctx context.Context, u User, folder string, req agentapi.Log
 	actx, cancel := context.WithTimeout(ctx, 70*time.Second)
 	defer cancel()
 	return c.Agent.Logs(actx, req)
-}
-
-// Targets — proyekt targetlari nomlari (MCP projects uçun; agent ishlamasa — bo'sh).
-func (c *Core) Targets(ctx context.Context, folder string) []string {
-	info, err := c.Agent.Info(ctx, folder)
-	if err != nil {
-		return []string{}
-	}
-	out := []string{}
-	for _, t := range info.Targets {
-		out = append(out, t.Name)
-	}
-	return out
 }
 
 // window — kalit bo'yicha sirpanuvçi oyna.

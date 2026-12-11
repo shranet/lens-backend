@@ -12,7 +12,7 @@ import (
 	"github.com/shranet/lens-backend/internal/agentapi"
 )
 
-// health — agent işlaşi uçun kerakli narsalar: proyektlar papkasi, SSH kalit, docker, holat papkasi.
+// health — agent işlaşi uçun kerakli narsalar: proyektlar papkasi, SSH kalit, skriptlar, docker, holat papkasi.
 func (a *Agent) health(ctx context.Context) agentapi.Health {
 	var h agentapi.Health
 	add := func(name string, err error, ok string) {
@@ -32,6 +32,8 @@ func (a *Agent) health(ctx context.Context) agentapi.Health {
 	key, err := sshKey()
 	add("ssh", err, "kalit: "+key)
 
+	h.Checks = append(h.Checks, a.scriptsCheck(ctx))
+
 	dctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 	out, err := exec.CommandContext(dctx, "docker", "version", "--format", "{{.Server.Version}}").CombinedOutput()
@@ -45,7 +47,7 @@ func (a *Agent) health(ctx context.Context) agentapi.Health {
 	return h
 }
 
-// sshKey — ~/.ssh dagi birinçi óqiladigan şaxsiy kalit va known_hosts.
+// sshKey — ~/.ssh dagi birinçi óqiladigan şaxsiy kalit (host kalitlari — slens bazasida, known_hosts kerak emas).
 func sshKey() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -54,9 +56,6 @@ func sshKey() (string, error) {
 	dir := filepath.Join(home, ".ssh")
 	if _, err := os.ReadDir(dir); err != nil {
 		return "", fmt.Errorf("%s óqilmadi (%v): compose da ${HOME}/.ssh mount qilinganini tekşiring", dir, err)
-	}
-	if _, err := os.Stat(filepath.Join(dir, "known_hosts")); err != nil {
-		return "", fmt.Errorf("%s/known_hosts yóq: serverlarga shranet dan bir marta ssh qiling", dir)
 	}
 	for _, n := range []string{"id_ed25519", "id_ecdsa", "id_rsa"} {
 		f, err := os.Open(filepath.Join(dir, n))

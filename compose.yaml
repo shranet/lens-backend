@@ -31,11 +31,13 @@ services:
     restart: unless-stopped
 
   # Serverlar (SSH root, shranet kaliti), docker (dev konteynerlar) va proyektlar papkasi — faqat shu yerda.
+  # Serverda bajariladigan skriptlar — faqat owner kóçirgan ~/.config/slens/scripts dan (ro; panel «Tizim holati»).
   agent:
     image: ${SLENS_REGISTRY:-127.0.0.1:5001}/slens/agent:${SLENS_TAG:?.env da SLENS_TAG}
     environment:
       AGENT_SOCKET: /run/slens/agent.sock
       PROJECTS_DIR: ${SLENS_PROJECTS:-/home/shranet/projects}
+      AGENT_SCRIPTS_DIR: /scripts
       AGENT_STATE_DIR: /state
       AGENT_STATE_VOLUME: slens-state
       DEV_HOST_IP: ${DEV_HOST_IP:-100.64.192.72}
@@ -46,7 +48,9 @@ services:
     volumes:
       - sockets:/run/slens
       - state:/state
+      # Faqat şaxsiy kalit kerak: serverlarning host kalitlari slens bazasida (admin «Serverlar» → «Tekşiriş»).
       - ${HOME}/.ssh:/root/.ssh:ro
+      - ${HOME}/.config/slens/scripts:/scripts:ro
       # Dev konteynerga klon uçun bind manbasi — host dagi yól bilan bir xil bólişi şart.
       # Rootless docker da shranet ning qóşimça guruhlari (claude-projects) yóq — /srv/data/claude/projects óqilmaydi.
       # Şuning uçun bindfs ko'zgusi ~/projects (hamma fayl shranet niki bólib kórinadi), yól ham óşa.

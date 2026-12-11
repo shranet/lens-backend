@@ -28,11 +28,14 @@ import (
 	"github.com/shranet/lens-backend/internal/web"
 )
 
-// fakeAgent — oxirgi sórovlarni eslab qoladi.
+// fakeAgent — oxirgi sórovlarni eslab qoladi. hostKey — ssh-keyscan javobi ("tur base64").
 type fakeAgent struct {
-	mu   sync.Mutex
-	db   []agentapi.DBRequest
-	logs []agentapi.LogsRequest
+	mu      sync.Mutex
+	db      []agentapi.DBRequest
+	logs    []agentapi.LogsRequest
+	apply   []agentapi.ApplyRequest
+	check   []agentapi.ServerRequest
+	hostKey agentapi.HostKey
 }
 
 func (f *fakeAgent) serve(t *testing.T) string {
@@ -50,8 +53,7 @@ func (f *fakeAgent) serve(t *testing.T) string {
 		var req agentapi.InfoRequest
 		_ = json.NewDecoder(r.Body).Decode(&req)
 		js(w, agentapi.ProjectInfo{Folder: req.Folder, DocsRepo: "shop-docs", Repos: []string{"shop-docs"},
-			Targets: []agentapi.Target{{Name: "prod", Kind: "prod", Server: "203.0.113.7:22"}},
-			DBConf:  agentapi.Conf{Present: true, SHA: "abc", Text: "db shop_main\n"}, DBs: []string{"shop_main"},
+			DBConf: agentapi.Conf{Present: true, SHA: "abc", Text: "db shop_main\n"}, DBs: []string{"shop_main"},
 			LogConf: agentapi.Conf{Present: true, SHA: "log1", Text: "project shop\n"}, LogProject: "shop"})
 	})
 	mux.HandleFunc("POST /v1/db", func(w http.ResponseWriter, r *http.Request) {
@@ -74,6 +76,39 @@ func (f *fakeAgent) serve(t *testing.T) string {
 		f.logs = append(f.logs, req)
 		f.mu.Unlock()
 		js(w, agentapi.LogsResult{Sections: []agentapi.LogSection{{Source: "app", Status: "ok", Content: "salom"}}})
+	})
+	mux.HandleFunc("POST /v1/db/apply", func(w http.ResponseWriter, r *http.Request) {
+		var req agentapi.ApplyRequest
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		f.mu.Lock()
+		f.apply = append(f.apply, req)
+		f.mu.Unlock()
+		if req.SHA != "abc" {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			js(w, agentapi.Failure{Code: agentapi.CodeChanged, Message: "db-read.conf orada ózgardi"})
+			return
+		}
+		js(w, agentapi.ApplyResult{OK: true, Output: "NATIJA=ozgartirildi\n", SHA: "abc", Text: "db " + strings.ReplaceAll(req.Folder, "-", "_") + "\n"})
+	})
+	mux.HandleFunc("POST /v1/server/scan", func(w http.ResponseWriter, r *http.Request) {
+		js(w, agentapi.ScanResult{Keys: []agentapi.HostKey{f.hostKey}})
+	})
+	mux.HandleFunc("POST /v1/server/check", func(w http.ResponseWriter, r *http.Request) {
+		var req agentapi.ServerRequest
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		f.mu.Lock()
+		f.check = append(f.check, req)
+		f.mu.Unlock()
+		if req.Server.HostKey == "" {
+			w.WriteHeader(http.StatusUnprocessableEntity)
+			js(w, agentapi.Failure{Code: agentapi.CodeServerUnverified, Message: "Server host kaliti tasdiqlanmagan"})
+			return
+		}
+		js(w, agentapi.CheckResult{OK: true, Output: "host: shop\n"})
+	})
+	mux.HandleFunc("GET /v1/scripts", func(w http.ResponseWriter, r *http.Request) {
+		js(w, agentapi.Scripts{Dir: "/scripts", Files: []agentapi.ScriptFile{{Name: "base.sh", Status: agentapi.ScriptOK},
+			{Name: "pg.sh", Status: agentapi.ScriptDiffers, Diff: "--- namuna/pg.sh\n"}}})
 	})
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, r *http.Request) {
 		js(w, agentapi.Health{Checks: []agentapi.Check{{Name: "ssh", OK: false, Detail: "kalit yóq"}}})
@@ -102,10 +137,10 @@ func setup(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	t.Cleanup(pool.Close)
-	if _, err := pool.Exec(ctx, "TRUNCATE users, projects, audit_log RESTART IDENTITY CASCADE"); err != nil {
+	if _, err := pool.Exec(ctx, "TRUNCATE users, servers, projects, audit_log RESTART IDENTITY CASCADE"); err != nil {
 		t.Fatal(err)
 	}
-	fa := &fakeAgent{}
+	fa := &fakeAgent{hostKey: genHostKey(t)}
 	log := slog.New(slog.DiscardHandler)
 	c := core.New(pool, agentapi.NewClient(fa.serve(t)), log)
 	srv := httptest.NewServer(web.New(c, log, web.NewMCP(c)))
@@ -241,10 +276,28 @@ func TestAuthAndAccess(t *testing.T) {
 		t.Fatalf("aʼzo bólmagan sórov: %d", code)
 	}
 
+	// Server biriktirilmagan va db-read.conf qóllanmagan — agentga bormaydi.
+	if code, body := ali.do("POST", "/api/projects/ruvex-shop/db/query", map[string]string{"db": "shop_main", "sql": "SELECT 1"}); code != 409 || !strings.Contains(body, "no_server") {
+		t.Fatalf("serversiz: %d %s", code, body)
+	}
+	srv := e.server(admin, "shop", "203.0.113.7", 22)
+	admin.json("PUT", "/api/admin/projects/ruvex-shop/server", map[string]any{"server_id": srv}, nil)
+	if code, body := ali.do("POST", "/api/projects/ruvex-shop/db/query", map[string]string{"db": "shop_main", "sql": "SELECT 1"}); code != 409 || !strings.Contains(body, "not_applied") {
+		t.Fatalf("qóllanmagan: %d %s", code, body)
+	}
+	if len(e.agent.db) != 0 {
+		t.Fatalf("agentga bordi: %+v", e.agent.db)
+	}
+	admin.json("POST", "/api/projects/ruvex-shop/db/apply", map[string]string{"sha": "abc"}, nil)
+
 	var res agentapi.DBResult
 	ali.json("POST", "/api/projects/ruvex-shop/db/query", map[string]string{"db": "shop_main", "sql": "SELECT 1"}, &res)
-	if len(res.Rows) != 1 || len(e.agent.db) != 1 || e.agent.db[0].Folder != "ruvex-shop" || e.agent.db[0].Kind != "query" {
+	if len(res.Rows) != 1 || len(e.agent.db) != 1 || e.agent.db[0].Folder != "ruvex-shop" || e.agent.db[0].Kind != "query" ||
+		e.agent.db[0].Conf != "db ruvex_shop\n" || e.agent.db[0].Server.Name != "shop" || e.agent.db[0].Server.HostKey == "" {
 		t.Fatalf("query: %+v %+v", res, e.agent.db)
+	}
+	if code, _ := ali.do("POST", "/api/projects/ruvex-shop/db/query", map[string]string{"db": "shop_main", "sql": "SELECT 1", "target": "prod"}); code != 400 {
+		t.Fatalf("target maydoni qabul qilindi: %d", code)
 	}
 	code, body := ali.do("POST", "/api/projects/ruvex-shop/db/query", map[string]string{"db": "shop_main", "sql": "bad"})
 	if code != 422 || !strings.Contains(body, "rad etildi") {
@@ -275,10 +328,10 @@ func TestAuthAndAccess(t *testing.T) {
 		t.Fatalf("log_conf: %+v", pinfo.LogConf)
 	}
 	admin.json("POST", "/api/projects/ruvex-shop/logs", map[string]any{"sources": []string{"app"}, "full_pii": true}, nil)
-	if l := e.agent.logs[len(e.agent.logs)-1]; l.Project != "shop" {
+	if l := e.agent.logs[len(e.agent.logs)-1]; l.Project != "shop" || l.Server.Name != "shop" {
 		t.Fatalf("agentga project: %+v", l)
 	}
-	if code, _ := ali.do("POST", "/api/projects/ruvex-shop/db/apply", map[string]string{"target": "prod"}); code != 403 {
+	if code, _ := ali.do("POST", "/api/projects/ruvex-shop/db/apply", map[string]string{"sha": "abc"}); code != 403 {
 		t.Fatalf("apply user uçun: %d", code)
 	}
 
@@ -311,6 +364,26 @@ func genKey(t *testing.T) string {
 		t.Fatal(err)
 	}
 	return strings.TrimSpace(string(ssh.MarshalAuthorizedKey(k)))
+}
+
+// genHostKey — soxta ssh-keyscan javobi uçun haqiqiy ssh-ed25519 kalit.
+func genHostKey(t *testing.T) agentapi.HostKey {
+	f := strings.Fields(genKey(t))
+	k, err := agentapi.ParseHostKey(f[0], f[1])
+	if err != nil {
+		t.Fatal(err)
+	}
+	return k
+}
+
+// server — admin server qóşadi va host kalitini tasdiqlaydi; id qaytadi.
+func (e *env) server(admin *client, name, host string, port int) int64 {
+	var srv struct {
+		ID int64 `json:"id"`
+	}
+	admin.json("POST", "/api/admin/servers", map[string]any{"name": name, "host": host, "port": port, "note": ""}, &srv)
+	admin.json("POST", "/api/admin/servers/"+itoa(srv.ID)+"/trust", map[string]any{"fingerprints": []string{e.agent.hostKey.Fingerprint}}, nil)
+	return srv.ID
 }
 
 func mustJSON(v any) []byte { raw, _ := json.Marshal(v); return raw }
@@ -381,10 +454,20 @@ func TestAdminStatus(t *testing.T) {
 		AgentOK bool             `json:"agent_ok"`
 		Error   string           `json:"agent_error"`
 		Checks  []agentapi.Check `json:"checks"`
+		Scripts *struct {
+			Dir        string                `json:"dir"`
+			Files      []agentapi.ScriptFile `json:"files"`
+			InstallCmd string                `json:"install_cmd"`
+			ReviewCmd  string                `json:"review_cmd"`
+		} `json:"scripts"`
 	}
 	e.login("admin").json("GET", "/api/admin/status", nil, &st)
 	if !st.AgentOK || len(st.Checks) != 1 || st.Checks[0].Detail != "kalit yóq" {
 		t.Fatalf("status: %+v", st)
+	}
+	if sc := st.Scripts; sc == nil || sc.Dir != "/scripts" || len(sc.Files) != 2 || sc.Files[1].Status != "differs" ||
+		!strings.HasPrefix(sc.InstallCmd, "install -d -m 755 ~/.config/slens/scripts && ") || !strings.HasPrefix(sc.ReviewCmd, "diff -ru ") {
+		t.Fatalf("scripts: %+v", st.Scripts)
 	}
 	if code, _ := e.login("ali").do("GET", "/api/admin/status", nil); code != 403 {
 		t.Fatalf("user status: %d", code)
@@ -398,11 +481,200 @@ func TestAdminStatus(t *testing.T) {
 	e.srv = httptest.NewServer(web.New(c, log, nil))
 	t.Cleanup(e.srv.Close)
 	adm := e.login("admin")
+	st.Scripts = nil
 	adm.json("GET", "/api/admin/status", nil, &st)
-	if st.AgentOK || !strings.Contains(st.Error, "socketi yóq") {
+	if st.AgentOK || !strings.Contains(st.Error, "socketi yóq") || st.Scripts != nil {
 		t.Fatalf("down status: %+v", st)
 	}
 	if code, body := adm.do("GET", "/api/admin/dev", nil); code != 503 || !strings.Contains(body, "agent_down") {
 		t.Fatalf("dev: %d %s", code, body)
+	}
+}
+
+func TestServers(t *testing.T) {
+	e := setup(t)
+	admin := e.login("admin")
+	admin.json("POST", "/api/admin/projects", map[string]any{"folders": []string{"ruvex-shop", "ruvex-blog"}}, nil)
+	for _, bad := range []map[string]any{
+		{"name": "Shop", "host": "203.0.113.7", "port": 22, "note": ""},
+		{"name": "shop", "host": "shop.example.uz", "port": 22, "note": ""},
+		{"name": "shop", "host": "::ffff:203.0.113.7", "port": 22, "note": ""},
+		{"name": "shop", "host": "203.0.113.7", "port": 70000, "note": ""},
+	} {
+		if code, _ := admin.do("POST", "/api/admin/servers", bad); code != 400 {
+			t.Fatalf("%v: %d", bad, code)
+		}
+	}
+	type serverOut struct {
+		ID           int64    `json:"id"`
+		Name         string   `json:"name"`
+		Host         string   `json:"host"`
+		Port         int      `json:"port"`
+		Note         string   `json:"note"`
+		Verified     bool     `json:"verified"`
+		Fingerprints []string `json:"fingerprints"`
+		Projects     []string `json:"projects"`
+		CreatedAt    string   `json:"created_at"`
+	}
+	var a serverOut
+	admin.json("POST", "/api/admin/servers", map[string]any{"name": "shop", "host": "203.0.113.7", "port": 22, "note": "asosiy"}, &a)
+	if a.ID == 0 || a.Verified || len(a.Fingerprints) != 0 || len(a.Projects) != 0 || a.Note != "asosiy" || a.CreatedAt == "" {
+		t.Fatalf("yangi server: %+v", a)
+	}
+	if code, body := admin.do("POST", "/api/admin/servers", map[string]any{"name": "shop2", "host": "203.0.113.7", "port": 22, "note": ""}); code != 400 || !strings.Contains(body, "band") {
+		t.Fatalf("takror manzil: %d %s", code, body)
+	}
+	b := e.server(admin, "blog", "203.0.113.8", 2022)
+	sa := itoa(a.ID)
+
+	// Tasdiqlanmagan server: tekşiruv agentda server_unverified.
+	if code, body := admin.do("POST", "/api/admin/servers/"+sa+"/check", map[string]any{}); code != 422 || !strings.Contains(body, "server_unverified") {
+		t.Fatalf("tasdiqlanmagan check: %d %s", code, body)
+	}
+	var scan struct {
+		Keys []map[string]string `json:"keys"`
+	}
+	admin.json("POST", "/api/admin/servers/"+sa+"/scan", map[string]any{}, &scan)
+	if len(scan.Keys) != 1 || scan.Keys[0]["type"] != "ssh-ed25519" || scan.Keys[0]["fingerprint"] != e.agent.hostKey.Fingerprint || scan.Keys[0]["key"] != "" {
+		t.Fatalf("scan: %+v", scan)
+	}
+	if code, body := admin.do("POST", "/api/admin/servers/"+sa+"/trust", map[string]any{"fingerprints": []string{"SHA256:boshqa"}}); code != 409 || !strings.Contains(body, "changed") {
+		t.Fatalf("boşqa barmoq izi: %d %s", code, body)
+	}
+	admin.json("POST", "/api/admin/servers/"+sa+"/trust", map[string]any{"fingerprints": []string{e.agent.hostKey.Fingerprint}}, &a)
+	if !a.Verified || len(a.Fingerprints) != 1 || a.Fingerprints[0] != e.agent.hostKey.Fingerprint {
+		t.Fatalf("trust: %+v", a)
+	}
+	var chk struct {
+		OK     bool   `json:"ok"`
+		Output string `json:"output"`
+	}
+	admin.json("POST", "/api/admin/servers/"+sa+"/check", map[string]any{}, &chk)
+	if last := e.agent.check[len(e.agent.check)-1]; !chk.OK || last.Server.HostKey != "ssh-ed25519 "+e.agent.hostKey.Key || last.Server.Port != 22 {
+		t.Fatalf("check: %+v %+v", chk, last)
+	}
+
+	// Ikki proyekt bitta serverda: «Qóllaş» boşqasining qóllangan matnini ham yuboradi.
+	for _, f := range []string{"ruvex-shop", "ruvex-blog"} {
+		admin.json("PUT", "/api/admin/projects/"+f+"/server", map[string]any{"server_id": a.ID}, nil)
+	}
+	if code, body := admin.do("PUT", "/api/admin/projects/ruvex-shop/server", map[string]any{"server_id": 999}); code != 400 {
+		t.Fatalf("yóq server: %d %s", code, body)
+	}
+	var list []serverOut
+	admin.json("GET", "/api/admin/servers", nil, &list)
+	if len(list) != 2 || list[1].Name != "shop" || strings.Join(list[1].Projects, ",") != "ruvex-blog,ruvex-shop" || !list[0].Verified {
+		t.Fatalf("list: %+v", list)
+	}
+	for _, path := range []string{"/api/admin/projects/scan", "/api/admin/projects"} {
+		var items []map[string]any
+		admin.json("GET", path, nil, &items)
+		if len(items) != 2 || items[0]["server"] == nil || items[0]["server"].(map[string]any)["name"] != "shop" {
+			t.Fatalf("%s: %v", path, items)
+		}
+	}
+	if code, body := admin.do("POST", "/api/projects/ruvex-shop/db/apply", map[string]string{"sha": "eski"}); code != 409 || !strings.Contains(body, "changed") {
+		t.Fatalf("eski sha: %d %s", code, body)
+	}
+	admin.json("POST", "/api/projects/ruvex-blog/db/apply", map[string]string{"sha": "abc"}, nil)
+	var ap struct {
+		OK     bool   `json:"ok"`
+		Output string `json:"output"`
+	}
+	admin.json("POST", "/api/projects/ruvex-shop/db/apply", map[string]string{"sha": "abc"}, &ap)
+	last := e.agent.apply[len(e.agent.apply)-1]
+	if !ap.OK || last.Folder != "ruvex-shop" || last.SHA != "abc" || last.Server.Name != "shop" ||
+		len(last.Others) != 1 || last.Others[0] != (agentapi.AppliedConf{Folder: "ruvex-blog", Text: "db ruvex_blog\n"}) {
+		t.Fatalf("apply: %+v %+v", ap, last)
+	}
+	admin.json("POST", "/api/projects/ruvex-shop/logs/apply", map[string]string{"sha": "log1"}, nil)
+
+	type projectOut struct {
+		Server *struct {
+			ID       int64  `json:"id"`
+			Name     string `json:"name"`
+			Host     string `json:"host"`
+			Port     int    `json:"port"`
+			Verified bool   `json:"verified"`
+		} `json:"server"`
+		DBConf struct {
+			AppliedSHA *string `json:"applied_sha"`
+			AppliedAt  *string `json:"applied_at"`
+		} `json:"db_conf"`
+		LogConf struct {
+			AppliedSHA *string `json:"applied_sha"`
+		} `json:"log_conf"`
+		Targets any `json:"targets"`
+	}
+	var p projectOut
+	admin.json("GET", "/api/projects/ruvex-shop", nil, &p)
+	if p.Server == nil || p.Server.Name != "shop" || p.Server.Host != "203.0.113.7" || p.Server.Port != 22 || !p.Server.Verified ||
+		p.DBConf.AppliedSHA == nil || *p.DBConf.AppliedSHA != "abc" || p.DBConf.AppliedAt == nil || p.LogConf.AppliedSHA == nil || p.Targets != nil {
+		t.Fatalf("project: %+v", p)
+	}
+
+	if code, body := admin.do("DELETE", "/api/admin/servers/"+sa, nil); code != 409 || !strings.Contains(body, "in_use") {
+		t.Fatalf("band server óçdi: %d %s", code, body)
+	}
+	// Faqat izoh ózgarsa — kalit va qóllanganlar qoladi.
+	admin.json("PATCH", "/api/admin/servers/"+sa, map[string]any{"name": "shop", "host": "203.0.113.7", "port": 22, "note": "yangi"}, &a)
+	admin.json("GET", "/api/projects/ruvex-shop", nil, &p)
+	if !a.Verified || a.Note != "yangi" || p.DBConf.AppliedSHA == nil {
+		t.Fatalf("izoh: %+v %+v", a, p)
+	}
+	// Port ózgarsa — kalit tasdiqlanmagan, şu serverdagi qóllanganlar óçadi.
+	admin.json("PATCH", "/api/admin/servers/"+sa, map[string]any{"name": "shop", "host": "203.0.113.7", "port": 2222, "note": "yangi"}, &a)
+	p = projectOut{}
+	admin.json("GET", "/api/projects/ruvex-shop", nil, &p)
+	if a.Verified || a.Port != 2222 || p.DBConf.AppliedSHA != nil || p.LogConf.AppliedSHA != nil || p.Server.Verified {
+		t.Fatalf("port: %+v %+v", a, p)
+	}
+	if code, body := admin.do("PATCH", "/api/admin/servers/"+sa, map[string]any{"name": "blog", "host": "203.0.113.7", "port": 2222, "note": ""}); code != 400 {
+		t.Fatalf("band nom: %d %s", code, body)
+	}
+
+	// Proyekt serveri ózgarsa — qóllanganlar óçadi; null — ajratiladi.
+	admin.json("POST", "/api/admin/servers/"+sa+"/trust", map[string]any{"fingerprints": []string{e.agent.hostKey.Fingerprint}}, nil)
+	admin.json("POST", "/api/projects/ruvex-shop/db/apply", map[string]string{"sha": "abc"}, nil)
+	admin.json("PUT", "/api/admin/projects/ruvex-shop/server", map[string]any{"server_id": a.ID}, nil)
+	p = projectOut{}
+	admin.json("GET", "/api/projects/ruvex-shop", nil, &p)
+	if p.DBConf.AppliedSHA == nil {
+		t.Fatal("óşa server qayta biriktirilganda qóllangan óçdi")
+	}
+	admin.json("PUT", "/api/admin/projects/ruvex-shop/server", map[string]any{"server_id": b}, nil)
+	p = projectOut{}
+	admin.json("GET", "/api/projects/ruvex-shop", nil, &p)
+	if p.Server.Name != "blog" || p.DBConf.AppliedSHA != nil {
+		t.Fatalf("boşqa server: %+v", p)
+	}
+	for _, f := range []string{"ruvex-shop", "ruvex-blog"} {
+		admin.json("PUT", "/api/admin/projects/"+f+"/server", map[string]any{"server_id": nil}, nil)
+	}
+	p = projectOut{}
+	admin.json("GET", "/api/projects/ruvex-shop", nil, &p)
+	if p.Server != nil {
+		t.Fatalf("ajratilmadi: %+v", p)
+	}
+	if code, body := admin.do("POST", "/api/projects/ruvex-shop/db/apply", map[string]string{"sha": "abc"}); code != 409 || !strings.Contains(body, "no_server") {
+		t.Fatalf("serversiz apply: %d %s", code, body)
+	}
+	admin.json("DELETE", "/api/admin/servers/"+sa, nil, nil)
+	if code, _ := admin.do("DELETE", "/api/admin/servers/"+sa, nil); code != 404 {
+		t.Fatalf("ikkinçi óçiriş: %d", code)
+	}
+	if code, _ := e.login("ali").do("GET", "/api/admin/servers", nil); code != 403 {
+		t.Fatalf("user serverlar: %d", code)
+	}
+	var audit []map[string]any
+	admin.json("GET", "/api/admin/audit?limit=100", nil, &audit)
+	actions := map[string]bool{}
+	for _, x := range audit {
+		actions[x["action"].(string)] = true
+	}
+	for _, want := range []string{"server_create", "server_update", "server_delete", "server_trust", "server_check", "project_server", "db_apply"} {
+		if !actions[want] {
+			t.Errorf("audit da %s yóq", want)
+		}
 	}
 }

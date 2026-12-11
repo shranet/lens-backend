@@ -1,8 +1,8 @@
 package agent
 
-// Prod bazani faqat óqiş (ruvex-lens deployagent/db.go dan). Server va ruxsat etilgan bazalar — proyektning
-// commit qilingan db-read.conf va targetlaridan. Ulaniş maʼlumoti — serverdan (pg_readonly_get, parol faqat RAM da),
-// serverga — ssh -L tunnel. Sórov READ ONLY tranzaksiyada, bitta statement, vaqt va hajm cheklangan. Maxfiy
+// Prod bazani faqat óqiş (ruvex-lens deployagent/db.go dan). Server — backend dan (admin biriktirgan), ruxsat etilgan
+// bazalar — admin qóllagan db-read.conf matnidan (git dagi emas). Ulaniş maʼlumoti — serverdan (cmd_readonly_session:
+// har safar yangi parol, PostgreSQL da 10 daqiqa amal qiladi, agentda faqat RAM da 9 daqiqa), serverga — ssh -L tunnel. Sórov READ ONLY tranzaksiyada, bitta statement, vaqt va hajm cheklangan. Maxfiy
 // ustunlarni bazaning ózi yaşiradi (deploy_readonly ga faqat ruxsat etilgan ustunlarga GRANT).
 // Bu yerdagi SQL — begona (proyekt) bazasiga katalog sórovlari, sqlc ga tegişli emas.
 
@@ -28,7 +28,7 @@ import (
 const (
 	dbJobTimeout     = 25 * time.Second
 	statementTimeout = 15 * time.Second
-	credTTL          = 10 * time.Minute
+	credTTL          = 9 * time.Minute
 	credTimeout      = 20 * time.Second
 	rollbackTimeout  = 2 * time.Second
 	dbConnectTimeout = 8 * time.Second
@@ -103,18 +103,18 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 	start := time.Now()
 	ctx, cancel := context.WithTimeout(ctx, dbJobTimeout)
 	defer cancel()
-	p, err := a.loadProject(ctx, req.Folder)
-	if err != nil {
-		return agentapi.DBResult{}, err
+	if req.Folder != "" && !ValidFolder(req.Folder) {
+		return agentapi.DBResult{}, failure(agentapi.CodeRejected, "proyekt papkasi nomi yaroqsiz")
 	}
-	if !p.info.DBConf.Present {
+	if strings.TrimSpace(req.Conf) == "" {
 		return agentapi.DBResult{}, failure(agentapi.CodeNotConfigured,
-			"Bu proyekt uçun prod bazani óqiş yoqilmagan (docs repoda deploy/db-read.conf commit qilinmagan).")
+			"Bu proyekt uçun prod bazani óqiş yoqilmagan (db-read.conf admin tomonidan qóllanmagan).")
 	}
-	if p.info.DBConf.Error != "" {
-		return agentapi.DBResult{}, failure(agentapi.CodeConfigInvalid, "db-read.conf xato: "+p.info.DBConf.Error)
+	conf, err := parseDBConf(req.Conf)
+	if err != nil {
+		return agentapi.DBResult{}, failure(agentapi.CodeConfigInvalid, "qóllangan db-read.conf xato: "+err.Error())
 	}
-	t, err := p.target(req.Target)
+	srv, err := checkServer(req.Server)
 	if err != nil {
 		return agentapi.DBResult{}, err
 	}
@@ -122,9 +122,9 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 	switch req.Kind {
 	case agentapi.DBKindList:
 	case agentapi.DBKindSchema, agentapi.DBKindQuery:
-		if !pgNamePattern.MatchString(req.DB) || !slices.Contains(p.db.dbs, req.DB) {
+		if !pgNamePattern.MatchString(req.DB) || !slices.Contains(conf.dbs, req.DB) {
 			return agentapi.DBResult{}, failure(agentapi.CodeRejected, fmt.Sprintf("baza %q — bu proyektga ruxsat etilmagan (ruxsat: %s)",
-				req.DB, strings.Join(p.db.dbs, ", ")))
+				req.DB, strings.Join(conf.dbs, ", ")))
 		}
 		database = req.DB
 	default:
@@ -140,11 +140,7 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 			return agentapi.DBResult{}, failure(agentapi.CodeRejected, "rad etildi: "+err.Error())
 		}
 	}
-	server, err := a.resolveServer(ctx, t.Server)
-	if err != nil {
-		return agentapi.DBResult{}, err
-	}
-	conn, closeFn, err := a.connect(ctx, server, p.db.dbs, database)
+	conn, closeFn, err := a.connect(ctx, srv, conf.dbs, database)
 	if err != nil {
 		return agentapi.DBResult{}, err
 	}
@@ -164,7 +160,7 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 	var res agentapi.DBResult
 	switch req.Kind {
 	case agentapi.DBKindList:
-		rows, err := tx.Query(ctx, listDatabasesSQL, p.db.dbs)
+		rows, err := tx.Query(ctx, listDatabasesSQL, conf.dbs)
 		if err != nil {
 			return agentapi.DBResult{}, pgError(err)
 		}
@@ -206,31 +202,9 @@ func checkAppObjects(ctx context.Context, tx pgx.Tx, n sqlguard.Names) error {
 	return failure(agentapi.CodeRejected, fmt.Sprintf("rad etildi: %s %q — ilova obyekti (egasi huquqi bilan yopiq maʼlumotni qaytarişi mumkin)", kind, name))
 }
 
-// resolveServer — "host:port" → "IPv4:port".
-func (a *Agent) resolveServer(ctx context.Context, server string) (string, error) {
-	host, port, err := net.SplitHostPort(server)
-	if err != nil {
-		return "", failure(agentapi.CodeServerUnknown, "server manzili yaroqsiz")
-	}
-	if ip := net.ParseIP(host); ip != nil && ip.To4() != nil {
-		return net.JoinHostPort(ip.To4().String(), port), nil
-	}
-	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
-	defer cancel()
-	addrs, err := net.DefaultResolver.LookupHost(ctx, host)
-	if err == nil {
-		for _, s := range addrs {
-			if v4 := net.ParseIP(s).To4(); v4 != nil {
-				return net.JoinHostPort(v4.String(), port), nil
-			}
-		}
-	}
-	return "", failure(agentapi.CodeServerUnknown, "Prod server manzili aniqlanmadi (DNS). Owner ga ayting.")
-}
-
 // connect — sórangan bazaga; ro'yxat (database bo'sh) — conf dagi bazalardan birinçi mavjudiga (pg_hba faqat
 // şularga ruxsat beradi).
-func (a *Agent) connect(ctx context.Context, server string, dbs []string, database string) (*pgx.Conn, func(), error) {
+func (a *Agent) connect(ctx context.Context, server target, dbs []string, database string) (*pgx.Conn, func(), error) {
 	if database != "" {
 		return a.vdsConnect(ctx, server, database)
 	}
@@ -249,7 +223,7 @@ func (a *Agent) connect(ctx context.Context, server string, dbs []string, databa
 	return nil, nil, err
 }
 
-func (a *Agent) vdsConnect(ctx context.Context, server, database string) (*pgx.Conn, func(), error) {
+func (a *Agent) vdsConnect(ctx context.Context, server target, database string) (*pgx.Conn, func(), error) {
 	cr, err := a.readonlyCreds(ctx, server)
 	if err != nil {
 		return nil, nil, err
@@ -279,7 +253,7 @@ func (a *Agent) vdsConnect(ctx context.Context, server, database string) (*pgx.C
 	if err != nil {
 		var pg *pgconn.PgError
 		if errors.As(err, &pg) && pg.Code == authFailedCode {
-			a.creds.drop(server)
+			a.creds.drop(server.addr())
 		}
 		release()
 		return nil, nil, pgError(err)
@@ -404,10 +378,10 @@ type pgFailure struct{ pg *pgconn.PgError }
 func (e *pgFailure) Error() string { return "PostgreSQL " + e.pg.Code + ": " + e.pg.Message }
 func (e *pgFailure) Unwrap() error { return e.pg }
 
-// pgCreds — deploy_readonly (faqat RAM da).
+// pgCreds — deploy_readonly (faqat RAM da). until — keş muddati, serverUntil — PostgreSQL dagi VALID UNTIL.
 type pgCreds struct {
-	user, password string
-	until          time.Time
+	user, password     string
+	until, serverUntil time.Time
 }
 
 // credCache — server bo'yicha; fetching — server başiga bitta olinayotgan sórov.
@@ -456,8 +430,10 @@ func (c *credCache) drop(server string) {
 	delete(c.m, server)
 }
 
-// readonlyCreds — serverdan (cmd_readonly_get); natija logga tuşmaydi.
-func (a *Agent) readonlyCreds(ctx context.Context, server string) (pgCreds, error) {
+// readonlyCreds — serverdan yangi sessiya paroli (cmd_readonly_session); natija logga tuşmaydi. Keş — server
+// manzili bo'yicha, credTTL (parol serverda 10 daqiqa amal qiladi — tugaşidan oldin yangisi olinadi).
+func (a *Agent) readonlyCreds(ctx context.Context, srv target) (pgCreds, error) {
+	server := srv.addr()
 	for {
 		cr, cached, ch, mine := a.creds.begin(server)
 		if cached {
@@ -475,14 +451,15 @@ func (a *Agent) readonlyCreds(ctx context.Context, server string) (pgCreds, erro
 	}
 	ctx, cancel := context.WithTimeout(ctx, credTimeout)
 	defer cancel()
-	run, err := a.runRemote(ctx, server, "readonly_get", libsPG, nil)
+	start := time.Now()
+	run, err := a.runRemote(ctx, srv, "readonly_session", libsPG, nil)
 	if err != nil {
-		return pgCreds{}, a.internal("bazaga kiriş parolini olish (ssh işga tuşmadi)", err)
+		return pgCreds{}, a.remoteErr("bazaga kiriş parolini olish", err)
 	}
 	switch run.code {
 	case 0:
 	case 255:
-		a.log.Warn("readonly_get: ssh", "server", server, "stderr", tail(run.stderr, 500))
+		a.log.Warn("readonly_session: ssh", "server", server, "stderr", tail(run.stderr, 500))
 		return pgCreds{}, failure(agentapi.CodeServerUnreachable, msgUnreachable)
 	case 3:
 		return pgCreds{}, failure(agentapi.CodeServerNoRoot, "Serverga kiriş huquqi yetarli emas — owner ga ayting.")
@@ -493,21 +470,38 @@ func (a *Agent) readonlyCreds(ctx context.Context, server string) (pgCreds, erro
 	default:
 		return pgCreds{}, a.internal(fmt.Sprintf("bazaga kiriş parolini olish: skript %d kod bilan tugadi", run.code), errors.New(lastOut(run)))
 	}
+	cr, err := parseSession(run.stdout)
+	if err != nil {
+		return pgCreds{}, a.internal("bazaga kiriş parolini olish", err)
+	}
+	// Muddat — óz soatimiz bo'yicha (server soati farq qilişi mumkin), serverdagi muddatdan oşmaydi.
+	cr.until = start.Add(credTTL)
+	if !cr.serverUntil.IsZero() && cr.serverUntil.Before(time.Now().Add(credTTL)) {
+		a.log.Warn("readonly_session: server muddati qisqa", "server", server, "until", cr.serverUntil)
+	}
+	a.creds.put(server, cr)
+	return cr, nil
+}
+
+// parseSession — cmd_readonly_session chiqişi: PG_READONLY_USER, PG_READONLY_PASSWORD, PG_READONLY_UNTIL (RFC3339).
+func parseSession(out string) (pgCreds, error) {
 	var cr pgCreds
-	for line := range strings.SplitSeq(run.stdout, "\n") {
+	for line := range strings.SplitSeq(out, "\n") {
 		k, v, _ := strings.Cut(strings.TrimSpace(line), "=")
 		switch k {
 		case "PG_READONLY_USER":
 			cr.user = v
 		case "PG_READONLY_PASSWORD":
 			cr.password = v
+		case "PG_READONLY_UNTIL":
+			if t, err := time.Parse(time.RFC3339, v); err == nil {
+				cr.serverUntil = t
+			}
 		}
 	}
 	if cr.user == "" || cr.password == "" {
-		return pgCreds{}, a.internal("bazaga kiriş parolini olish", errors.New("serverdagi /etc/deploy/readonly.env da PG_READONLY_USER yoki PG_READONLY_PASSWORD yóq"))
+		return cr, errors.New("skript chiqişida PG_READONLY_USER yoki PG_READONLY_PASSWORD yóq")
 	}
-	cr.until = time.Now().Add(credTTL)
-	a.creds.put(server, cr)
 	return cr, nil
 }
 

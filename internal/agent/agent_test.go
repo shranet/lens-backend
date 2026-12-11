@@ -34,39 +34,38 @@ bypass_rls
 	if !slices.Equal(c.rules, want) {
 		t.Fatalf("rules = %q", c.rules)
 	}
-	if !c.bypass || c.server != "" || !slices.Equal(c.dbs, []string{"shop_main", "shop_stat"}) {
+	if !c.bypass || !slices.Equal(c.dbs, []string{"shop_main", "shop_stat"}) {
 		t.Fatalf("conf = %+v", c)
 	}
 	bad := map[string]string{
-		"":                                     "birorta db",
-		"db x\nfoo y":                          "nomaʼlum",
-		"db x\nhide y public.t.c":              "ro'yxatida yóq",
-		"db x\nhide x public.t":                "notóǵri hide",
-		"db x\nserver local":                   "local",
-		"db x\nserver 1.2.3.4\nserver 1.2.3.4": "aynan bitta",
-		"db x;drop":                            "notóǵri db",
-		"db x\nview x public.v.w":              "notóǵri view",
+		"":                        "birorta db",
+		"db x\nfoo y":             "nomaʼlum",
+		"db x\nhide y public.t.c": "ro'yxatida yóq",
+		"db x\nhide x public.t":   "notóǵri hide",
+		"db x;drop":               "notóǵri db",
+		"db x\nview x public.v.w": "notóǵri view",
 	}
 	for text, frag := range bad {
 		if _, err := parseDBConf(text); err == nil || !strings.Contains(err.Error(), frag) {
 			t.Errorf("%q: err = %v, kutilgan %q", text, err, frag)
 		}
 	}
-	c, err = parseDBConf("server shop.example.uz:2022\ndb a\n")
-	if err != nil || c.server != "shop.example.uz:2022" {
-		t.Fatalf("server = %q, %v", c.server, err)
+	// server qatori (eski format) qabul qilinadi va e'tiborsiz qoladi: server — admin biriktirgani.
+	c, err = parseDBConf("server shop.example.uz:2022\nserver local\ndb a\n")
+	if err != nil || !slices.Equal(c.rules, []string{"db a"}) {
+		t.Fatalf("server qatori: %+v, %v", c, err)
 	}
 }
 
 func TestParseLogConf(t *testing.T) {
-	p, s, err := parseLogConf("# x\nproject  shop   # izoh\n")
-	if err != nil || p != "shop" || s != "" {
-		t.Fatalf("%q %q %v", p, s, err)
+	p, err := parseLogConf("# x\nproject  shop   # izoh\nserver 1.2.3.4:2022\n")
+	if err != nil || p != "shop" {
+		t.Fatalf("%q %v", p, err)
 	}
-	if _, _, err := parseLogConf("server 1.2.3.4\n"); err == nil {
+	if _, err := parseLogConf("server 1.2.3.4\n"); err == nil {
 		t.Fatal("project siz o'tdi")
 	}
-	if _, _, err := parseLogConf("project ../x\n"); err == nil {
+	if _, err := parseLogConf("project ../x\n"); err == nil {
 		t.Fatal("yaroqsiz project o'tdi")
 	}
 }
@@ -113,8 +112,21 @@ func TestTCPActive(t *testing.T) {
 	}
 }
 
+// scriptsDir — agentdagi namuna nusxasi (owner kóçirgan papka kabi).
+func scriptsDir(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	entries, _ := remoteFS.ReadDir("remote")
+	for _, e := range entries {
+		raw, _ := remoteFS.ReadFile("remote/" + e.Name())
+		write(t, filepath.Join(dir, e.Name()), string(raw))
+	}
+	return dir
+}
+
 func TestRemoteScript(t *testing.T) {
-	s, err := remoteScript("logs_read", libsLogs, map[string]string{"QIDIRUV": "a'b"})
+	dir := scriptsDir(t)
+	s, err := remoteScript(dir, "logs_read", libsLogs, map[string]string{"QIDIRUV": "a'b"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,10 +138,33 @@ func TestRemoteScript(t *testing.T) {
 			t.Errorf("%s yo'q", fn)
 		}
 	}
-	cmd := exec.Command("bash", "-n")
-	cmd.Stdin = strings.NewReader(s)
-	if out, err := cmd.CombinedOutput(); err != nil {
-		t.Fatalf("bash -n: %v %s", err, out)
+	for _, c := range []string{"logs_read", "readonly_session", "readonly_set", "readonly_grants", "server_check"} {
+		libs := libsPG
+		if c == "logs_read" {
+			libs = libsLogs
+		}
+		s, err := remoteScript(dir, c, libs, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.Command("bash", "-n")
+		cmd.Stdin = strings.NewReader(s)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%s: bash -n: %v %s", c, err, out)
+		}
+	}
+	// Papkadan óqiladi (namunadan emas): owner ózgartirgani işlaydi, yóq fayl — scripts_missing.
+	write(t, filepath.Join(dir, "cmd_readonly_set.sh"), "echo owner nusxasi\n")
+	if s, _ := remoteScript(dir, "readonly_set", libsPG, nil); !strings.Contains(s, "echo owner nusxasi") {
+		t.Fatal("papkadagi fayl óqilmadi")
+	}
+	_ = os.Remove(filepath.Join(dir, "pg_host.sh"))
+	var f *agentapi.Failure
+	if _, err := remoteScript(dir, "readonly_set", libsPG, nil); !asFailure(err, &f) || f.Code != agentapi.CodeScriptsMissing || !strings.Contains(f.Message, "pg_host.sh") {
+		t.Fatalf("yóq skript: %v", err)
+	}
+	if _, err := remoteFS.ReadFile("remote/cmd_readonly_get.sh"); err == nil {
+		t.Fatal("cmd_readonly_get.sh hali bor")
 	}
 }
 
@@ -159,9 +194,7 @@ func TestLoadProject(t *testing.T) {
 		write(t, filepath.Join(d, "README.md"), "x\n")
 		git(t, d, "init", "-q")
 	}
-	write(t, filepath.Join(docs, "deploy/targets/prod.json"), `{"server": "shop", "kind": "prod", "ipv4": "203.0.113.7"}`)
-	write(t, filepath.Join(docs, "deploy/targets/stend.json"), `{"kind": "stend", "ipv4": "203.0.113.8", "ssh_port": 2022}`)
-	write(t, filepath.Join(docs, "deploy/db-read.conf"), "db shop_main\nhide * public.users.password_hash\n")
+	write(t, filepath.Join(docs, "deploy/db-read.conf"), "server 203.0.113.7\ndb shop_main\nhide * public.users.password_hash\n")
 	write(t, filepath.Join(docs, "deploy/log-read.conf"), "project shop\n")
 	write(t, filepath.Join(docs, "devbox.json"), `{"base": "debian:13.2", "go": "1.26.10", "ide": true}`)
 	write(t, filepath.Join(docs, "shop.code-workspace"), `{"folders": [{"path": "."}]}`)
@@ -186,20 +219,11 @@ func TestLoadProject(t *testing.T) {
 	if i.DocsRepo != "shop-docs" || !slices.Equal(i.Repos, []string{"shop-backend", "shop-docs"}) {
 		t.Fatalf("repos: %+v", i)
 	}
-	if len(i.Targets) != 2 || i.Targets[0].Server != "203.0.113.7:22" || i.Targets[1].Server != "203.0.113.8:2022" {
-		t.Fatalf("targets: %+v", i.Targets)
-	}
 	if !i.DBConf.Present || i.DBConf.Error != "" || !strings.Contains(i.DBConf.Text, "password_hash") || len(i.DBConf.SHA) != 64 {
 		t.Fatalf("db conf: %+v", i.DBConf)
 	}
 	if i.LogProject != "shop" || !i.Devbox.Present || i.Devbox.Error != "" || p.workspaceFile != "shop-docs/shop.code-workspace" {
 		t.Fatalf("log/devbox: %+v %q", i, p.workspaceFile)
-	}
-	if tg, err := p.target(""); err != nil || tg.Name != "prod" {
-		t.Fatalf("target: %+v %v", tg, err)
-	}
-	if _, err := p.target("yoq"); err == nil {
-		t.Fatal("yo'q target topildi")
 	}
 	if _, err := a.loadProject(context.Background(), "../etc"); err == nil {
 		t.Fatal("yaroqsiz papka o'tdi")

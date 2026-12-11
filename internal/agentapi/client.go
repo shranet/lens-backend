@@ -140,6 +140,21 @@ func (c *Client) DevList(ctx context.Context) (DevList, error) {
 	return r, c.do(ctx, http.MethodGet, "/v1/dev/list", nil, &r)
 }
 
+func (c *Client) Scan(ctx context.Context, req ScanRequest) (ScanResult, error) {
+	var r ScanResult
+	return r, c.do(ctx, http.MethodPost, "/v1/server/scan", req, &r)
+}
+
+func (c *Client) Check(ctx context.Context, req ServerRequest) (CheckResult, error) {
+	var r CheckResult
+	return r, c.do(ctx, http.MethodPost, "/v1/server/check", req, &r)
+}
+
+func (c *Client) Scripts(ctx context.Context) (Scripts, error) {
+	var r Scripts
+	return r, c.do(ctx, http.MethodGet, "/v1/scripts", nil, &r)
+}
+
 func (c *Client) Health(ctx context.Context) (Health, error) {
 	var r Health
 	return r, c.do(ctx, http.MethodGet, "/v1/health", nil, &r)

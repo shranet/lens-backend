@@ -214,9 +214,17 @@ func (s *Server) projects(w http.ResponseWriter, r *http.Request, u core.User) e
 	if err != nil {
 		return err
 	}
+	servers, err := s.projectServers(r)
+	if err != nil {
+		return err
+	}
 	out := make([]map[string]any, 0, len(ps))
 	for _, p := range ps {
-		out = append(out, map[string]any{"folder": p.Folder, "targets": s.core.Targets(r.Context(), p.Folder)})
+		var srv any
+		if x, ok := servers[p.Folder]; ok {
+			srv = x
+		}
+		out = append(out, map[string]any{"folder": p.Folder, "server": srv})
 	}
 	return writeJSON(w, out)
 }
@@ -231,19 +239,21 @@ func (s *Server) project(w http.ResponseWriter, r *http.Request, u core.User) er
 	if err != nil {
 		return err
 	}
-	applied, err := s.core.Q.ListApplied(r.Context(), p.ID)
-	if err != nil {
-		return err
-	}
-	targets := make([]map[string]any, 0, len(info.Targets))
-	for _, t := range info.Targets {
-		m := map[string]any{"name": t.Name, "kind": t.Kind, "server": t.Server, "error": t.Error, "applied_sha": nil, "applied_at": nil}
-		for _, a := range applied {
-			if a.Target == t.Name {
-				m["applied_sha"], m["applied_at"] = a.ConfSha, ts(a.AppliedAt)
-			}
+	var server any
+	if p.ServerID.Valid {
+		x, err := s.core.Q.GetServerByID(r.Context(), p.ServerID.Int64)
+		if err != nil {
+			return err
 		}
-		targets = append(targets, m)
+		server = map[string]any{"id": x.ID, "name": x.Name, "host": x.Host, "port": x.Port, "verified": len(fingerprints(x.HostKey)) > 0}
+	}
+	dbConf := map[string]any{"present": info.DBConf.Present, "sha": info.DBConf.SHA, "error": info.DBConf.Error,
+		"text": info.DBConf.Text, "path": info.DBConf.Path, "applied_sha": nil, "applied_at": nil}
+	switch da, err := s.core.Q.GetDBApplied(r.Context(), p.ID); {
+	case err == nil:
+		dbConf["applied_sha"], dbConf["applied_at"] = da.ConfSha, ts(da.AppliedAt)
+	case !errors.Is(err, pgx.ErrNoRows):
+		return err
 	}
 	logConf := map[string]any{"present": info.LogConf.Present, "project": info.LogProject, "error": info.LogConf.Error,
 		"sha": info.LogConf.SHA, "text": info.LogConf.Text, "path": info.LogConf.Path,
@@ -262,15 +272,15 @@ func (s *Server) project(w http.ResponseWriter, r *http.Request, u core.User) er
 	if dbs == nil {
 		dbs = []string{}
 	}
+	dbConf["dbs"] = dbs
 	out := map[string]any{
 		"folder":    folder,
 		"docs_repo": info.DocsRepo,
 		"repos":     repos,
-		"targets":   targets,
-		"db_conf": map[string]any{"present": info.DBConf.Present, "sha": info.DBConf.SHA, "error": info.DBConf.Error,
-			"dbs": dbs, "text": info.DBConf.Text, "path": info.DBConf.Path},
-		"log_conf": logConf,
-		"devbox":   map[string]any{"present": info.Devbox.Present, "error": info.Devbox.Error},
+		"server":    server,
+		"db_conf":   dbConf,
+		"log_conf":  logConf,
+		"devbox":    map[string]any{"present": info.Devbox.Present, "error": info.Devbox.Error},
 	}
 	if u.IsAdmin {
 		members, err := s.core.Q.ListMembers(r.Context(), p.ID)
@@ -287,7 +297,7 @@ func (s *Server) project(w http.ResponseWriter, r *http.Request, u core.User) er
 }
 
 func (s *Server) dbList(w http.ResponseWriter, r *http.Request, u core.User) error {
-	res, err := s.core.DB(r.Context(), u, r.PathValue("folder"), agentapi.DBRequest{Kind: agentapi.DBKindList, Target: r.URL.Query().Get("target")})
+	res, err := s.core.DB(r.Context(), u, r.PathValue("folder"), agentapi.DBRequest{Kind: agentapi.DBKindList})
 	if err != nil {
 		return err
 	}
@@ -300,7 +310,7 @@ func (s *Server) dbList(w http.ResponseWriter, r *http.Request, u core.User) err
 
 func (s *Server) dbSchema(w http.ResponseWriter, r *http.Request, u core.User) error {
 	q := r.URL.Query()
-	res, err := s.core.DB(r.Context(), u, r.PathValue("folder"), agentapi.DBRequest{Kind: agentapi.DBKindSchema, Target: q.Get("target"), DB: q.Get("db")})
+	res, err := s.core.DB(r.Context(), u, r.PathValue("folder"), agentapi.DBRequest{Kind: agentapi.DBKindSchema, DB: q.Get("db")})
 	if err != nil {
 		return err
 	}
@@ -309,54 +319,58 @@ func (s *Server) dbSchema(w http.ResponseWriter, r *http.Request, u core.User) e
 
 func (s *Server) dbQuery(w http.ResponseWriter, r *http.Request, u core.User) error {
 	var in struct {
-		Target string `json:"target"`
-		DB     string `json:"db"`
-		SQL    string `json:"sql"`
+		DB  string `json:"db"`
+		SQL string `json:"sql"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		return err
 	}
-	res, err := s.core.DB(r.Context(), u, r.PathValue("folder"), agentapi.DBRequest{Kind: agentapi.DBKindQuery, Target: in.Target, DB: in.DB, SQL: in.SQL})
+	res, err := s.core.DB(r.Context(), u, r.PathValue("folder"), agentapi.DBRequest{Kind: agentapi.DBKindQuery, DB: in.DB, SQL: in.SQL})
 	if err != nil {
 		return err
 	}
 	return writeJSON(w, res)
 }
 
-// dbApply — admin: target serverida ruxsatlarni órnatiş (boşqa proyektlar qoidalari bilan birga).
+// dbApply — admin: proyekt serverida ruxsatlarni órnatiş (şu serverdagi boşqa proyektlarning qóllangan qoidalari
+// bilan birga). sha — admin kórgan git dagi db-read.conf; agent HEAD bilan solişturadi.
 func (s *Server) dbApply(w http.ResponseWriter, r *http.Request, u core.User) error {
 	folder := r.PathValue("folder")
 	var in struct {
-		Target string `json:"target"`
+		SHA string `json:"sha"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		return err
 	}
-	p, err := s.core.Project(r.Context(), u, folder)
-	if err != nil {
-		return err
-	}
-	all, err := s.core.Q.ListProjects(r.Context())
-	if err != nil {
-		return err
-	}
-	others := make([]string, 0, len(all))
-	for _, o := range all {
-		others = append(others, o.Folder)
-	}
 	ctx := r.Context()
-	res, err := s.core.Agent.Apply(ctx, agentapi.ApplyRequest{Folder: folder, Target: in.Target, Others: others})
+	p, err := s.core.Project(ctx, u, folder)
 	if err != nil {
-		_ = s.core.Audit(ctx, u, folder, "db_apply", false, map[string]any{"target": in.Target, "error": err.Error()})
 		return err
 	}
-	_ = s.core.Audit(ctx, u, folder, "db_apply", res.OK, map[string]any{"target": in.Target, "sha": res.SHA})
-	if res.OK {
-		target := in.Target
-		if target == "" {
-			target = "prod"
+	server, err := s.core.Server(ctx, p)
+	if err != nil {
+		return err
+	}
+	rows, err := s.core.Q.ListServerDBApplied(ctx, db.ListServerDBAppliedParams{ServerID: p.ServerID, ExceptID: p.ID})
+	if err != nil {
+		return err
+	}
+	others := make([]agentapi.AppliedConf, 0, len(rows))
+	for _, o := range rows {
+		others = append(others, agentapi.AppliedConf{Folder: o.Folder, Text: o.ConfText})
+	}
+	res, err := s.core.Agent.Apply(ctx, agentapi.ApplyRequest{Server: server, Folder: folder, SHA: in.SHA, Others: others})
+	if err != nil {
+		_ = s.core.Audit(ctx, u, folder, "db_apply", false, map[string]any{"server": server.Name, "sha": in.SHA, "error": err.Error()})
+		var af *agentapi.Failure
+		if errors.As(err, &af) && af.Code == agentapi.CodeChanged {
+			return &core.Error{Status: http.StatusConflict, Code: af.Code, Message: af.Message}
 		}
-		if err := s.core.Q.SetApplied(ctx, db.SetAppliedParams{ProjectID: p.ID, Target: target, ConfSha: res.SHA,
+		return err
+	}
+	_ = s.core.Audit(ctx, u, folder, "db_apply", res.OK, map[string]any{"server": server.Name, "sha": res.SHA})
+	if res.OK {
+		if err := s.core.Q.SetDBApplied(ctx, db.SetDBAppliedParams{ProjectID: p.ID, ConfSha: res.SHA, ConfText: res.Text,
 			AppliedBy: pgtype.Int8{Int64: u.ID, Valid: true}}); err != nil {
 			return err
 		}
@@ -399,11 +413,19 @@ func (s *Server) logsApply(w http.ResponseWriter, r *http.Request, u core.User) 
 }
 
 func (s *Server) logs(w http.ResponseWriter, r *http.Request, u core.User) error {
-	var in agentapi.LogsRequest
+	var in struct {
+		Sources []string `json:"sources"`
+		App     string   `json:"app"`
+		Since   string   `json:"since"`
+		Lines   int      `json:"lines"`
+		Grep    string   `json:"grep"`
+		FullPII bool     `json:"full_pii"`
+	}
 	if err := readJSON(r, &in); err != nil {
 		return err
 	}
-	res, err := s.core.Logs(r.Context(), u, r.PathValue("folder"), in)
+	res, err := s.core.Logs(r.Context(), u, r.PathValue("folder"), agentapi.LogsRequest{Sources: in.Sources, App: in.App,
+		Since: in.Since, Lines: in.Lines, Grep: in.Grep, FullPII: in.FullPII})
 	if err != nil {
 		return err
 	}
@@ -592,18 +614,28 @@ func (s *Server) adminScan(w http.ResponseWriter, r *http.Request, u core.User) 
 	if err != nil {
 		return err
 	}
+	servers, err := s.projectServers(r)
+	if err != nil {
+		return err
+	}
+	server := func(folder string) any {
+		if x, ok := servers[folder]; ok {
+			return x
+		}
+		return nil
+	}
 	added := map[string]bool{}
 	for _, p := range ps {
 		added[p.Folder] = true
 	}
 	out := make([]map[string]any, 0, len(fs.Folders))
 	for _, f := range fs.Folders {
-		out = append(out, map[string]any{"folder": f, "added": added[f]})
+		out = append(out, map[string]any{"folder": f, "added": added[f], "server": server(f)})
 	}
 	// Papkasi óçirilgan, lekin bazada qolgan proyektlar ham kórinsin (óçirişi uçun).
 	for _, p := range ps {
 		if !slices.Contains(fs.Folders, p.Folder) {
-			out = append(out, map[string]any{"folder": p.Folder, "added": true, "missing": true})
+			out = append(out, map[string]any{"folder": p.Folder, "added": true, "missing": true, "server": server(p.Folder)})
 		}
 	}
 	return writeJSON(w, out)
@@ -713,10 +745,10 @@ func (s *Server) adminDev(w http.ResponseWriter, r *http.Request, u core.User) e
 	return writeJSON(w, out)
 }
 
-// adminStatus — tizim holati: backend→agent aloqasi va agentning óz tekşiruvlari. Agent işlamasa ham 200 (sahifa
-// sababni kórsatadi).
+// adminStatus — tizim holati: backend→agent aloqasi, agentning óz tekşiruvlari va skriptlar papkasi. Agent işlamasa
+// ham 200 (sahifa sababni kórsatadi; scripts — null).
 func (s *Server) adminStatus(w http.ResponseWriter, r *http.Request, u core.User) error {
-	out := map[string]any{"agent_ok": true, "agent_error": "", "checks": []agentapi.Check{}}
+	out := map[string]any{"agent_ok": true, "agent_error": "", "checks": []agentapi.Check{}, "scripts": nil}
 	h, err := s.core.Agent.Health(r.Context())
 	if err != nil {
 		var af *agentapi.Failure
@@ -726,6 +758,9 @@ func (s *Server) adminStatus(w http.ResponseWriter, r *http.Request, u core.User
 		out["agent_ok"], out["agent_error"] = false, af.Message
 	} else {
 		out["checks"] = h.Checks
+		if sc, err := s.core.Agent.Scripts(r.Context()); err == nil {
+			out["scripts"] = scriptsBlock(sc)
+		}
 	}
 	return writeJSON(w, out)
 }

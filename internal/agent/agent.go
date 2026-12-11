@@ -28,6 +28,7 @@ import (
 type Config struct {
 	Socket        string
 	ProjectsDir   string
+	ScriptsDir    string
 	StateDir      string
 	StateVolume   string
 	DevHostIP     string
@@ -88,7 +89,7 @@ func (a *Agent) Run(ctx context.Context) error {
 		_ = srv.Shutdown(sctx)
 		a.tunnels.closeAll()
 	}()
-	a.log.Info("agent tayyor", "socket", a.cfg.Socket, "projects", a.cfg.ProjectsDir)
+	a.log.Info("agent tayyor", "socket", a.cfg.Socket, "projects", a.cfg.ProjectsDir, "scripts", a.cfg.ScriptsDir)
 	if err := srv.Serve(ln); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
@@ -157,6 +158,15 @@ func (a *Agent) routes() http.Handler {
 		}
 		return a.devReset(ctx, req)
 	}))
+	mux.HandleFunc("POST /v1/server/scan", handle(a, func(ctx context.Context, req agentapi.ScanRequest) (any, error) {
+		return a.handleScan(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/server/check", handle(a, func(ctx context.Context, req agentapi.ServerRequest) (any, error) {
+		return a.handleCheck(ctx, req)
+	}))
+	mux.HandleFunc("GET /v1/scripts", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, a.scripts(r.Context()))
+	})
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, a.health(r.Context()))
 	})

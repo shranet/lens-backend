@@ -244,10 +244,9 @@ pg_db_reset() {
 # --- Faqat o'qish uchun rol (pg_ro.sh: tahlil, lens db-agent) ---
 # Server darajasida bitta rol deploy_readonly: o'zi hech narsani o'qiy olmaydi (pg_read_all_data/pg_monitor yo'q,
 # NOBYPASSRLS; config da bypass_rls bo'lsa BYPASSRLS). Nima o'qilishi — pg_readonly_grants (loyiha config i,
-# pg_ro.sh --project): pg_hba da faqat ro'yxatdagi bazalar va 127.0.0.1, ularda ustun darajasidagi SELECT. Parol serverda (openssl rand), /etc/deploy/readonly.env (root 600).
+# pg_ro.sh --project): pg_hba da faqat ro'yxatdagi bazalar va 127.0.0.1, ularda ustun darajasidagi SELECT.
+# Doimiy parol yóq (lens): rol parolsiz, har sessiyaga yangi parol 10 daqiqaga (cmd_readonly_session, VALID UNTIL).
 PG_RO_USER=deploy_readonly
-PG_RO_SIRLAR=/etc/deploy/readonly.env
-PG_RO_KALIT=PG_READONLY_PASSWORD
 PG_RO_IZOH='deploy: readonly (pg_ro.sh)'
 # Rol sozlamalari (ALTER ROLE SET): prodni og'ir so'rovlardan himoya.
 PG_RO_SOZLAMALAR='default_transaction_read_only=on idle_in_transaction_session_timeout=60s lock_timeout=5s statement_timeout=60s temp_file_limit=1GB work_mem=32MB'
@@ -266,19 +265,24 @@ pg_ro_begonami() {
 # pg_ro_hba_fayli: pg_hba.conf yo'li (host PG; konteynerda — konteyner ichidagi yo'l).
 pg_ro_hba_fayli() { printf 'SHOW hba_file;\n' | psql_root; }
 
-# pg_ro_hba_bazasi: pg_hba blokidagi birinchi ruxsat etilgan baza (blok yo'q — "postgres", blok bor, baza yo'q — bo'sh).
-pg_ro_hba_bazasi() {
-  local blok
-  blok=$({ pg_hba_oqi "$(pg_ro_hba_fayli)" 2>/dev/null || true; } | sed -n "/^$PG_RO_HBA_BOSHI\$/,/^$PG_RO_HBA_OXIRI\$/p")
-  if [ -z "$blok" ]; then echo postgres; return; fi
-  printf '%s\n' "$blok" | awk '$1 == "host" && $5 != "reject" { split($2, a, ","); gsub(/"/, "", a[1]); print a[1]; exit }'
+# pg_ro_muddat DAQIQA: PostgreSQL soati bo'yicha hozir + DAQIQA, UTC, RFC3339 (VALID UNTIL va agent uçun).
+pg_ro_muddat() {
+  printf "SELECT to_char((now() + interval '%s minutes') AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"');\n" "$1" | psql_root
 }
 
-# pg_readonly_set ROTATE [BYPASSRLS]: rolni yaratadi yoki holatini tiklaydi; ROTATE=1 — yangi parol; BYPASSRLS=1 —
-# rol RLS siyosatlarini chetlab o'tadi (db-read config da bypass_rls: tenant o'rnatmaydi, aks holda RLS li jadvallarda
-# 0 qator), 0 — NOBYPASSRLS. Natija qatori bilan chiqadi. Ruxsatlarga (pg_hba, GRANT) tegmaydi — ular pg_readonly_grants da.
+# pg_ro_parol_qoy PAROL MUDDAT: deploy_readonly ga parol (SCRAM, VALID UNTIL MUDDAT); oldingisi bekor bóladi. Parol —
+# hex (SQL ga bevosita). Bu sessiyada SQL server logiga va pg_stat_statements ga tuşmaydi (prod_logs ularni óqiydi).
+pg_ro_parol_qoy() {
+  printf "SET log_statement = 'none';\nSET log_min_duration_statement = -1;\nSET log_min_error_statement = 'panic';\nSET pg_stat_statements.track_utility = off;\nSET password_encryption = 'scram-sha-256';\nALTER ROLE %s WITH LOGIN PASSWORD '%s' VALID UNTIL '%s';\n" \
+    "$PG_RO_USER" "$1" "$2" | psql_root >/dev/null
+}
+
+# pg_readonly_set [BYPASSRLS]: rolni yaratadi (LOGIN PASSWORD NULL) yoki holatini tiklaydi; mavjud rolning paroliga
+# tegmaydi (faqat SCRAM bólmagan eski parol olib taşlanadi). BYPASSRLS=1 — rol RLS siyosatlarini chetlab o'tadi
+# (db-read config da bypass_rls: tenant o'rnatmaydi, aks holda RLS li jadvallarda 0 qator), 0 — NOBYPASSRLS. Natija
+# qatori bilan chiqadi. Ruxsatlarga (pg_hba, GRANT) tegmaydi — ular pg_readonly_grants da (ulaniş sinovi ham ósha yerda).
 pg_readonly_set() {
-  local rotate=$1 bypass=${2:-0} db parol holat kutilgan s rls
+  local bypass=${1:-0} holat kutilgan s rls
   pg_tayyorligi
   [ "$(printf 'SHOW server_version_num;\n' | psql_root)" -ge 120000 ] \
     || { echo "XATO: PostgreSQL 12+ kerak"; exit 4; }
@@ -286,33 +290,26 @@ pg_readonly_set() {
     echo "XATO: $PG_RO_USER roli bor, lekin uni deploy yaratmagan — tegilmadi"
     exit 5
   fi
-  # Parol tekshiruvi pg_hba ruxsat bergan bazaga (blok bo'lmasa — postgres; bazasiz blok — tekshirib bo'lmaydi).
-  db=$(pg_ro_hba_bazasi)
-
-  parol=$(sir_ol "$PG_RO_SIRLAR" "$PG_RO_KALIT")
-  # Holat: atributlar (LOGIN, qolganlari yo'q), limit, sozlamalar, parol SCRAM, a'zoliklar (bo'lmasligi kerak).
-  holat="SELECT concat_ws(':', concat(rolcanlogin::int, rolsuper::int, rolcreatedb::int, rolcreaterole::int, rolreplication::int, rolbypassrls::int), rolconnlimit, (SELECT string_agg(c, ' ' ORDER BY c) FROM unnest(rolconfig) c), (SELECT CASE WHEN rolpassword LIKE 'SCRAM-SHA-256\$%' THEN 'scram' END FROM pg_authid WHERE oid = r.oid), (SELECT string_agg(g.rolname, ' ' ORDER BY g.rolname) FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid WHERE m.member = r.oid)) FROM pg_roles r WHERE rolname = '$PG_RO_USER';"
-  kutilgan="10000$bypass:3:$PG_RO_SOZLAMALAR:scram"
+  # Holat: atributlar (LOGIN, qolganlari yo'q), limit, sozlamalar, parol (yóq yoki SCRAM), a'zoliklar (bo'lmasligi kerak).
+  holat="SELECT concat_ws(':', concat(rolcanlogin::int, rolsuper::int, rolcreatedb::int, rolcreaterole::int, rolreplication::int, rolbypassrls::int), rolconnlimit, (SELECT string_agg(c, ' ' ORDER BY c) FROM unnest(rolconfig) c), (SELECT CASE WHEN rolpassword IS NULL OR rolpassword LIKE 'SCRAM-SHA-256\$%' THEN 'parol' ELSE 'eski_parol' END FROM pg_authid WHERE oid = r.oid), (SELECT string_agg(g.rolname, ' ' ORDER BY g.rolname) FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid WHERE m.member = r.oid)) FROM pg_roles r WHERE rolname = '$PG_RO_USER';"
+  kutilgan="10000$bypass:3:$PG_RO_SOZLAMALAR:parol"
   rls=NOBYPASSRLS
   [ "$bypass" != 1 ] || rls=BYPASSRLS
-  if [ "$rotate" != 1 ] && [ -n "$parol" ] && pg_ro_bormi && [ "$(printf '%s\n' "$holat" | psql_root)" = "$kutilgan" ] \
-     && { [ -z "$db" ] || pg_ro_ulanadimi "$PG_RO_USER" "$parol"; }; then
+  if pg_ro_bormi && [ "$(printf '%s\n' "$holat" | psql_root)" = "$kutilgan" ]; then
     echo "readonly rol tayyor: $PG_RO_USER"
     echo "NATIJA=ozgarmadi"
     exit 0
   fi
 
-  if [ "$rotate" = 1 ] || [ -z "$parol" ]; then
-    parol=$(openssl rand -hex 24)
-    sir_yoz "$PG_RO_SIRLAR" "$PG_RO_KALIT" "$parol"
-    echo "readonly: yangi parol (serverda, $PG_RO_SIRLAR)"
-  fi
-  # Parol hex — SQL ga bevosita qo'yiladi. SCRAM: server md5 sozlangan bo'lsa ham (pg_hba da scram-sha-256).
   if pg_ro_bormi; then
-    printf "SET password_encryption = 'scram-sha-256';\nALTER ROLE %s WITH LOGIN PASSWORD '%s';\n" "$PG_RO_USER" "$parol" | psql_root
+    if [ "$(printf "SELECT rolpassword IS NULL OR rolpassword LIKE 'SCRAM-SHA-256\$%%' FROM pg_authid WHERE rolname = '%s';\n" "$PG_RO_USER" | psql_root)" != t ]; then
+      printf 'ALTER ROLE %s WITH PASSWORD NULL;\n' "$PG_RO_USER" | psql_root
+      echo "readonly: eski (SCRAM bólmagan) parol olib taşlandi"
+    fi
+    printf 'ALTER ROLE %s WITH LOGIN;\n' "$PG_RO_USER" | psql_root
   else
-    printf "SET password_encryption = 'scram-sha-256';\nCREATE ROLE %s WITH LOGIN PASSWORD '%s';\n" "$PG_RO_USER" "$parol" | psql_root
-    echo "readonly rol yaratildi: $PG_RO_USER"
+    printf 'CREATE ROLE %s WITH LOGIN PASSWORD NULL;\n' "$PG_RO_USER" | psql_root
+    echo "readonly rol yaratildi: $PG_RO_USER (parolsiz)"
   fi
   {
     printf "COMMENT ON ROLE %s IS '%s';\n" "$PG_RO_USER" "$PG_RO_IZOH"
@@ -327,9 +324,6 @@ pg_readonly_set() {
   done
 
   [ "$(printf '%s\n' "$holat" | psql_root)" = "$kutilgan" ] || { echo "XATO: $PG_RO_USER sozlamalari qo'llanmadi"; exit 5; }
-  if [ -n "$db" ]; then
-    pg_ro_ulanadimi "$PG_RO_USER" "$parol" || { echo "XATO: $PG_RO_USER bilan 127.0.0.1 ga ulanib bo'lmadi ($db, pg_hba?)"; exit 5; }
-  fi
   echo "readonly rol tayyor: $PG_RO_USER, $rls (ruxsatlar: pg_ro.sh --project)"
   echo "NATIJA=ozgartirildi"
 }
@@ -580,8 +574,10 @@ pg_readonly_grants() {
     [ "$royxatda" = true ] && printf '%s\n' "$natija" | grep -E '^(diqqat|jami) ' | sed "s/^/$d: /"
   done
 
-  # 4. Ulanish tekshiruvi: ro'yxatdagi bazaga kiradi, boshqasiga (template1) — yo'q. Reload asinxron.
-  parol=$(sir_ol "$PG_RO_SIRLAR" "$PG_RO_KALIT")
+  # 4. Ulanish tekshiruvi: ro'yxatdagi bazaga kiradi, boshqasiga (template1) — yo'q. Reload asinxron. Parol —
+  # vaqtinçalik (2 daqiqa); agent keşidagi sessiya paroli bekor bóladi (agent «Qóllaş» dan keyin yangisini oladi).
+  parol=$(openssl rand -hex 24)
+  pg_ro_parol_qoy "$parol" "$(pg_ro_muddat 2)"
   db=template1
   for sinov in 1 2 3 4 5; do pg_ro_ulanadimi "$PG_RO_USER" "$parol" || break; sleep 1; done
   if pg_ro_ulanadimi "$PG_RO_USER" "$parol"; then echo "XATO: $PG_RO_USER ro'yxatda yo'q bazaga ulanmoqda (pg_hba?)"; exit 5; fi

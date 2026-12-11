@@ -56,6 +56,41 @@ func (q *Queries) DeleteProject(ctx context.Context, folder string) (int64, erro
 	return result.RowsAffected(), nil
 }
 
+const deleteProjectDBApplied = `-- name: DeleteProjectDBApplied :exec
+DELETE FROM db_applied WHERE project_id = $1
+`
+
+func (q *Queries) DeleteProjectDBApplied(ctx context.Context, projectID int64) error {
+	_, err := q.db.Exec(ctx, deleteProjectDBApplied, projectID)
+	return err
+}
+
+const deleteProjectLogApplied = `-- name: DeleteProjectLogApplied :exec
+DELETE FROM log_applied WHERE project_id = $1
+`
+
+func (q *Queries) DeleteProjectLogApplied(ctx context.Context, projectID int64) error {
+	_, err := q.db.Exec(ctx, deleteProjectLogApplied, projectID)
+	return err
+}
+
+const getDBApplied = `-- name: GetDBApplied :one
+SELECT conf_sha, conf_text, applied_at FROM db_applied WHERE project_id = $1
+`
+
+type GetDBAppliedRow struct {
+	ConfSha   string
+	ConfText  string
+	AppliedAt pgtype.Timestamptz
+}
+
+func (q *Queries) GetDBApplied(ctx context.Context, projectID int64) (GetDBAppliedRow, error) {
+	row := q.db.QueryRow(ctx, getDBApplied, projectID)
+	var i GetDBAppliedRow
+	err := row.Scan(&i.ConfSha, &i.ConfText, &i.AppliedAt)
+	return i, err
+}
+
 const getLogApplied = `-- name: GetLogApplied :one
 SELECT log_project, conf_sha, applied_at FROM log_applied WHERE project_id = $1
 `
@@ -74,13 +109,18 @@ func (q *Queries) GetLogApplied(ctx context.Context, projectID int64) (GetLogApp
 }
 
 const getProject = `-- name: GetProject :one
-SELECT id, folder, created_at FROM projects WHERE folder = $1
+SELECT id, folder, created_at, server_id FROM projects WHERE folder = $1
 `
 
 func (q *Queries) GetProject(ctx context.Context, folder string) (Project, error) {
 	row := q.db.QueryRow(ctx, getProject, folder)
 	var i Project
-	err := row.Scan(&i.ID, &i.Folder, &i.CreatedAt)
+	err := row.Scan(
+		&i.ID,
+		&i.Folder,
+		&i.CreatedAt,
+		&i.ServerID,
+	)
 	return i, err
 }
 
@@ -123,36 +163,6 @@ func (q *Queries) IsMember(ctx context.Context, arg IsMemberParams) (bool, error
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
-}
-
-const listApplied = `-- name: ListApplied :many
-SELECT target, conf_sha, applied_at FROM db_applied WHERE project_id = $1
-`
-
-type ListAppliedRow struct {
-	Target    string
-	ConfSha   string
-	AppliedAt pgtype.Timestamptz
-}
-
-func (q *Queries) ListApplied(ctx context.Context, projectID int64) ([]ListAppliedRow, error) {
-	rows, err := q.db.Query(ctx, listApplied, projectID)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []ListAppliedRow{}
-	for rows.Next() {
-		var i ListAppliedRow
-		if err := rows.Scan(&i.Target, &i.ConfSha, &i.AppliedAt); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
 }
 
 const listAudit = `-- name: ListAudit :many
@@ -225,8 +235,38 @@ func (q *Queries) ListMembers(ctx context.Context, projectID int64) ([]ListMembe
 	return items, nil
 }
 
+const listProjectServers = `-- name: ListProjectServers :many
+SELECT p.folder, s.id, s.name FROM projects p JOIN servers s ON s.id = p.server_id
+`
+
+type ListProjectServersRow struct {
+	Folder string
+	ID     int64
+	Name   string
+}
+
+func (q *Queries) ListProjectServers(ctx context.Context) ([]ListProjectServersRow, error) {
+	rows, err := q.db.Query(ctx, listProjectServers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListProjectServersRow{}
+	for rows.Next() {
+		var i ListProjectServersRow
+		if err := rows.Scan(&i.Folder, &i.ID, &i.Name); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listProjects = `-- name: ListProjects :many
-SELECT id, folder, created_at FROM projects ORDER BY folder
+SELECT id, folder, created_at, server_id FROM projects ORDER BY folder
 `
 
 func (q *Queries) ListProjects(ctx context.Context) ([]Project, error) {
@@ -238,7 +278,48 @@ func (q *Queries) ListProjects(ctx context.Context) ([]Project, error) {
 	items := []Project{}
 	for rows.Next() {
 		var i Project
-		if err := rows.Scan(&i.ID, &i.Folder, &i.CreatedAt); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Folder,
+			&i.CreatedAt,
+			&i.ServerID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listServerDBApplied = `-- name: ListServerDBApplied :many
+SELECT p.folder, a.conf_text FROM db_applied a JOIN projects p ON p.id = a.project_id
+WHERE p.server_id = $1 AND p.id <> $2 ORDER BY p.folder
+`
+
+type ListServerDBAppliedParams struct {
+	ServerID pgtype.Int8
+	ExceptID int64
+}
+
+type ListServerDBAppliedRow struct {
+	Folder   string
+	ConfText string
+}
+
+// Şu serverdagi boşqa proyektlarning qóllangan db-read.conf matnlari («Qóllaş» da birlaştiriladi).
+func (q *Queries) ListServerDBApplied(ctx context.Context, arg ListServerDBAppliedParams) ([]ListServerDBAppliedRow, error) {
+	rows, err := q.db.Query(ctx, listServerDBApplied, arg.ServerID, arg.ExceptID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListServerDBAppliedRow{}
+	for rows.Next() {
+		var i ListServerDBAppliedRow
+		if err := rows.Scan(&i.Folder, &i.ConfText); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -250,7 +331,7 @@ func (q *Queries) ListProjects(ctx context.Context) ([]Project, error) {
 }
 
 const listUserProjects = `-- name: ListUserProjects :many
-SELECT p.id, p.folder, p.created_at FROM projects p JOIN project_members m ON m.project_id = p.id WHERE m.user_id = $1 ORDER BY p.folder
+SELECT p.id, p.folder, p.created_at, p.server_id FROM projects p JOIN project_members m ON m.project_id = p.id WHERE m.user_id = $1 ORDER BY p.folder
 `
 
 func (q *Queries) ListUserProjects(ctx context.Context, userID int64) ([]Project, error) {
@@ -262,7 +343,12 @@ func (q *Queries) ListUserProjects(ctx context.Context, userID int64) ([]Project
 	items := []Project{}
 	for rows.Next() {
 		var i Project
-		if err := rows.Scan(&i.ID, &i.Folder, &i.CreatedAt); err != nil {
+		if err := rows.Scan(
+			&i.ID,
+			&i.Folder,
+			&i.CreatedAt,
+			&i.ServerID,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -273,23 +359,24 @@ func (q *Queries) ListUserProjects(ctx context.Context, userID int64) ([]Project
 	return items, nil
 }
 
-const setApplied = `-- name: SetApplied :exec
-INSERT INTO db_applied (project_id, target, conf_sha, applied_by) VALUES ($1, $2, $3, $4)
-ON CONFLICT (project_id, target) DO UPDATE SET conf_sha = EXCLUDED.conf_sha, applied_by = EXCLUDED.applied_by, applied_at = now()
+const setDBApplied = `-- name: SetDBApplied :exec
+INSERT INTO db_applied (project_id, conf_sha, conf_text, applied_by) VALUES ($1, $2, $3, $4)
+ON CONFLICT (project_id) DO UPDATE SET conf_sha = EXCLUDED.conf_sha, conf_text = EXCLUDED.conf_text,
+    applied_by = EXCLUDED.applied_by, applied_at = now()
 `
 
-type SetAppliedParams struct {
+type SetDBAppliedParams struct {
 	ProjectID int64
-	Target    string
 	ConfSha   string
+	ConfText  string
 	AppliedBy pgtype.Int8
 }
 
-func (q *Queries) SetApplied(ctx context.Context, arg SetAppliedParams) error {
-	_, err := q.db.Exec(ctx, setApplied,
+func (q *Queries) SetDBApplied(ctx context.Context, arg SetDBAppliedParams) error {
+	_, err := q.db.Exec(ctx, setDBApplied,
 		arg.ProjectID,
-		arg.Target,
 		arg.ConfSha,
+		arg.ConfText,
 		arg.AppliedBy,
 	)
 	return err
@@ -315,5 +402,19 @@ func (q *Queries) SetLogApplied(ctx context.Context, arg SetLogAppliedParams) er
 		arg.ConfSha,
 		arg.AppliedBy,
 	)
+	return err
+}
+
+const updateProjectServer = `-- name: UpdateProjectServer :exec
+UPDATE projects SET server_id = $2 WHERE id = $1
+`
+
+type UpdateProjectServerParams struct {
+	ID       int64
+	ServerID pgtype.Int8
+}
+
+func (q *Queries) UpdateProjectServer(ctx context.Context, arg UpdateProjectServerParams) error {
+	_, err := q.db.Exec(ctx, updateProjectServer, arg.ID, arg.ServerID)
 	return err
 }

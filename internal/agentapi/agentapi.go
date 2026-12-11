@@ -10,7 +10,9 @@ import "time"
 const (
 	CodeNotConfigured     = "not_configured"
 	CodeConfigInvalid     = "config_invalid"
-	CodeServerUnknown     = "server_unknown"
+	CodeServerUnverified  = "server_unverified"
+	CodeScriptsMissing    = "scripts_missing"
+	CodeChanged           = "changed"
 	CodeServerUnreachable = "server_unreachable"
 	CodeServerNoRoot      = "server_no_root"
 	CodePGDown            = "pg_down"
@@ -43,12 +45,13 @@ type InfoRequest struct {
 	Folder string `json:"folder"`
 }
 
-// Target — deploy/targets/<nom>.json (yoki eski formatdagi conf ning server qatori).
-type Target struct {
-	Name   string `json:"name"`
-	Kind   string `json:"kind"`
-	Server string `json:"server"` // IPv4:port
-	Error  string `json:"error,omitempty"`
+// Server — admin qóşgan server (slens bazasidan). HostKey — tasdiqlangan host kalitlari, har qatorda "tur base64";
+// bóş bólsa agent serverga ulanmaydi (server_unverified).
+type Server struct {
+	Name    string `json:"name"`
+	Host    string `json:"host"`
+	Port    int    `json:"port"`
+	HostKey string `json:"host_key"`
 }
 
 // Conf — docs repodagi fayl (commit qilingan holati).
@@ -65,7 +68,6 @@ type ProjectInfo struct {
 	Folder   string   `json:"folder"`
 	DocsRepo string   `json:"docs_repo"`
 	Repos    []string `json:"repos"`
-	Targets  []Target `json:"targets"`
 	DBConf   Conf     `json:"db_conf"`
 	DBs      []string `json:"dbs"`
 	LogConf  Conf     `json:"log_conf"`
@@ -81,10 +83,12 @@ const (
 	DBKindQuery  = "query"
 )
 
-// DBRequest — prod bazaga bitta sórov.
+// DBRequest — prod bazaga bitta sórov. Conf — admin qóllagan db-read.conf matni (db_applied dan; git dagi emas),
+// Folder — faqat log uçun.
 type DBRequest struct {
+	Server Server `json:"server"`
 	Folder string `json:"folder"`
-	Target string `json:"target"`
+	Conf   string `json:"conf"`
 	Kind   string `json:"kind"`
 	DB     string `json:"db,omitempty"`
 	SQL    string `json:"sql,omitempty"`
@@ -99,20 +103,29 @@ type DBResult struct {
 	Millis    int64      `json:"ms"`
 }
 
-// ApplyRequest — target serveriga deploy_readonly rol va ruxsatlarini órnatiş. Others — boşqa qóşilgan proyektlar:
-// şu serverga yozilganlarining qoidalari ham birlaştiriladi (rol server başiga bitta).
+// ApplyRequest — serverda deploy_readonly rol va ruxsatlarini órnatiş. Folder ning db-read.conf i git HEAD dan, SHA —
+// admin kórgan matnniki (farq qilsa — changed). Others — şu serverdagi boşqa proyektlarning qóllangan matnlari:
+// ularning qoidalari ham birlaştiriladi (rol server başiga bitta).
 type ApplyRequest struct {
-	Folder string   `json:"folder"`
-	Target string   `json:"target"`
-	Others []string `json:"others"`
+	Server Server        `json:"server"`
+	Folder string        `json:"folder"`
+	SHA    string        `json:"sha"`
+	Others []AppliedConf `json:"others"`
+}
+
+// AppliedConf — boşqa proyektning qóllangan db-read.conf matni.
+type AppliedConf struct {
+	Folder string `json:"folder"`
+	Text   string `json:"text"`
 }
 
 // ApplyResult — skript chiqişi (operator uçun).
 type ApplyResult struct {
 	OK     bool   `json:"ok"`
 	Output string `json:"output"`
-	// SHA — qóllangan db-read.conf ning sha256 i (Folder niki).
-	SHA string `json:"sha"`
+	// SHA, Text — qóllangan db-read.conf (Folder niki): backend db_applied ga yozadi.
+	SHA  string `json:"sha"`
+	Text string `json:"text"`
 }
 
 // Log manbalari.
@@ -123,7 +136,7 @@ type LogsRequest struct {
 	Folder string `json:"folder"`
 	// Project — admin qóllagan log-read.conf dagi project (backend log_applied dan qóyadi; git dagi emas).
 	Project string   `json:"project"`
-	Target  string   `json:"target"`
+	Server  Server   `json:"server"`
 	Sources []string `json:"sources"`
 	App     string   `json:"app,omitempty"`
 	Since   string   `json:"since,omitempty"`
@@ -194,4 +207,54 @@ type Check struct {
 	Name   string `json:"name"`
 	OK     bool   `json:"ok"`
 	Detail string `json:"detail"`
+}
+
+// ScanRequest — serverning host kalitlarini óqiş (ssh-keyscan).
+type ScanRequest struct {
+	Host string `json:"host"`
+	Port int    `json:"port"`
+}
+
+// HostKey — bitta host kaliti (Key — base64).
+type HostKey struct {
+	Type        string `json:"type"`
+	Key         string `json:"key"`
+	Fingerprint string `json:"fingerprint"`
+}
+
+// ScanResult — ssh-keyscan natijasi.
+type ScanResult struct {
+	Keys []HostKey `json:"keys"`
+}
+
+// ServerRequest — bitta serverda amal (tekşiriş).
+type ServerRequest struct {
+	Server Server `json:"server"`
+}
+
+// CheckResult — cmd_server_check chiqişi.
+type CheckResult struct {
+	OK     bool   `json:"ok"`
+	Output string `json:"output"`
+}
+
+// Skript holatlari (scripts papkasi va agentdagi namuna).
+const (
+	ScriptOK      = "ok"
+	ScriptDiffers = "differs"
+	ScriptMissing = "missing"
+	ScriptExtra   = "extra"
+)
+
+// ScriptFile — bitta skript fayli: Diff — namuna → papka (unified diff, differs da).
+type ScriptFile struct {
+	Name   string `json:"name"`
+	Status string `json:"status"`
+	Diff   string `json:"diff"`
+}
+
+// Scripts — owner nazoratidagi skriptlar papkasi va agentdagi namunadan farqi.
+type Scripts struct {
+	Dir   string       `json:"dir"`
+	Files []ScriptFile `json:"files"`
 }

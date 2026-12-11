@@ -25,6 +25,7 @@ func main() {
 	cfg := agent.Config{
 		Socket:        env("AGENT_SOCKET", "/run/slens/agent.sock"),
 		ProjectsDir:   env("PROJECTS_DIR", "/srv/data/claude/projects"),
+		ScriptsDir:    env("AGENT_SCRIPTS_DIR", "/scripts"),
 		StateDir:      env("AGENT_STATE_DIR", "/state"),
 		StateVolume:   env("AGENT_STATE_VOLUME", "slens-state"),
 		DevHostIP:     env("DEV_HOST_IP", "100.64.192.72"),

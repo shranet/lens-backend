@@ -1,6 +1,6 @@
 package agent
 
-// Proyekt papkasidan óqiş: repolar, docs repo, targetlar, db-read.conf, log-read.conf, devbox.json. Fayllar docs
+// Proyekt papkasidan óqiş: repolar, docs repo, db-read.conf, log-read.conf, devbox.json. Fayllar docs
 // reponing commit qilingan holatidan (git show HEAD:<yól>) — işçi nusxadagi saqlanmagan ózgarişlar hisobga olinmaydi.
 
 import (
@@ -8,10 +8,8 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"net"
 	"os"
 	"os/exec"
 	"path"
@@ -29,20 +27,16 @@ import (
 const (
 	maxConfFile = 64 << 10
 	gitTimeout  = 10 * time.Second
-	targetsDir  = "deploy/targets"
 	dbConfPath  = "deploy/db-read.conf"
 	logConfPath = "deploy/log-read.conf"
 	devboxFile  = "devbox.json"
-	defaultSSH  = 22
 )
 
 var (
 	// folderPattern — ruvex-deploy loyiha_nomi_togrimi bilan bir xil.
 	folderPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 	repoPattern   = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$`)
-	targetPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,31}$`)
 	pgNamePattern = regexp.MustCompile(`^[A-Za-z_][A-Za-z0-9_]{0,62}$`)
-	hostPattern   = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}$`)
 )
 
 // ValidFolder — proyekt papkasi nomi.
@@ -123,23 +117,6 @@ func gitShow(ctx context.Context, repo, file string) (string, error) {
 	return string(out), nil
 }
 
-// gitList — repo HEAD dagi papka fayllari nomlari.
-func gitList(ctx context.Context, repo, dir string) []string {
-	ctx, cancel := context.WithTimeout(ctx, gitTimeout)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, "git", "-C", repo, "-c", "safe.directory=*", "ls-tree", "--name-only", "HEAD", dir+"/").Output()
-	if err != nil {
-		return nil
-	}
-	var names []string
-	for l := range strings.SplitSeq(strings.TrimSpace(string(out)), "\n") {
-		if l != "" {
-			names = append(names, path.Base(l))
-		}
-	}
-	return names
-}
-
 func sha(s string) string {
 	h := sha256.Sum256([]byte(s))
 	return hex.EncodeToString(h[:])
@@ -159,12 +136,11 @@ func readConf(ctx context.Context, repo, rel, file string) agentapi.Conf {
 
 // project — info va qoidalar (agent ichida).
 type project struct {
-	info            agentapi.ProjectInfo
-	dir             string
-	docsDir         string
-	db              dbConf
-	logLegacyServer string
-	devbox          devspec.Config
+	info    agentapi.ProjectInfo
+	dir     string
+	docsDir string
+	db      dbConf
+	devbox  devspec.Config
 	// workspaceFile — devbox.json yonidagi *.code-workspace (papkaga nisbatan).
 	workspaceFile string
 }
@@ -196,116 +172,19 @@ func (a *Agent) loadProject(ctx context.Context, folder string) (*project, error
 		}
 		p.info.LogConf = readConf(ctx, p.docsDir, p.info.DocsRepo, logConfPath)
 		if p.info.LogConf.Present && p.info.LogConf.Error == "" {
-			if p.info.LogProject, p.logLegacyServer, err = parseLogConf(p.info.LogConf.Text); err != nil {
+			if p.info.LogProject, err = parseLogConf(p.info.LogConf.Text); err != nil {
 				p.info.LogConf.Error = err.Error()
 			}
-		}
-		p.info.Targets = readTargets(ctx, p.docsDir)
-	}
-	if len(p.info.Targets) == 0 {
-		// Eski format: server conf faylida.
-		legacy := p.db.server
-		if legacy == "" {
-			legacy = p.logLegacyServer
-		}
-		if legacy != "" {
-			t := agentapi.Target{Name: "prod", Kind: "prod", Server: legacy}
-			if p.db.server != "" && p.logLegacyServer != "" && p.db.server != p.logLegacyServer {
-				t.Error = "db-read.conf va log-read.conf da server har xil"
-			}
-			p.info.Targets = []agentapi.Target{t}
 		}
 	}
 	a.loadDevbox(ctx, p)
 	return p, nil
 }
 
-// readTargets — deploy/targets/*.json: server = ipv4[:ssh_port].
-func readTargets(ctx context.Context, docs string) []agentapi.Target {
-	var out []agentapi.Target
-	for _, name := range gitList(ctx, docs, targetsDir) {
-		base, ok := strings.CutSuffix(name, ".json")
-		if !ok || !targetPattern.MatchString(base) {
-			continue
-		}
-		t := agentapi.Target{Name: base}
-		text, err := gitShow(ctx, docs, targetsDir+"/"+name)
-		if err != nil {
-			t.Error = err.Error()
-			out = append(out, t)
-			continue
-		}
-		var raw struct {
-			Kind    string `json:"kind"`
-			IPv4    string `json:"ipv4"`
-			SSHPort int    `json:"ssh_port"`
-		}
-		if err := json.Unmarshal([]byte(text), &raw); err != nil {
-			t.Error = "JSON yaroqsiz: " + err.Error()
-			out = append(out, t)
-			continue
-		}
-		t.Kind = raw.Kind
-		port := raw.SSHPort
-		if port == 0 {
-			port = defaultSSH
-		}
-		ip := net.ParseIP(raw.IPv4)
-		switch {
-		case ip == nil || ip.To4() == nil:
-			t.Error = "ipv4 yóq yoki yaroqsiz"
-		case port < 1 || port > 65535:
-			t.Error = "ssh_port yaroqsiz"
-		default:
-			t.Server = net.JoinHostPort(ip.To4().String(), strconv.Itoa(port))
-		}
-		out = append(out, t)
-	}
-	return out
-}
-
-// target — nom bo'yicha (bo'sh — "prod", u bólmasa yagona target).
-func (p *project) target(name string) (agentapi.Target, error) {
-	ts := p.info.Targets
-	if name == "" {
-		for _, t := range ts {
-			if t.Name == "prod" {
-				return checkTarget(t)
-			}
-		}
-		if len(ts) == 1 {
-			return checkTarget(ts[0])
-		}
-		if len(ts) == 0 {
-			return agentapi.Target{}, &agentapi.Failure{Code: agentapi.CodeNotConfigured,
-				Message: "Proyektda server (deploy/targets/*.json) yóq."}
-		}
-		names := make([]string, 0, len(ts))
-		for _, t := range ts {
-			names = append(names, t.Name)
-		}
-		return agentapi.Target{}, &agentapi.Failure{Code: agentapi.CodeRejected,
-			Message: "target ni tanlang: " + strings.Join(names, ", ")}
-	}
-	for _, t := range ts {
-		if t.Name == name {
-			return checkTarget(t)
-		}
-	}
-	return agentapi.Target{}, &agentapi.Failure{Code: agentapi.CodeNotConfigured, Message: "target topilmadi: " + name}
-}
-
-func checkTarget(t agentapi.Target) (agentapi.Target, error) {
-	if t.Error != "" || t.Server == "" {
-		return t, &agentapi.Failure{Code: agentapi.CodeConfigInvalid, Message: "target " + t.Name + " yaroqsiz: " + t.Error}
-	}
-	return t, nil
-}
-
-// dbConf — db-read.conf (global CLAUDE.md formati; ruvex-deploy pg_ro.sh config_oqi bilan bir xil qoidalar).
+// dbConf — db-read.conf (global CLAUDE.md formati; ruvex-deploy pg_ro.sh config_oqi bilan bir xil qoidalar). server
+// qatori qabul qilinadi va e'tiborsiz qoladi: server — admin biriktirgani (slens bazasi).
 type dbConf struct {
-	server string
-	dbs    []string
+	dbs []string
 	// rules — postgresql_readonly_grants qatorlari: "db X", "hide X S T U", "open X v|m|f S N" (hide * — har baza).
 	rules  []string
 	bypass bool
@@ -330,14 +209,6 @@ func parseDBConf(text string) (dbConf, error) {
 		}
 		switch f[0] {
 		case "server":
-			if len(f) != 2 || c.server != "" {
-				return c, fmt.Errorf("%d-qator: server — aynan bitta qator, bitta qiymat", n)
-			}
-			s, err := normServer(f[1])
-			if err != nil {
-				return c, fmt.Errorf("%d-qator: %w", n, err)
-			}
-			c.server = s
 		case "bypass_rls":
 			if len(f) != 1 || c.bypass {
 				return c, fmt.Errorf("%d-qator: bypass_rls — qiymatsiz, kópi bilan bitta qator", n)
@@ -394,24 +265,8 @@ func parseDBConf(text string) (dbConf, error) {
 	return c, nil
 }
 
-// normServer — conf dagi "HOST[:PORT]" (eski format). local — qóllab-quvvatlanmaydi.
-func normServer(s string) (string, error) {
-	host, port := s, strconv.Itoa(defaultSSH)
-	if h, p, ok := strings.Cut(s, ":"); ok {
-		host, port = h, p
-	}
-	if host == "local" || strings.HasPrefix(host, "local-") {
-		return "", errors.New("server local (PC dagi local prod) qóllab-quvvatlanmaydi")
-	}
-	n, err := strconv.Atoi(port)
-	if err != nil || n < 1 || n > 65535 || strconv.Itoa(n) != port || !hostPattern.MatchString(host) {
-		return "", fmt.Errorf("notóǵri server: %s", s)
-	}
-	return net.JoinHostPort(host, port), nil
-}
-
-// parseLogConf — log-read.conf: project NOM (majburiy), server (ixtiyoriy, eski format).
-func parseLogConf(text string) (projectName, server string, err error) {
+// parseLogConf — log-read.conf: project NOM (majburiy); server qatori qabul qilinadi va e'tiborsiz qoladi.
+func parseLogConf(text string) (projectName string, err error) {
 	for i, line := range strings.Split(text, "\n") {
 		n := i + 1
 		line, _, _ = strings.Cut(line, "#")
@@ -419,30 +274,21 @@ func parseLogConf(text string) (projectName, server string, err error) {
 		if len(f) == 0 {
 			continue
 		}
-		if len(f) != 2 {
-			return "", "", fmt.Errorf("%d-qator: %s — aynan bitta qiymat", n, f[0])
-		}
 		switch f[0] {
 		case "project":
-			if projectName != "" || !folderPattern.MatchString(f[1]) {
-				return "", "", fmt.Errorf("%d-qator: notóǵri project", n)
+			if len(f) != 2 || projectName != "" || !folderPattern.MatchString(f[1]) {
+				return "", fmt.Errorf("%d-qator: notóǵri project", n)
 			}
 			projectName = f[1]
 		case "server":
-			if server != "" {
-				return "", "", fmt.Errorf("%d-qator: server — bitta qator", n)
-			}
-			if server, err = normServer(f[1]); err != nil {
-				return "", "", fmt.Errorf("%d-qator: %w", n, err)
-			}
 		default:
-			return "", "", fmt.Errorf("%d-qator: nomaʼlum kalit sóz: %s", n, f[0])
+			return "", fmt.Errorf("%d-qator: nomaʼlum kalit sóz: %s", n, f[0])
 		}
 	}
 	if projectName == "" {
-		return "", "", errors.New("project qatori yóq")
+		return "", errors.New("project qatori yóq")
 	}
-	return projectName, server, nil
+	return projectName, nil
 }
 
 // loadDevbox — devbox.json: avval *-docs repolar (alifbo bo'yicha), keyin papka ózi repo bólsa uning ildizi.

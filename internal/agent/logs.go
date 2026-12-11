@@ -1,7 +1,7 @@
 package agent
 
 // Prod loglar: bitta SSH ulanişda serverda cmd_logs_read (ruvex-deploy logs_read). Maskalaş serverning ózida
-// (log_tozala), grep dan oldin. Qaysi server va /opt/<loyiha> — proyektning targeti va log-read.conf idan.
+// (log_tozala), grep dan oldin. Server — backend dan (admin biriktirgan), /opt/<loyiha> — qóllangan log-read.conf dan.
 
 import (
 	"context"
@@ -100,9 +100,8 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	if req.App != "" && (!appPattern.MatchString(req.App) || !slices.Contains(sources, "app")) {
 		return agentapi.LogsResult{}, failure(agentapi.CodeRejected, "app: servis nomi, faqat app manbasi bilan")
 	}
-	p, err := a.loadProject(ctx, req.Folder)
-	if err != nil {
-		return agentapi.LogsResult{}, err
+	if !ValidFolder(req.Folder) {
+		return agentapi.LogsResult{}, failure(agentapi.CodeRejected, "proyekt papkasi nomi yaroqsiz")
 	}
 	if req.Project == "" {
 		return agentapi.LogsResult{}, failure(agentapi.CodeNotConfigured,
@@ -111,11 +110,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	if !folderPattern.MatchString(req.Project) {
 		return agentapi.LogsResult{}, failure(agentapi.CodeRejected, "project nomi yaroqsiz")
 	}
-	t, err := p.target(req.Target)
-	if err != nil {
-		return agentapi.LogsResult{}, err
-	}
-	server, err := a.resolveServer(ctx, t.Server)
+	srv, err := checkServer(req.Server)
 	if err != nil {
 		return agentapi.LogsResult{}, err
 	}
@@ -125,10 +120,10 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	}
 	ctx, cancel := context.WithTimeout(ctx, logTimeout)
 	defer cancel()
-	run, err := a.runRemote(ctx, server, "logs_read", libsLogs, map[string]string{"QIDIRUV": req.Grep},
+	run, err := a.runRemote(ctx, srv, "logs_read", libsLogs, map[string]string{"QIDIRUV": req.Grep},
 		req.Project, strings.Join(sources, ","), strconv.Itoa(secs), strconv.Itoa(lines), pii, req.App)
 	if err != nil {
-		return agentapi.LogsResult{}, a.internal("loglarni óqiş (ssh işga tuşmadi)", err)
+		return agentapi.LogsResult{}, a.remoteErr("loglarni óqiş", err)
 	}
 	if ctx.Err() != nil {
 		return agentapi.LogsResult{}, failure(agentapi.CodeInternal, "loglar vaqtida kelmadi — kamroq manba yoki qisqaroq since bilan qayta urinib kóring")
@@ -136,7 +131,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	switch run.code {
 	case 0:
 	case 255:
-		a.log.Warn("logs_read: ssh", "server", server, "stderr", tail(run.stderr, 500))
+		a.log.Warn("logs_read: ssh", "server", srv.addr(), "stderr", tail(run.stderr, 500))
 		return agentapi.LogsResult{}, failure(agentapi.CodeServerUnreachable, msgUnreachable)
 	case 3:
 		return agentapi.LogsResult{}, failure(agentapi.CodeServerNoRoot, "Serverga kiriş huquqi yetarli emas — owner ga ayting.")
