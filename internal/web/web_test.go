@@ -446,7 +446,7 @@ func TestSSHKeysAndTokens(t *testing.T) {
 		t.Fatalf("notóǵri token: %d", code)
 	}
 	code, body := call(tok.Token, `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`)
-	for _, name := range []string{"projects", "db_list", "db_schema", "db_query", "prod_logs", "read_conf_guide", "read_conf_check"} {
+	for _, name := range []string{"projects", "db_list", "db_schema", "db_query", "prod_logs", "read_conf_guide", "read_conf_check", "devbox_guide", "devbox_check"} {
 		if code != 200 || !strings.Contains(body, `"`+name+`"`) {
 			t.Fatalf("tools/list: %d %s", code, body)
 		}
@@ -473,6 +473,20 @@ func TestSSHKeysAndTokens(t *testing.T) {
 	code, body = call(tok.Token, `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"read_conf_check","arguments":{"project":"ruvex-shop","db_read":"db shop_main\nfoo"}}}`)
 	if code != 200 || !strings.Contains(body, `\"source\":\"text\"`) || !strings.Contains(body, `\"git\":\"differs\"`) || !strings.Contains(body, `nomaʼlum kalit sóz: foo`) {
 		t.Fatalf("read_conf_check matn: %d %s", code, body)
+	}
+	code, body = call(tok.Token, `{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"devbox_check","arguments":{"project":"ruvex-shop","devbox":"{\"base\":\"debian:13.2\",\"apt\":[\"python\"],\"env\":{\"PATH\":\"x\"}}"}}}`)
+	for _, frag := range []string{`\"ok\":false`, `\"field\":\"config.apt\"`, `\"suggest\":\"python3\"`, `\"field\":\"config.env\"`, `\"path\":\"shop-docs/devbox.json\"`} {
+		if code != 200 || !strings.Contains(body, frag) {
+			t.Fatalf("devbox_check: %q yóq: %d %s", frag, code, body)
+		}
+	}
+	code, body = call(tok.Token, `{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"devbox_check","arguments":{"project":"ruvex-shop","devbox":"{\"base\":\"debian:13.2\",\"ide\":true}"}}}`)
+	if code != 200 || !strings.Contains(body, `\"ok\":true`) || !strings.Contains(body, `slens-dev/devbox:`) {
+		t.Fatalf("devbox_check ok: %d %s", code, body)
+	}
+	code, body = call(tok.Token, `{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"devbox_guide","arguments":{}}}`)
+	if code != 200 || !strings.Contains(body, "trixie") || strings.Contains(body, `"isError":true`) {
+		t.Fatalf("devbox_guide: %d %s", code, body)
 	}
 	code, body = call(tok.Token, `{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"read_conf_guide","arguments":{}}}`)
 	if code != 200 || !strings.Contains(body, "db-read.conf") || strings.Contains(body, `"isError":true`) {

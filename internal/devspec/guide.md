@@ -1,0 +1,75 @@
+# devbox.json (slens dev konteyner)
+
+slens panelidagi «Dev konteyner» tabi proyekt uçun dev konteynerni faqat `devbox.json` asosida yiǵadi va işga tuşiradi. Fayl bólmasa, panelda «devbox.json yóq» deb çiqadi.
+
+Har bir foydalanuvçining har bir proyekti uçun alohida konteyner yaratiladi. Unda brauzer IDE (code-server) va SSH bor.
+
+## Joyi
+
+Fayl `<proj>-docs/devbox.json` da turadi, ya'ni docs reposining ildizida, `deploy/` ning içida emas. Papkaning ózi bitta git repo bólsa, fayl şu reponing ildizida turadi.
+
+slens faylni git dagi commit qilingan holatidan (HEAD) óqiydi. Commit qilinmagan ózgariş kórinmaydi. Commit qiling va push qiling.
+
+## Iş tartibi (AI)
+
+1. Proyektni óqing, keyin kerakli tilni va versiyani aniqlang:
+   - Go — `go.mod` dagi `go`/`toolchain`;
+   - Node — `.nvmrc` yoki `package.json` dagi `engines`;
+   - qolganlari — Dockerfile lardagi `FROM`.
+2. Faylni yozing.
+3. `devbox_check` ni proyekt nomi va yangi matn (`devbox`) bilan çaqiring. `ok: true` bólguncha tuzating.
+4. Commit qiling va push qiling. Foydalanuvçiga ayting: panel → proyekt → «Dev konteyner» → «Işga tuşiriş». Birinçi yiǵiş bir necça daqiqa oladi.
+
+## Format
+
+Qat'iy JSON. Nomaʼlum maydon xato beradi. Fayl hajmi 64 KiB dan oşmasligi kerak.
+
+```json
+{
+  "base": "debian:13.2",
+  "go": "1.26.10",
+  "node": "22.20.0",
+  "apt": ["make", "postgresql-client"],
+  "env": {"APP_ENV": "dev"},
+  "compose": "",
+  "ide": true
+}
+```
+
+| Maydon | Qoida |
+|---|---|
+| `base` (majburiy) | Yozilişi `<repo>:<teg>[@sha256:…]`. Repo quyidagilardan biri: `debian`, `ubuntu`, `buildpack-deps`, `golang`, `node`, `python`, `php`, `ruby`, `rust`, `eclipse-temurin`. Tegda versiya raqami bólişi şart. `latest`, `alpine` va `musl` mumkin emas. Standart tanlov `debian:13.2`, Python uçun `python:3.13.9-trixie`. |
+| `go`, `node` | Aniq versiya (`1.X.Y`, `X.Y.Z`) yoki `""`. Rasmiy image dan qóşiladi. Tekşirilgan versiyalar: Go `1.26.10`, `1.27.4`; Node `22.20.0`, `24.22.1`. |
+| `apt` | Kópi bilan 64 ta Debian paketi. Ular base image relizida mavjud bólişi kerak (pastdagi ro'yxat). Faqat build, test va işga tuşiriş uçun keraklilarini yozing. |
+| `env` | Kópi bilan 50 ta **sir bólmagan** ózgaruvçi. Nomi `^[A-Z][A-Z0-9_]*$` ga mos bólişi kerak. Tizim va toolchain nomlari ta'qiqlangan: `PATH`, `HOME`, `GO*`, `LD_*`, `GIT_*`, `NODE_*`, `PYTHON*`, `JAVA_*`, `*_OPTS`, `*_FLAGS`, proksi va boşqalar. Fayl git da turadi, şuning uçun parol yoki token **hech qaçon** yozilmaydi. |
+| `compose` | slens da **işlatilmaydi**: dev konteyner proyektning compose stekiga ulanmaydi. `""` qoldiring. PG yoki Redis kerak bólsa, ularni dev konteyner içida işga tuşiring (`apt` + `/root` dagi maʼlumot). |
+| `ide` | `true` bólsa brauzer IDE (code-server) bóladi: til serverlari va jamoa sozlamalari bilan. `false` bólsa faqat SSH bóladi. |
+
+Til serverlari konfigdan avtomatik tanlanadi: Go, Python, Java/Kotlin.
+
+Flutter uçun alohida maydon yóq. Build vositalarini `apt` orqali órnating, SDK ni esa `/root` ga klon qiling. U doimiy saqlanadi.
+
+## Bir necça repo (workspace)
+
+`devbox.json` ning yoniga `<x>-docs/<x>.code-workspace` faylini qóying:
+
+```json
+{"folders": [{"path": "."}, {"path": "../<x>-backend"}, {"path": "../<x>-web"}]}
+```
+
+Panel ikkinçi IDE linkini («IDE — workspace») ham beradi. Har bir reponing óz `.vscode/settings.json` va `.vscode/extensions.json` fayllari faqat şu usulda óqiladi.
+
+Jamoa sozlamalari IDE tóplamida turadi, ularni repolarga nusxalamang. Sir va şaxsiy yóllarni yozmang.
+
+## Konteynerda nima saqlanadi
+
+| Joy | Nima | Qaçon óçadi |
+|---|---|---|
+| `/workspace` | proyekt repolarining git klonlari (`origin` — reponing óz remote i) | faqat «Qayta yaratiş» da |
+| `/root` | IDE foydalanuvçi sozlamalari va holati, shell tarixi, keşlar, SDK lar | faqat «Qayta yaratiş» da |
+
+Konteynerning ózi tóxtaganda óçadi. Tóxtaş va qayta işga tuşiriş volume larni saqlaydi.
+
+Konteyner 2 soat SSH yoki IDE ulanişisiz tursa, avtomatik tóxtaydi. Ulaniş bólsa ham 24 soatdan keyin tóxtaydi.
+
+`devbox.json` ózgarsa, keyingi işga tuşirişda yangi image yiǵiladi. Volume lar qoladi.

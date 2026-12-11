@@ -2,4 +2,5 @@
 .env*
 *.md
 !internal/readconf/guide.md
+!internal/devspec/guide.md
 scripts
