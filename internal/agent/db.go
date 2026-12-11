@@ -460,7 +460,7 @@ func (a *Agent) readonlyCreds(ctx context.Context, srv target) (pgCreds, error) 
 	case 0:
 	case 255:
 		a.log.Warn("readonly_session: ssh", "server", server, "stderr", tail(run.stderr, 500))
-		return pgCreds{}, failure(agentapi.CodeServerUnreachable, msgUnreachable)
+		return pgCreds{}, sshFail(run.stderr)
 	case 3:
 		return pgCreds{}, failure(agentapi.CodeServerNoRoot, "Serverga kiriş huquqi yetarli emas — owner ga ayting.")
 	case 4:

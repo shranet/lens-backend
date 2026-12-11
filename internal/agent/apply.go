@@ -85,7 +85,7 @@ func (a *Agent) handleApply(ctx context.Context, req agentapi.ApplyRequest) (age
 		}
 		if run.code != 0 {
 			if run.code == 255 {
-				log.WriteString("SSH ulanib bólmadi (server óçiq, kalit yoki host kaliti ózgargan)\n")
+				log.WriteString(sshFail(run.stderr).Message + "\n")
 			}
 			fmt.Fprintf(&log, "XATO: %s — kod %d\n", s.cmd, run.code)
 			res.Output = log.String()

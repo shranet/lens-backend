@@ -219,7 +219,7 @@ func (a *Agent) openTunnel(ctx context.Context, srv target) (*tunnel, error) {
 		case <-t.exited:
 			a.log.Warn("ssh tunnel", "server", server, "stderr", tail(stderr.String(), 500))
 			t.close()
-			return nil, failure(agentapi.CodeServerUnreachable, msgUnreachable)
+			return nil, sshFail(stderr.String())
 		case <-ctx.Done():
 			t.close()
 			return nil, pgError(ctx.Err())

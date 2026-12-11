@@ -132,7 +132,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	case 0:
 	case 255:
 		a.log.Warn("logs_read: ssh", "server", srv.addr(), "stderr", tail(run.stderr, 500))
-		return agentapi.LogsResult{}, failure(agentapi.CodeServerUnreachable, msgUnreachable)
+		return agentapi.LogsResult{}, sshFail(run.stderr)
 	case 3:
 		return agentapi.LogsResult{}, failure(agentapi.CodeServerNoRoot, "Serverga kiriş huquqi yetarli emas — owner ga ayting.")
 	case 6:

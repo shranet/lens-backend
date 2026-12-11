@@ -87,7 +87,7 @@ func (a *Agent) handleCheck(ctx context.Context, req agentapi.ServerRequest) (ag
 		return agentapi.CheckResult{OK: true, Output: out}, nil
 	case 255:
 		a.log.Warn("server_check: ssh", "server", srv.addr(), "stderr", tail(run.stderr, 500))
-		return agentapi.CheckResult{Output: out + "SSH ulanib bólmadi (server óçiq, kalit yoki host kaliti ózgargan)\n"}, nil
+		return agentapi.CheckResult{Output: out + sshFail(run.stderr).Message + "\n"}, nil
 	default:
 		return agentapi.CheckResult{Output: out + fmt.Sprintf("XATO: kod %d\n", run.code)}, nil
 	}

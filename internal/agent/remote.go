@@ -23,6 +23,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/shranet/lens-backend/internal/agentapi"
 )
@@ -119,7 +120,7 @@ func writeKnownHosts(dir string, t target) (string, error) {
 // sshBase — hamma ulanişlar uçun: kalit faqat shranet niki (~/.ssh), host kaliti — faqat slens bazasida tasdiqlangan
 // (knownHosts fayli; ~/.ssh/known_hosts va tizimniki işlatilmaydi).
 func sshBase(port, knownHostsFile string) []string {
-	return []string{"-T",
+	return []string{"-T", "-F", sshConfig(),
 		"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
 		"-o", "UserKnownHostsFile=" + knownHostsFile, "-o", "GlobalKnownHostsFile=/dev/null",
 		"-o", "UpdateHostKeys=no", "-o", "CheckHostIP=no",
@@ -213,4 +214,38 @@ func lastOut(r remoteRun) string {
 		return r.stderr
 	}
 	return r.stdout
+}
+
+// sshConfig — ~/.ssh/config ning 0600 nusxasi (rootless docker da mount qilingan fayl egasi/ruxsati ssh ga
+// yoqmaydi: "Bad owner or permissions"). Fayl yóq bólsa /dev/null. Har çaqiruvda yangilanadi (owner ózgartirsa).
+func sshConfig() string {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "/dev/null"
+	}
+	raw, err := os.ReadFile(filepath.Join(home, ".ssh", "config"))
+	if err != nil {
+		return "/dev/null"
+	}
+	sshConfigMu.Lock()
+	defer sshConfigMu.Unlock()
+	dst := filepath.Join(os.TempDir(), "slens-ssh-config")
+	if old, err := os.ReadFile(dst); err == nil && bytes.Equal(old, raw) {
+		return dst
+	}
+	tmp := dst + ".tmp"
+	if err := os.WriteFile(tmp, raw, 0o600); err != nil {
+		return "/dev/null"
+	}
+	if err := os.Rename(tmp, dst); err != nil {
+		return "/dev/null"
+	}
+	return dst
+}
+
+var sshConfigMu sync.Mutex
+
+// sshFail — ssh ulana olmadi (kod 255): sabab stderr oxirgi qatoridan (IP siz).
+func sshFail(stderr string) *agentapi.Failure {
+	return failure(agentapi.CodeServerUnreachable, "Serverga SSH ulanib bólmadi: "+short(stderr))
 }
