@@ -8,6 +8,24 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+// MCP project_ask: navbat (queued → running → done|error), javob va sarf
+type AskJob struct {
+	ID        int64
+	UserID    int64
+	ProjectID int64
+	Question  string
+	Status    string
+	// tahlilçi javobi, kod bloklari va token olib taşlangan
+	Answer     pgtype.Text
+	Error      pgtype.Text
+	CostUsd    pgtype.Float8
+	Turns      pgtype.Int4
+	DurationMs pgtype.Int8
+	CreatedAt  pgtype.Timestamptz
+	StartedAt  pgtype.Timestamptz
+	FinishedAt pgtype.Timestamptz
+}
+
 type AuditLog struct {
 	ID        int64
 	At        pgtype.Timestamptz

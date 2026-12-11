@@ -3,4 +3,5 @@
 *.md
 !internal/readconf/guide.md
 !internal/devspec/guide.md
+!internal/analyst/guide.md
 scripts

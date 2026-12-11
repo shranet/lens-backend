@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"github.com/shranet/lens-backend/internal/agentapi"
+	"github.com/shranet/lens-backend/internal/analyst"
 	"github.com/shranet/lens-backend/internal/devspec"
 	"github.com/shranet/lens-backend/internal/readconf"
 )
@@ -209,6 +210,9 @@ func (a *Agent) loadProject(ctx context.Context, folder string) (*project, error
 				p.info.DeployName = d.Project.Name
 			}
 		}
+	}
+	if p.docsDir != "" {
+		p.info.AskIgnore = readConf(ctx, p.docsDir, p.info.DocsRepo, analyst.IgnoreFile)
 	}
 	a.loadDevbox(ctx, p)
 	return p, nil

@@ -166,3 +166,15 @@ func (c *Client) Health(ctx context.Context) (Health, error) {
 	var r Health
 	return r, c.do(ctx, http.MethodGet, "/v1/health", nil, &r)
 }
+
+// Ask — tahlilçi (bir neça daqiqa; çaqiruvçi ctx bilan çeklaydi).
+func (c *Client) Ask(ctx context.Context, req AskRequest) (AskResult, error) {
+	var r AskResult
+	return r, c.do(ctx, http.MethodPost, "/v1/ask", req, &r)
+}
+
+// AskFiles — .slensignore tekşiruvi.
+func (c *Client) AskFiles(ctx context.Context, req AskFilesRequest) (AskFilesResult, error) {
+	var r AskFilesResult
+	return r, c.do(ctx, http.MethodPost, "/v1/ask/files", req, &r)
+}

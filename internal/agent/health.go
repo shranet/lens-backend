@@ -2,6 +2,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -10,6 +11,7 @@ import (
 	"time"
 
 	"github.com/shranet/lens-backend/internal/agentapi"
+	"github.com/shranet/lens-backend/internal/analyst"
 )
 
 // health — agent işlaşi uçun kerakli narsalar: proyektlar papkasi, SSH kalit, skriptlar, docker, holat papkasi.
@@ -44,6 +46,13 @@ func (a *Agent) health(ctx context.Context) agentapi.Health {
 
 	err = writable(a.cfg.StateDir)
 	add("state", err, a.cfg.StateDir+" yoziladi")
+
+	if os.Getenv(analyst.TokenEnv) == "" {
+		err = errors.New(analyst.TokenEnv + " yóq — project_ask işlamaydi (owner: claude setup-token, .env ga yozing)")
+	} else {
+		err = nil
+	}
+	add("analyst", err, "tahlilçi token bor (claude "+analyst.ClaudeVersion+", "+analyst.Model+")")
 	return h
 }
 

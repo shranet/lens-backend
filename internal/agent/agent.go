@@ -48,10 +48,13 @@ type Agent struct {
 	baseCtx context.Context
 	dbSem   chan struct{}
 	logSem  chan struct{}
+	// askSem — bir vaqtda işlaydigan tahlilçilar (backend navbati ham 2 ta — bu ikkinçi himoya).
+	askSem   chan struct{}
+	askLocks askLocks
 }
 
 func New(cfg Config, log *slog.Logger) *Agent {
-	return &Agent{cfg: cfg, log: log, dbSem: make(chan struct{}, 4), logSem: make(chan struct{}, 3)}
+	return &Agent{cfg: cfg, log: log, dbSem: make(chan struct{}, 4), logSem: make(chan struct{}, 3), askSem: make(chan struct{}, 2)}
 }
 
 // setGroup — bola jarayon óz guruhida; ctx tugasa butun guruh óldiriladi (ssh, docker build qoldiqlari qolmasin).
@@ -163,6 +166,12 @@ func (a *Agent) routes() http.Handler {
 	}))
 	mux.HandleFunc("POST /v1/server/check", handle(a, func(ctx context.Context, req agentapi.ServerRequest) (any, error) {
 		return a.handleCheck(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/ask", handle(a, func(ctx context.Context, req agentapi.AskRequest) (any, error) {
+		return a.handleAsk(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/ask/files", handle(a, func(ctx context.Context, req agentapi.AskFilesRequest) (any, error) {
+		return a.handleAskFiles(ctx, req)
 	}))
 	mux.HandleFunc("GET /v1/scripts", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, a.scripts(r.Context()))

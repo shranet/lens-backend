@@ -126,8 +126,16 @@ func serve(log *slog.Logger) error {
 		defer cancel()
 		_ = srv.Shutdown(sctx)
 	}()
+	// Tahlilçi navbati (project_ask): server tóxtaganda workerlar tugaşi kutiladi.
+	asks := make(chan struct{})
+	go func() {
+		defer close(asks)
+		c.RunAskWorkers(ctx)
+	}()
+	defer func() { <-asks }()
 	log.Info("lens tayyor", "addr", srv.Addr)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
+		stop()
 		return err
 	}
 	return nil

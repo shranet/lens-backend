@@ -58,11 +58,14 @@ type Core struct {
 
 	dbRate, logRate *window
 	busy            *counter
+	// askWake — yangi savol: bóş worker darhol olsin (bufer 1, ortiqçasi taşlanadi).
+	askWake chan struct{}
 }
 
 func New(pool *pgxpool.Pool, agent *agentapi.Client, log *slog.Logger) *Core {
 	return &Core{Pool: pool, Q: db.New(pool), Agent: agent, Log: log,
-		dbRate: newWindow(60, 10*time.Minute), logRate: newWindow(30, 10*time.Minute), busy: &counter{m: map[string]int{}}}
+		dbRate: newWindow(60, 10*time.Minute), logRate: newWindow(30, 10*time.Minute), busy: &counter{m: map[string]int{}},
+		askWake: make(chan struct{}, 1)}
 }
 
 // Project — user kóra oladigan proyekt (admin — hammasi).

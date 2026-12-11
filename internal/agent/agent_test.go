@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/shranet/lens-backend/internal/agentapi"
+	"github.com/shranet/lens-backend/internal/analyst"
 )
 
 func TestSinceGrepSources(t *testing.T) {
@@ -216,4 +217,45 @@ func asFailure(err error, f **agentapi.Failure) bool {
 	x, ok := err.(*agentapi.Failure)
 	*f = x
 	return ok
+}
+
+// .slensignore (git HEAD) va standart róyxat: nusxaga sirlar kirmaydi; token yóq — tahlilçi işlamaydi.
+func TestAskFiles(t *testing.T) {
+	root := t.TempDir()
+	docs := filepath.Join(root, "ruvex-shop", "shop-docs")
+	back := filepath.Join(root, "ruvex-shop", "shop-backend")
+	write(t, filepath.Join(docs, analyst.IgnoreFile), "shop-backend/storage/\n")
+	write(t, filepath.Join(back, "app.go"), "package main\n")
+	write(t, filepath.Join(back, ".env"), "DB_PASSWORD=x\n")
+	write(t, filepath.Join(back, "storage/user.json"), "{}")
+	write(t, filepath.Join(back, "api_token.txt"), "?")
+	for _, d := range []string{docs, back} {
+		git(t, d, "init", "-q")
+		git(t, d, "add", ".")
+		git(t, d, "commit", "-qm", "init")
+	}
+	a := New(Config{ProjectsDir: root, StateDir: t.TempDir()}, slog.New(slog.DiscardHandler))
+	ctx := context.Background()
+	res, err := a.handleAskFiles(ctx, agentapi.AskFilesRequest{Folder: "ruvex-shop"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	// shop-docs/.slensignore, shop-backend/app.go, shop-backend/api_token.txt; .git, .env, storage — yóq.
+	if res.Source != "git" || res.Path != "shop-docs/"+analyst.IgnoreFile || res.Files != 3 ||
+		!slices.Equal(res.Suspicious, []string{"shop-backend/api_token.txt"}) {
+		t.Fatalf("git: %+v", res)
+	}
+	bad := "!shop-backend/.env\n"
+	if res, _ := a.handleAskFiles(ctx, agentapi.AskFilesRequest{Folder: "ruvex-shop", Ignore: &bad}); res.Error == "" {
+		t.Fatalf("! qabul qilindi: %+v", res)
+	}
+	more := "shop-backend/storage/\napi_token.txt\n"
+	if res, _ := a.handleAskFiles(ctx, agentapi.AskFilesRequest{Folder: "ruvex-shop", Ignore: &more}); res.Source != "text" || res.Files != 2 || len(res.Suspicious) != 0 {
+		t.Fatalf("matn: %+v", res)
+	}
+	t.Setenv(analyst.TokenEnv, "")
+	var f *agentapi.Failure
+	if _, err := a.handleAsk(ctx, agentapi.AskRequest{Folder: "ruvex-shop", Question: "?"}); !asFailure(err, &f) || f.Code != agentapi.CodeNotConfigured {
+		t.Fatalf("token yóq: %v", err)
+	}
 }

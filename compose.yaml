@@ -45,6 +45,8 @@ services:
       DEV_MAX_RUNNING: ${DEV_MAX_RUNNING:-6}
       DEV_IDLE: ${DEV_IDLE:-2h}
       DEV_MAX_UPTIME: ${DEV_MAX_UPTIME:-24h}
+      # Tahlilçi (MCP project_ask): claude setup-token. Faqat agentda; tahlilçi konteyneriga nomi bilan uzatiladi.
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
     volumes:
       - sockets:/run/slens
       - state:/state

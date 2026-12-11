@@ -77,6 +77,8 @@ type ProjectInfo struct {
 	// DeployName — docs repodagi deploy/deploy.json project.name (bóş — yóq).
 	DeployName string `json:"deploy_name"`
 	Devbox     Conf   `json:"devbox"`
+	// AskIgnore — docs repo dagi .slensignore (tahlilçi nusxasiga kirmaydigan fayllar).
+	AskIgnore Conf `json:"ask_ignore"`
 }
 
 // DB sórov turlari.
@@ -274,4 +276,38 @@ type ScriptDetail struct {
 type Scripts struct {
 	Dir   string       `json:"dir"`
 	Files []ScriptFile `json:"files"`
+}
+
+// AskRequest — tahlilçiga savol (proyekt papkasining filtrlangan nusxasi bo'yiça).
+type AskRequest struct {
+	Folder   string `json:"folder"`
+	Question string `json:"question"`
+}
+
+// AskResult — tozalangan javob (kod yóq) va sarf.
+type AskResult struct {
+	Answer     string  `json:"answer"`
+	CostUSD    float64 `json:"cost_usd"`
+	Turns      int     `json:"turns"`
+	DurationMS int64   `json:"duration_ms"`
+	Files      int     `json:"files"`
+}
+
+// AskFilesRequest — nusxaga nima kirişi (Ignore — tekşiriladigan yangi .slensignore; nil — git dagisi).
+type AskFilesRequest struct {
+	Folder string  `json:"folder"`
+	Ignore *string `json:"ignore,omitempty"`
+}
+
+// AskFilesResult — .slensignore tekşiruvi.
+type AskFilesResult struct {
+	Path       string   `json:"path"`
+	Source     string   `json:"source"`
+	Error      string   `json:"error,omitempty"`
+	Files      int      `json:"files"`
+	Bytes      int64    `json:"bytes"`
+	Ignored    int      `json:"ignored"`
+	Skipped    int      `json:"skipped"`
+	Suspicious []string `json:"suspicious"`
+	TooBig     []string `json:"too_big"`
 }

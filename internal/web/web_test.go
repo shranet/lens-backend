@@ -33,11 +33,14 @@ import (
 
 // fakeAgent — oxirgi sórovlarni eslab qoladi. hostKey — ssh-keyscan javobi ("tur base64").
 type fakeAgent struct {
-	mu      sync.Mutex
-	db      []agentapi.DBRequest
-	logs    []agentapi.LogsRequest
-	apply   []agentapi.ApplyRequest
-	check   []agentapi.ServerRequest
+	mu    sync.Mutex
+	db    []agentapi.DBRequest
+	logs  []agentapi.LogsRequest
+	apply []agentapi.ApplyRequest
+	check []agentapi.ServerRequest
+	ask   []agentapi.AskRequest
+	// askGate — bólsa, /v1/ask javobi undan signal kutadi (faol savol testi).
+	askGate chan struct{}
 	scripts []string
 	hostKey agentapi.HostKey
 }
@@ -80,6 +83,23 @@ func (f *fakeAgent) serve(t *testing.T) string {
 		f.logs = append(f.logs, req)
 		f.mu.Unlock()
 		js(w, agentapi.LogsResult{Sections: []agentapi.LogSection{{Source: "app", Status: "ok", Content: "salom"}}})
+	})
+	mux.HandleFunc("POST /v1/ask", func(w http.ResponseWriter, r *http.Request) {
+		var req agentapi.AskRequest
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		f.mu.Lock()
+		f.ask = append(f.ask, req)
+		gate := f.askGate
+		f.mu.Unlock()
+		if gate != nil {
+			<-gate
+		}
+		js(w, agentapi.AskResult{Answer: "Bonus 5% — orders.bonus ustuni. " + req.Question, CostUSD: 0.12, Turns: 4, DurationMS: 900})
+	})
+	mux.HandleFunc("POST /v1/ask/files", func(w http.ResponseWriter, r *http.Request) {
+		var req agentapi.AskFilesRequest
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		js(w, agentapi.AskFilesResult{Path: "shop-docs/.slensignore", Source: "text", Files: 12, Suspicious: []string{"api/secret.txt"}, TooBig: []string{}})
 	})
 	mux.HandleFunc("POST /v1/db/apply", func(w http.ResponseWriter, r *http.Request) {
 		var req agentapi.ApplyRequest
@@ -162,6 +182,16 @@ func setup(t *testing.T) *env {
 	c := core.New(pool, agentapi.NewClient(fa.serve(t)), log)
 	srv := httptest.NewServer(web.New(c, log, web.NewMCP(c)))
 	t.Cleanup(srv.Close)
+	wctx, stopWorkers := context.WithCancel(context.Background())
+	workers := make(chan struct{})
+	go func() {
+		defer close(workers)
+		c.RunAskWorkers(wctx)
+	}()
+	t.Cleanup(func() {
+		stopWorkers()
+		<-workers
+	})
 	e := &env{t: t, srv: srv, q: c.Q, agent: fa}
 	e.user("admin", true)
 	e.user("ali", false)
@@ -446,7 +476,7 @@ func TestSSHKeysAndTokens(t *testing.T) {
 		t.Fatalf("notóǵri token: %d", code)
 	}
 	code, body := call(tok.Token, `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`)
-	for _, name := range []string{"projects", "db_list", "db_schema", "db_query", "prod_logs", "read_conf_guide", "read_conf_check", "devbox_guide", "devbox_check"} {
+	for _, name := range []string{"projects", "db_list", "db_schema", "db_query", "prod_logs", "read_conf_guide", "read_conf_check", "devbox_guide", "devbox_check", "project_ask", "project_ask_result", "ask_ignore_guide", "ask_ignore_check"} {
 		if code != 200 || !strings.Contains(body, `"`+name+`"`) {
 			t.Fatalf("tools/list: %d %s", code, body)
 		}
@@ -861,4 +891,88 @@ func (e *env) mcpToken(login string) (int64, string) {
 		e.t.Fatal(err)
 	}
 	return id, tok
+}
+
+// mcpTool — MCP tools/call; javob matni (structuredContent ham shu yerda).
+func (e *env) mcpTool(token, name string, args map[string]any) string {
+	e.t.Helper()
+	body, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": name, "arguments": args}})
+	req, _ := http.NewRequest("POST", e.srv.URL+"/mcp", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	req.Header.Set("Authorization", "Bearer "+token)
+	resp, err := http.DefaultClient.Do(req)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	defer func() { _ = resp.Body.Close() }()
+	raw, _ := io.ReadAll(resp.Body)
+	if resp.StatusCode != 200 {
+		e.t.Fatalf("%s: %d %s", name, resp.StatusCode, raw)
+	}
+	return string(raw)
+}
+
+// project_ask: faqat aʼzo proyekt, javob faqat egasiga, bir vaqtda bitta savol; .slensignore tekşiruvi.
+func TestProjectAsk(t *testing.T) {
+	e := setup(t)
+	admin := e.login("admin")
+	admin.json("POST", "/api/admin/projects", map[string]any{"folders": []string{"ruvex-shop", "ruvex-blog"}}, nil)
+	admin.json("PUT", "/api/admin/projects/ruvex-shop/members", map[string]any{"user_ids": []int64{2}}, nil)
+	_, ali := e.mcpToken("ali")
+	_, vali := e.mcpToken("vali")
+
+	if body := e.mcpTool(ali, "project_ask", map[string]any{"project": "ruvex-blog", "question": "bonus?"}); !strings.Contains(body, `"isError":true`) {
+		t.Fatalf("aʼzo emas: %s", body)
+	}
+	if body := e.mcpTool(ali, "project_ask", map[string]any{"project": "ruvex-shop", "question": "  "}); !strings.Contains(body, "Savol 1..2000") {
+		t.Fatalf("bóş savol: %s", body)
+	}
+	e.agent.mu.Lock()
+	if len(e.agent.ask) != 0 {
+		t.Fatalf("ruxsatsiz savol agentga ketdi: %v", e.agent.ask)
+	}
+	e.agent.mu.Unlock()
+
+	body := e.mcpTool(ali, "project_ask", map[string]any{"project": "ruvex-shop", "question": "Bonus qanday hisoblanadi?"})
+	for _, want := range []string{`"status":"done"`, "orders.bonus", `"cost_usd":0.12`, "db_query"} {
+		if !strings.Contains(body, want) {
+			t.Fatalf("javobda %q yóq: %s", want, body)
+		}
+	}
+	e.agent.mu.Lock()
+	if len(e.agent.ask) != 1 || e.agent.ask[0].Folder != "ruvex-shop" {
+		t.Fatalf("agent: %+v", e.agent.ask)
+	}
+	e.agent.mu.Unlock()
+
+	// Faol savol: ikkinçisi rad, natijani boşqa user kóra olmaydi.
+	gate := make(chan struct{})
+	e.agent.mu.Lock()
+	e.agent.askGate = gate
+	e.agent.mu.Unlock()
+	id, err := e.q.CreateAskJob(context.Background(), db.CreateAskJobParams{UserID: 2, ProjectID: 1, Question: "ikkinçi"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if body := e.mcpTool(ali, "project_ask", map[string]any{"project": "ruvex-shop", "question": "uçinçi"}); !strings.Contains(body, "hali tugamadi") {
+		t.Fatalf("faol savol: %s", body)
+	}
+	if body := e.mcpTool(vali, "project_ask_result", map[string]any{"id": id}); !strings.Contains(body, "Savol topilmadi") {
+		t.Fatalf("boşqa user natijasi: %s", body)
+	}
+	close(gate)
+	if body := e.mcpTool(ali, "project_ask_result", map[string]any{"id": id}); !strings.Contains(body, `"status":"done"`) || !strings.Contains(body, "ikkinçi") {
+		t.Fatalf("natija: %s", body)
+	}
+
+	if body := e.mcpTool(ali, "ask_ignore_check", map[string]any{"project": "ruvex-blog"}); !strings.Contains(body, `"isError":true`) {
+		t.Fatalf("ask_ignore_check aʼzo emas: %s", body)
+	}
+	if body := e.mcpTool(ali, "ask_ignore_check", map[string]any{"project": "ruvex-shop", "ignore": "storage/\n"}); !strings.Contains(body, "api/secret.txt") {
+		t.Fatalf("ask_ignore_check: %s", body)
+	}
+	if body := e.mcpTool(ali, "ask_ignore_guide", map[string]any{}); !strings.Contains(body, ".slensignore") {
+		t.Fatalf("ask_ignore_guide: %s", body)
+	}
 }

@@ -532,7 +532,7 @@ func TestOAuthSDKClient(t *testing.T) {
 	}
 	defer sess.Close()
 	res, err := sess.ListTools(ctx, nil)
-	if err != nil || len(res.Tools) != 9 {
+	if err != nil || len(res.Tools) != 13 {
 		t.Fatalf("tools: %v %v", res, err)
 	}
 	var toks []map[string]any
