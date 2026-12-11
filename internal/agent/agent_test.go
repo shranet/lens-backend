@@ -48,9 +48,10 @@ func TestParseSections(t *testing.T) {
 func TestTCPActive(t *testing.T) {
 	hdr := "  sl  local_address rem_address   st\n"
 	loop := hdr + "   0: 0100007F:1F90 0100007F:9C40 01 0\n"
-	ext := hdr + "   1: 020011AC:0016 010011AC:D2C4 01 0\n"
-	listen := hdr + "   2: 00000000:0016 00000000:0000 0A 0\n"
-	if tcpActive(loop) || tcpActive(listen) || !tcpActive(ext) {
+	ext := hdr + "   1: 020011AC:1F90 010011AC:D2C4 01 0\n"
+	listen := hdr + "   2: 00000000:1F90 00000000:0000 0A 0\n"
+	ssh := hdr + "   3: 020011AC:0016 010011AC:D2C4 01 0\n" // SSH yóq — 22 port faollik emas
+	if tcpActive(loop) || tcpActive(listen) || tcpActive(ssh) || !tcpActive(ext) {
 		t.Fatal("tcpActive")
 	}
 }

@@ -1,6 +1,7 @@
 package agent
 
-// Dev konteynerlar: har (user, proyekt) — alohida konteyner va volume lar (iş nusxasi, /root, sshd host kaliti).
+// Dev konteynerlar: har (user, proyekt) — alohida konteyner; /workspace — proyekt papkasining ózi (bind), /root va
+// sshd host kaliti — volume lar.
 // Image va IDE tóplami — ruvex-lens devspec (devbox.sh bilan bir xil), devbox.json dan. Konteyner "docker run -d --rm":
 // tóxtasa óçadi, hamma holat volume larda qoladi. Portlar faqat DevHostIP da (Tailscale); IDE parolsiz.
 
@@ -31,7 +32,6 @@ const (
 	devPrefix     = "slens-dev-"
 	devLabel      = "uz.shranet.slens.dev"
 	devImageRepo  = "slens-dev/devbox"
-	sshPortMin    = 25000
 	idePortMin    = 26000
 	portSpan      = 1000
 	devCheckEvery = 5 * time.Minute
@@ -47,17 +47,18 @@ var (
 
 // devState — /state/dev/<nom>.json.
 type devState struct {
-	User          string    `json:"user"`
-	Folder        string    `json:"folder"`
-	SSHPort       int       `json:"ssh_port"`
-	IDEPort       int       `json:"ide_port,omitempty"`
-	Image         string    `json:"image"`
-	IDEVersion    string    `json:"ide_version,omitempty"`
-	WorkspaceFile string    `json:"workspace_file,omitempty"`
-	Cloned        bool      `json:"cloned"`
-	StartedAt     time.Time `json:"started_at"`
-	LastActiveAt  time.Time `json:"last_active_at"`
-	Error         string    `json:"error,omitempty"`
+	User          string `json:"user"`
+	Folder        string `json:"folder"`
+	SSHPort       int    `json:"ssh_port"`
+	IDEPort       int    `json:"ide_port,omitempty"`
+	Image         string `json:"image"`
+	IDEVersion    string `json:"ide_version,omitempty"`
+	WorkspaceFile string `json:"workspace_file,omitempty"`
+	// Cloned — eski (klon) rejim holati; endi işlatilmaydi.
+	Cloned       bool      `json:"cloned"`
+	StartedAt    time.Time `json:"started_at"`
+	LastActiveAt time.Time `json:"last_active_at"`
+	Error        string    `json:"error,omitempty"`
 }
 
 // devOp — davom etayotgan iş (build, klon, işga tuşiriş).
@@ -200,17 +201,12 @@ func (a *Agent) devStatus(ctx context.Context, req agentapi.DevRequest) agentapi
 		s.State = agentapi.DevStopped
 		s.Image = st.Image
 		s.Error = st.Error
-		s.SSHHost = a.cfg.DevPublicHost
-		s.SSHPort = st.SSHPort
 		if !st.StartedAt.IsZero() {
 			s.StartedAt = &st.StartedAt
 		}
 		if !st.LastActiveAt.IsZero() {
 			s.LastActiveAt = &st.LastActiveAt
 		}
-		host := req.Folder + "-" + req.User + "-dev"
-		s.SSHConfig = fmt.Sprintf("Host %s\n  HostName %s\n  Port %d\n  User root\n  ForwardAgent no\n  IdentitiesOnly yes\n",
-			host, a.cfg.DevPublicHost, st.SSHPort)
 		if st.IDEPort != 0 {
 			s.IDEURL = fmt.Sprintf("http://%s:%d/", a.cfg.DevPublicHost, st.IDEPort)
 			if st.WorkspaceFile != "" {
@@ -228,6 +224,9 @@ func (a *Agent) devStatus(ctx context.Context, req agentapi.DevRequest) agentapi
 	case ok && a.containerRunning(ctx, name):
 		s.State, s.Error = agentapi.DevRunning, ""
 		s.StopAt = a.stopAt(st)
+		if key, err := a.dockerOut(ctx, "exec", name, "cat", "/root/.ssh/id_ed25519.pub"); err == nil && keyPattern.MatchString(strings.TrimSpace(key)) {
+			s.GitKey = strings.TrimSpace(key)
+		}
 	default:
 		s.LogTail = o.tail()
 	}
@@ -285,14 +284,6 @@ func memAvailableMB() int {
 // devStart — tekşiruvlar sinxron, qolgani (build, klon, run) fonda; holat — devStatus.
 func (a *Agent) devStart(ctx context.Context, req agentapi.DevRequest) (agentapi.DevStatus, error) {
 	name := devName(req.User, req.Folder)
-	var keys []string
-	for _, k := range req.SSHKeys {
-		k = strings.TrimSpace(k)
-		if !keyPattern.MatchString(k) {
-			return agentapi.DevStatus{}, failure(agentapi.CodeRejected, "SSH kalit yaroqsiz")
-		}
-		keys = append(keys, k)
-	}
 	p, err := a.loadProject(ctx, req.Folder)
 	if err != nil {
 		return agentapi.DevStatus{}, err
@@ -323,7 +314,7 @@ func (a *Agent) devStart(ctx context.Context, req agentapi.DevRequest) (agentapi
 		st, _ := a.readState(name)
 		st.User, st.Folder = req.User, req.Folder
 		st.Error = ""
-		if err := a.devUp(ctx, o, p, name, keys, &st); err != nil {
+		if err := a.devUp(ctx, o, p, name, &st); err != nil {
 			o.logf("XATO: %v", err)
 			st.Error = err.Error()
 			a.log.Warn("dev start", "name", name, "err", err)
@@ -338,8 +329,10 @@ func (a *Agent) devStart(ctx context.Context, req agentapi.DevRequest) (agentapi
 }
 
 // devUp — image, IDE tóplami, kalitlar, klon, konteyner.
-func (a *Agent) devUp(ctx context.Context, o *devOp, p *project, name string, keys []string, st *devState) error {
+func (a *Agent) devUp(ctx context.Context, o *devOp, p *project, name string, st *devState) error {
 	c := p.devbox
+	// Konteynerga faqat brauzer IDE orqali kiriladi (SSH yóq) — devbox.json dagi ide: false e'tiborsiz.
+	c.IDE = true
 	image := devImageRepo + ":" + devspec.Hash(c)
 	if err := a.ensureImage(ctx, o, c, image); err != nil {
 		return err
@@ -350,35 +343,11 @@ func (a *Agent) devUp(ctx context.Context, o *devOp, p *project, name string, ke
 			return err
 		}
 	}
-	keysDir := filepath.Join(a.cfg.StateDir, "keys", name)
-	if err := os.MkdirAll(keysDir, 0o755); err != nil {
-		return err
-	}
-	_ = os.Chmod(keysDir, 0o755)
-	body := strings.Join(keys, "\n")
-	if body != "" {
-		body += "\n"
-	}
-	if err := os.WriteFile(filepath.Join(keysDir, "authorized_keys"), []byte(body), 0o644); err != nil {
-		return err
-	}
-	if len(keys) == 0 {
-		o.logf("DIQQAT: profilda SSH kalit yóq — SSH işlamaydi (faqat IDE)")
-	}
 	st.Image, st.IDEVersion, st.WorkspaceFile = image, ideVer, p.workspaceFile
-	if !st.Cloned {
-		if err := a.cloneWorkspace(ctx, o, p, name, image); err != nil {
-			return err
-		}
-		st.Cloned = true
-	}
 	mem := strconv.Itoa(devspec.DevMemory(c)) + "m"
 	for attempt := 0; attempt < 6; attempt++ {
-		if st.SSHPort == 0 || attempt > 0 {
-			a.pickPorts(name, st, ideVer != "")
-		}
-		if ideVer == "" {
-			st.IDEPort = 0
+		if st.IDEPort == 0 || attempt > 0 {
+			a.pickPort(name, st)
 		}
 		if err := a.writeState(name, *st); err != nil {
 			return err
@@ -388,18 +357,15 @@ func (a *Agent) devUp(ctx context.Context, o *devOp, p *project, name string, ke
 			"--init", "--memory", mem, "--memory-swap", mem, "--cpus", "2", "--pids-limit", "4096",
 			"--security-opt", "no-new-privileges:true",
 			"--label", devLabel + "=" + name, "--label", devLabel + ".user=" + st.User, "--label", devLabel + ".folder=" + st.Folder,
-			"-p", fmt.Sprintf("%s:%d:22", a.cfg.DevHostIP, st.SSHPort),
-			"--mount", "type=volume,src=" + name + "_ws,dst=" + devspec.WorkspaceDir,
+			// /workspace — proyekt papkasining ózi (eski devbox kabi): commit qilinmagan ózgarişlar, ichki repolar va git
+			// holati papkadagi bilan bir xil; konteyner yozgan fayllar bindfs orqali claude:claude-projects egasiga tuşadi.
+			"--mount", "type=bind,src=" + p.dir + ",dst=" + devspec.WorkspaceDir,
 			"--mount", "type=volume,src=" + name + "_home,dst=" + devspec.HomeDir,
-			"--mount", "type=volume,src=" + name + "_hostkeys,dst=" + devspec.HostKeysDir,
-			"--mount", "type=volume,src=" + a.cfg.StateVolume + ",dst=" + devspec.AuthorizedKeysDir + ",volume-subpath=keys/" + name + ",readonly",
 		}
-		if ideVer != "" {
-			args = append(args, "-p", fmt.Sprintf("%s:%d:%d", a.cfg.DevHostIP, st.IDEPort, devspec.IDEContainerPort),
-				"--mount", "type=volume,src="+a.cfg.StateVolume+",dst="+devspec.IDEMountDir+",volume-subpath=ide/"+ideVer+",readonly")
-		}
+		args = append(args, "-p", fmt.Sprintf("%s:%d:%d", a.cfg.DevHostIP, st.IDEPort, devspec.IDEContainerPort),
+			"--mount", "type=volume,src="+a.cfg.StateVolume+",dst="+devspec.IDEMountDir+",volume-subpath=ide/"+ideVer+",readonly")
 		args = append(args, image)
-		o.logf("== konteyner: %s (SSH %d, IDE %d)", name, st.SSHPort, st.IDEPort)
+		o.logf("== konteyner: %s (IDE %d)", name, st.IDEPort)
 		var out strings.Builder
 		err := a.docker(ctx, io.MultiWriter(o, &out), args...)
 		if err == nil {
@@ -423,8 +389,8 @@ func cutLen(s string, n int) string {
 	return s
 }
 
-// pickPorts — boşqa dev konteynerlar holatida bólmagan tasodifiy portlar.
-func (a *Agent) pickPorts(name string, st *devState, ide bool) {
+// pickPort — boşqa dev konteynerlar holatida bólmagan tasodifiy IDE porti.
+func (a *Agent) pickPort(name string, st *devState) {
 	used := map[int]bool{}
 	entries, _ := os.ReadDir(filepath.Join(a.cfg.StateDir, "dev"))
 	for _, e := range entries {
@@ -432,20 +398,13 @@ func (a *Agent) pickPorts(name string, st *devState, ide bool) {
 		if !ok || n == name {
 			continue
 		}
-		if other, ok := a.readState(n); ok {
-			used[other.SSHPort-sshPortMin] = true
-			if other.IDEPort != 0 {
-				used[other.IDEPort-idePortMin] = true
-			}
+		if other, ok := a.readState(n); ok && other.IDEPort != 0 {
+			used[other.IDEPort-idePortMin] = true
 		}
 	}
 	for {
-		i := rand.IntN(portSpan)
-		if !used[i] {
-			st.SSHPort = sshPortMin + i
-			if ide {
-				st.IDEPort = idePortMin + i
-			}
+		if i := rand.IntN(portSpan); !used[i] {
+			st.IDEPort = idePortMin + i
 			return
 		}
 	}
@@ -520,44 +479,6 @@ func writeContext(parent, prefix string, files map[string]string) (string, error
 	return dir, nil
 }
 
-// cloneWorkspace — proyekt papkasidagi har repo iş nusxasi volume iga (manba faqat óqiş, tarmoqsiz). origin —
-// reponing óz remote i; papkaning ózi ózgarmaydi.
-func (a *Agent) cloneWorkspace(ctx context.Context, o *devOp, p *project, name, image string) error {
-	var script strings.Builder
-	script.WriteString("set -eu\nexport GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=safe.directory GIT_CONFIG_VALUE_0='*'\n")
-	for _, r := range p.info.Repos {
-		src, dst := "/src/"+r, devspec.WorkspaceDir+"/"+r
-		if r == "." {
-			src, dst = "/src", devspec.WorkspaceDir
-		}
-		url := a.originURL(ctx, filepath.Join(p.dir, r))
-		fmt.Fprintf(&script, "if [ ! -e '%s/.git' ]; then echo '== klon: %s'; git clone -q '%s' '%s'", dst, r, src, dst)
-		if url != "" {
-			fmt.Fprintf(&script, " && git -C '%s' remote set-url origin '%s'", dst, url)
-		}
-		script.WriteString("; fi\n")
-	}
-	o.logf("== iş nusxasi: %d ta repo", len(p.info.Repos))
-	err := a.docker(ctx, o, "run", "--rm", "--network", "none", "--entrypoint", "sh",
-		"--label", devLabel+".clone=1",
-		"--mount", "type=volume,src="+name+"_ws,dst="+devspec.WorkspaceDir,
-		"--mount", "type=bind,src="+p.dir+",dst=/src,readonly",
-		image, "-c", script.String())
-	if err != nil {
-		return fmt.Errorf("repolar klon qilinmadi: %w", err)
-	}
-	return nil
-}
-
-func (a *Agent) originURL(ctx context.Context, repo string) string {
-	out, err := exec.CommandContext(ctx, "git", "-C", repo, "-c", "safe.directory=*", "config", "--get", "remote.origin.url").Output()
-	url := strings.TrimSpace(string(out))
-	if err != nil || !urlPattern.MatchString(url) {
-		return ""
-	}
-	return url
-}
-
 func (a *Agent) devStop(ctx context.Context, req agentapi.DevRequest) (agentapi.DevStatus, error) {
 	name := devName(req.User, req.Folder)
 	o, err := a.claim(name)
@@ -618,7 +539,7 @@ func (a *Agent) devReset(ctx context.Context, req agentapi.DevRequest) (agentapi
 	return a.devStatus(ctx, req), nil
 }
 
-// devWatch — har devCheckEvery: SSH/IDE ulanişi bólsa last_active yangilanadi; DevIdle dan kóp ulanişsiz yoki
+// devWatch — har devCheckEvery: IDE ulanişi bólsa last_active yangilanadi; DevIdle dan kóp ulanişsiz yoki
 // DevMaxUptime dan kóp işlagan konteyner tóxtatiladi (volume lar qoladi).
 func (a *Agent) devWatch(ctx context.Context) {
 	t := time.NewTicker(devCheckEvery)
@@ -664,7 +585,7 @@ func (a *Agent) stopAt(st devState) *time.Time {
 	return &t
 }
 
-// devActive — konteynerning 22 yoki 8080 portida taşqaridan ESTABLISHED ulaniş bormi.
+// devActive — konteynerning 8080 (IDE) portida taşqaridan ESTABLISHED ulaniş bormi.
 func (a *Agent) devActive(ctx context.Context, name string) bool {
 	out, err := a.dockerOut(ctx, "exec", name, "cat", "/proc/net/tcp", "/proc/net/tcp6")
 	if err != nil {
@@ -673,7 +594,7 @@ func (a *Agent) devActive(ctx context.Context, name string) bool {
 	return tcpActive(out)
 }
 
-// tcpActive — /proc/net/tcp qatorlarida: local port 22 (0016) yoki 8080 (1F90), holat 01, remote loopback emas.
+// tcpActive — /proc/net/tcp qatorlarida: local port 8080 (1F90, brauzer IDE), holat 01, remote loopback emas.
 func tcpActive(s string) bool {
 	for line := range strings.SplitSeq(s, "\n") {
 		f := strings.Fields(line)
@@ -682,7 +603,7 @@ func tcpActive(s string) bool {
 		}
 		_, lport, ok := strings.Cut(f[1], ":")
 		raddr, _, _ := strings.Cut(f[2], ":")
-		if !ok || (lport != "0016" && lport != "1F90") {
+		if !ok || lport != "1F90" {
 			continue
 		}
 		switch raddr {

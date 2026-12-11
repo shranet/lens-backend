@@ -444,7 +444,7 @@ func TestBuildFiles(t *testing.T) {
 	f := BuildFiles(c)
 	d := f[FileDockerfile]
 	for _, want := range []string{"FROM golang:1.26.10-trixie AS lens-go", "FROM node:24.11.1-trixie-slim AS lens-node",
-		"FROM debian:13.2\n", "openssh-server", "make postgresql-client", "id=lens-dev-apt-cache", "sharing=locked",
+		"FROM debian:13.2\n", "openssh-client", "make postgresql-client", "id=lens-dev-apt-cache", "sharing=locked",
 		`ENV DATABASE_URL="postgres://app:dev@postgres:5432/app?sslmode=disable"`, "ENTRYPOINT"} {
 		if !strings.Contains(d, want) {
 			t.Errorf("Dockerfile da %q yóq:\n%s", want, d)
@@ -453,13 +453,8 @@ func TestBuildFiles(t *testing.T) {
 	if strings.Contains(d, "syntax=") {
 		t.Error("taşqi frontend direktivasi bólmasin")
 	}
-	s := f[FileSSHD]
-	for _, want := range []string{"PasswordAuthentication no", "PermitRootLogin prohibit-password", "AuthorizedKeysFile " + AuthorizedKeysPath,
-		"KbdInteractiveAuthentication no", "PermitTunnel no", "GatewayPorts no", "AllowAgentForwarding no", "X11Forwarding no",
-		"PermitUserRC no", "AllowTcpForwarding local", "PermitOpen 127.0.0.1:* localhost:* [::1]:*", "PermitListen none"} {
-		if !strings.Contains(s, want) {
-			t.Errorf("sshd da %q yóq", want)
-		}
+	if strings.Contains(d, "openssh-server") || strings.Contains(d, "EXPOSE 22") || strings.Contains(f[FileEntrypoint], "sshd") {
+		t.Errorf("SSH server bólmasin (faqat brauzer IDE):\n%s\n%s", d, f[FileEntrypoint])
 	}
 	if !strings.Contains(f[FileProfile], "export DATABASE_URL='postgres://") || !strings.Contains(f[FileEnvironment], "PATH=\"/usr/local/go/bin") {
 		t.Errorf("env fayllari: %s %s", f[FileProfile], f[FileEnvironment])
@@ -520,8 +515,26 @@ func TestIDE(t *testing.T) {
 		t.Error("dev image da IDE tóplami bólmasin (tóplam alohida, IDEMountDir)")
 	}
 	e := f[FileEntrypoint]
-	if !strings.Contains(e, "\t/opt/lens-ide/start || true\n") || !strings.HasSuffix(e, "exec /usr/sbin/sshd -D -e\n") {
+	if !strings.Contains(e, "\t/opt/lens-ide/start || true\n") || !strings.HasSuffix(e, "\tsleep 5\ndone\n") {
 		t.Fatalf("entrypoint:\n%s", e)
+	}
+	// git push: konteynerning óz kaliti, github.com host kalitlari tizim known_hosts da, bind qilingan /workspace uçun
+	// safe.directory.
+	if !strings.Contains(e, "ssh-keygen -q -t ed25519 -N '' -C \"slens-dev@$(hostname)\" -f /root/.ssh/id_ed25519") {
+		t.Errorf("entrypoint da git kaliti yóq:\n%s", e)
+	}
+	if !strings.Contains(f[FileKnownHosts], "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n") ||
+		!strings.Contains(f[FileDockerfile], "/etc/ssh/ssh_known_hosts\n") || !strings.Contains(f[FileDockerfile], "safe.directory '*'") {
+		t.Errorf("github known_hosts yoki safe.directory yóq:\n%s", f[FileDockerfile])
+	}
+	// git push: konteynerning óz kaliti, github.com host kalitlari tizim known_hosts da, bind qilingan /workspace uçun
+	// safe.directory.
+	if !strings.Contains(e, "ssh-keygen -q -t ed25519 -N '' -C \"slens-dev@$(hostname)\" -f /root/.ssh/id_ed25519") {
+		t.Errorf("entrypoint da git kaliti yóq:\n%s", e)
+	}
+	if !strings.Contains(f[FileKnownHosts], "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n") ||
+		!strings.Contains(f[FileDockerfile], "/etc/ssh/ssh_known_hosts\n") || !strings.Contains(f[FileDockerfile], "safe.directory '*'") {
+		t.Errorf("github known_hosts yoki safe.directory yóq:\n%s", f[FileDockerfile])
 	}
 	b := IDEBundleFiles(ide)
 	for _, want := range []string{"FROM " + CodeServerImage + " AS lens-ide\n", "FROM scratch\n",
@@ -531,7 +544,7 @@ func TestIDE(t *testing.T) {
 		}
 	}
 	if s := b[FileIDEStart]; !strings.Contains(s, "exec /opt/lens-ide/code-server/bin/code-server --bind-addr 0.0.0.0:8080 --auth none "+
-		"--disable-telemetry --disable-update-check --reconnection-grace-time 600 /workspace\n") {
+		"--disable-telemetry --disable-update-check --disable-workspace-trust --reconnection-grace-time 600 /workspace\n") {
 		t.Fatalf("start:\n%s", s)
 	}
 	if IDEBundleFiles(c) != nil || IDEBundleVersion(c) != "" {

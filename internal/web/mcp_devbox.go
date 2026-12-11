@@ -117,7 +117,7 @@ func (t tools) devboxCheck(ctx context.Context, req *mcp.CallToolRequest, in dev
 		out.Warnings = append(out.Warnings, "compose slens da işlatilmaydi (dev konteyner compose stekiga ulanmaydi) — \"\" qoldiring")
 	}
 	if !c.IDE {
-		out.Warnings = append(out.Warnings, "ide: false — brauzer IDE bólmaydi, faqat SSH")
+		out.Warnings = append(out.Warnings, "ide: false e'tiborsiz — slens da brauzer IDE doim yoqiladi (SSH yóq)")
 	}
 	return nil, out, nil
 }

@@ -2,7 +2,7 @@
 
 slens panelidagi «Dev konteyner» tabi proyekt uçun dev konteynerni faqat `devbox.json` asosida yiǵadi va işga tuşiradi. Fayl bólmasa, panelda «devbox.json yóq» deb çiqadi.
 
-Har bir foydalanuvçining har bir proyekti uçun alohida konteyner yaratiladi. Unda brauzer IDE (code-server) va SSH bor.
+Har bir foydalanuvçining har bir proyekti uçun alohida konteyner yaratiladi. Unga faqat brauzer IDE (code-server, VS Code) orqali kiriladi, SSH yóq. `/workspace` — proyekt papkasining ózi: commit qilinmagan ózgarişlar, ichki repolar va git holati papkadagi bilan bir xil.
 
 ## Joyi
 
@@ -50,7 +50,7 @@ Qat'iy JSON. Nomaʼlum maydon xato beradi. Fayl hajmi 64 KiB dan oşmasligi kera
 | `apt` | Kópi bilan 64 ta Debian paketi. Ular base image relizida mavjud bólişi kerak (pastdagi róyxat). Faqat build, test va işga tuşiriş uçun keraklilarini yozing. |
 | `env` | Kópi bilan 50 ta **sir bólmagan** ózgaruvçi. Nomi `^[A-Z][A-Z0-9_]*$` ga mos bólişi kerak. Tizim va toolchain nomlari ta'qiqlangan: `PATH`, `HOME`, `GO*`, `LD_*`, `GIT_*`, `NODE_*`, `PYTHON*`, `JAVA_*`, `*_OPTS`, `*_FLAGS`, proksi va boşqalar. Fayl git da turadi, şuning uçun parol yoki token **heç qaçon** yozilmaydi. |
 | `compose` | slens da **işlatilmaydi**: dev konteyner proyektning compose stekiga ulanmaydi. `""` qoldiring. PG yoki Redis kerak bólsa, ularni dev konteyner içida işga tuşiring (`apt` + `/root` dagi maʼlumot). |
-| `ide` | `true` bólsa brauzer IDE (code-server) bóladi: til serverlari va jamoa sozlamalari bilan. `false` bólsa faqat SSH bóladi. |
+| `ide` | slens da e'tiborsiz: brauzer IDE (til serverlari va jamoa sozlamalari bilan) doim yoqiladi. `true` yozing. |
 
 Til serverlari konfigdan avtomatik tanlanadi: Go, Python, Java/Kotlin.
 
@@ -72,11 +72,13 @@ Jamoa sozlamalari IDE tóplamida turadi, ularni repolarga nusxalamang. Sir va ş
 
 | Joy | Nima | Qaçon óçadi |
 |---|---|---|
-| `/workspace` | proyekt repolarining git klonlari (`origin` — reponing óz remote i) | faqat «Qayta yaratiş» da |
-| `/root` | IDE foydalanuvçi sozlamalari va holati, shell tarixi, keşlar, SDK lar | faqat «Qayta yaratiş» da |
+| `/workspace` | proyekt papkasining ózi (bind): fayllar haqiqiy papkada | óçmaydi |
+| `/root` | IDE foydalanuvçi sozlamalari va holati, shell tarixi, keşlar, SDK lar, git push kaliti (`~/.ssh/id_ed25519`) | faqat «Qayta yaratiş» da |
 
 Konteynerning ózi tóxtaganda óçadi. Tóxtaş va qayta işga tuşiriş volume larni saqlaydi.
 
-Konteyner 2 soat SSH yoki IDE ulanişisiz tursa, avtomatik tóxtaydi. Ulaniş bólsa ham 24 soatdan keyin tóxtaydi.
+Konteyner 2 soat IDE ulanişisiz tursa, avtomatik tóxtaydi. Ulaniş bólsa ham 24 soatdan keyin tóxtaydi.
 
 `devbox.json` ózgarsa, keyingi işga tuşirişda yangi image yiǵiladi. Volume lar qoladi.
+
+**git push:** konteyner birinçi işga tuşganda `/root/.ssh/id_ed25519` kalitini yaratadi. Public kalit panelning «Dev konteyner» tabida kórinadi: uni GitHub → Settings → SSH keys ga qóşing. github.com host kalitlari image da oldindan yozilgan. Muallif nomi uçun bir marta `git config --global user.name` va `user.email` ni sozlang.

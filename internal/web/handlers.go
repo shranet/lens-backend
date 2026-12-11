@@ -456,13 +456,6 @@ func (s *Server) devAction(w http.ResponseWriter, r *http.Request, u core.User) 
 	var err error
 	switch action {
 	case "start":
-		keys, kerr := s.core.Q.ListSSHKeys(r.Context(), u.ID)
-		if kerr != nil {
-			return kerr
-		}
-		for _, k := range keys {
-			req.SSHKeys = append(req.SSHKeys, k.PublicKey)
-		}
 		st, err = s.core.Agent.DevStart(r.Context(), req)
 	case "stop":
 		st, err = s.core.Agent.DevStop(r.Context(), req)

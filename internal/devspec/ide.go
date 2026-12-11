@@ -313,13 +313,14 @@ const FileIDEStart = "lens-ide-start.sh"
 const ideReconnectGraceSec = 600
 
 // startScript — tóplamdagi start: stek holati (lspInit) va code-server (parolsiz — port faqat Tailscale IP da,
-// owner qarori 2026-11-22). Tóplamda — bayroqlar ham konteyner qayta yaratilmasdan yangilanadi.
+// owner qarori 2026-11-22). --disable-workspace-trust: /workspace — proyektning ózi, Restricted Mode da git va
+// kengaytmalar óçiq qolardi. Tóplamda — bayroqlar ham konteyner qayta yaratilmasdan yangilanadi.
 func startScript(langs []IDELanguage) string {
 	var b strings.Builder
 	b.WriteString("#!/bin/sh\n# lens brauzer IDE (lens-docs/38 24-qaror): dev-runner ning versiyali tóplamidan.\nset -eu\n")
 	b.WriteString(lspInit(langs))
 	fmt.Fprintf(&b, "exec %s/code-server/bin/code-server --bind-addr 0.0.0.0:%d --auth none --disable-telemetry "+
-		"--disable-update-check --reconnection-grace-time %d %s\n", IDEMountDir, IDEContainerPort, ideReconnectGraceSec, WorkspaceDir)
+		"--disable-update-check --disable-workspace-trust --reconnection-grace-time %d %s\n", IDEMountDir, IDEContainerPort, ideReconnectGraceSec, WorkspaceDir)
 	return b.String()
 }
 

@@ -1,5 +1,5 @@
 // Package devspec — dev konteyner config i (lens-docs/38-devcontainer.md): qat'iy tuzilma, tekşiruv va undan
-// yaratiladigan build fayllari (Dockerfile, sshd sozlamasi, entrypoint, env). lens (panel saqlaşi) va lens dev-runner
+// yaratiladigan build fayllari (Dockerfile, entrypoint, env, known_hosts). lens (panel saqlaşi) va lens dev-runner
 // (lens buzilgan bólişi mumkin — qayta tekşiradi) bir xil qoidalarni işlatadi. Faqat std.
 //
 // Erkin Dockerfile yóq: privileged, capability, qurilma, bind mount, port, host tarmoǵi — sxemada umuman yóq, ularni
@@ -47,22 +47,15 @@ const (
 	DevCPUs        = 2.0
 	DevPids        = 4096
 	// renderVersion — build fayllari şakli; ózgarsa Hash ham ózgaradi (eski image lar qayta quriladi).
-	renderVersion = "1"
+	renderVersion = "2"
 )
 
 // Fayl nomlari (build konteksti) — dev-runner şu nomlar bilan yozadi.
 const (
 	FileDockerfile  = "Dockerfile"
-	FileSSHD        = "lens-sshd.conf"
 	FileEntrypoint  = "lens-entrypoint.sh"
 	FileProfile     = "lens-profile.sh"
 	FileEnvironment = "lens-environment"
-	// AuthorizedKeysDir — dev-runner papkasi (bind, faqat óqiş; papka — fayl emas: dev-runner faylni almaştirsa
-	// konteyner yangisini kóradi, óçirilgan kalit işlamay qoladi); /root volume i uni almaştira olmaydi.
-	AuthorizedKeysDir  = "/etc/ssh/lens_keys"
-	AuthorizedKeysPath = AuthorizedKeysDir + "/authorized_keys"
-	// HostKeysDir — sshd host kaliti (volume: qayta qurişda "host key changed" bólmasin).
-	HostKeysDir = "/etc/ssh/hostkeys"
 	// WorkspaceDir — loyiha papkasi.
 	WorkspaceDir = "/workspace"
 	// HomeDir — root uyi (volume: JetBrains backend, keşlar, tarix).
