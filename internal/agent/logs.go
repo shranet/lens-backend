@@ -104,12 +104,12 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	if err != nil {
 		return agentapi.LogsResult{}, err
 	}
-	if !p.info.LogConf.Present {
+	if req.Project == "" {
 		return agentapi.LogsResult{}, failure(agentapi.CodeNotConfigured,
-			"Bu proyekt uçun loglar yoqilmagan (docs repoda deploy/log-read.conf commit qilinmagan).")
+			"Bu proyekt uçun loglar hali yoqilmagan: log-read.conf ni admin panelda «Qóllaş» bilan tasdiqlaşi kerak.")
 	}
-	if p.info.LogConf.Error != "" {
-		return agentapi.LogsResult{}, failure(agentapi.CodeConfigInvalid, "log-read.conf xato: "+p.info.LogConf.Error)
+	if !folderPattern.MatchString(req.Project) {
+		return agentapi.LogsResult{}, failure(agentapi.CodeRejected, "project nomi yaroqsiz")
 	}
 	t, err := p.target(req.Target)
 	if err != nil {
@@ -126,7 +126,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	ctx, cancel := context.WithTimeout(ctx, logTimeout)
 	defer cancel()
 	run, err := a.runRemote(ctx, server, "logs_read", libsLogs, map[string]string{"QIDIRUV": req.Grep},
-		p.info.LogProject, strings.Join(sources, ","), strconv.Itoa(secs), strconv.Itoa(lines), pii, req.App)
+		req.Project, strings.Join(sources, ","), strconv.Itoa(secs), strconv.Itoa(lines), pii, req.App)
 	if err != nil {
 		return agentapi.LogsResult{}, a.internal("loglarni óqiş (ssh işga tuşmadi)", err)
 	}
@@ -141,7 +141,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	case 3:
 		return agentapi.LogsResult{}, failure(agentapi.CodeServerNoRoot, "Serverga kiriş huquqi yetarli emas — owner ga ayting.")
 	case 6:
-		return agentapi.LogsResult{}, failure(agentapi.CodeNotDeployed, "Proyekt "+p.info.LogProject+" bu serverga deploy qilinmagan.")
+		return agentapi.LogsResult{}, failure(agentapi.CodeNotDeployed, "Proyekt "+req.Project+" bu serverga deploy qilinmagan.")
 	case 4:
 		return agentapi.LogsResult{}, failure(agentapi.CodeSourceMissing, sources[0]+" serverda yóq yoki ishlamayapti.")
 	case 7:

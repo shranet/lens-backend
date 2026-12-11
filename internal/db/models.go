@@ -27,6 +27,14 @@ type DbApplied struct {
 	AppliedAt pgtype.Timestamptz
 }
 
+type LogApplied struct {
+	ProjectID  int64
+	LogProject string
+	ConfSha    string
+	AppliedBy  pgtype.Int8
+	AppliedAt  pgtype.Timestamptz
+}
+
 type McpToken struct {
 	ID         int64
 	UserID     int64

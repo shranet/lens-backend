@@ -10,6 +10,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgtype"
 	"golang.org/x/crypto/ssh"
@@ -244,6 +245,15 @@ func (s *Server) project(w http.ResponseWriter, r *http.Request, u core.User) er
 		}
 		targets = append(targets, m)
 	}
+	logConf := map[string]any{"present": info.LogConf.Present, "project": info.LogProject, "error": info.LogConf.Error,
+		"sha": info.LogConf.SHA, "text": info.LogConf.Text, "path": info.LogConf.Path,
+		"applied_project": nil, "applied_sha": nil, "applied_at": nil}
+	switch la, err := s.core.Q.GetLogApplied(r.Context(), p.ID); {
+	case err == nil:
+		logConf["applied_project"], logConf["applied_sha"], logConf["applied_at"] = la.LogProject, la.ConfSha, ts(la.AppliedAt)
+	case !errors.Is(err, pgx.ErrNoRows):
+		return err
+	}
 	repos := info.Repos
 	if repos == nil {
 		repos = []string{}
@@ -259,7 +269,7 @@ func (s *Server) project(w http.ResponseWriter, r *http.Request, u core.User) er
 		"targets":   targets,
 		"db_conf": map[string]any{"present": info.DBConf.Present, "sha": info.DBConf.SHA, "error": info.DBConf.Error,
 			"dbs": dbs, "text": info.DBConf.Text, "path": info.DBConf.Path},
-		"log_conf": map[string]any{"present": info.LogConf.Present, "project": info.LogProject, "error": info.LogConf.Error},
+		"log_conf": logConf,
 		"devbox":   map[string]any{"present": info.Devbox.Present, "error": info.Devbox.Error},
 	}
 	if u.IsAdmin {
@@ -352,6 +362,40 @@ func (s *Server) dbApply(w http.ResponseWriter, r *http.Request, u core.User) er
 		}
 	}
 	return writeJSON(w, map[string]any{"ok": res.OK, "output": res.Output})
+}
+
+// logsApply — admin: git dagi log-read.conf ni tasdiqlaydi; loglar şundan keyin faqat şu project nomi bilan óqiladi.
+func (s *Server) logsApply(w http.ResponseWriter, r *http.Request, u core.User) error {
+	folder := r.PathValue("folder")
+	var in struct {
+		SHA string `json:"sha"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	p, err := s.core.Project(r.Context(), u, folder)
+	if err != nil {
+		return err
+	}
+	info, err := s.core.Agent.Info(r.Context(), folder)
+	if err != nil {
+		return err
+	}
+	switch {
+	case !info.LogConf.Present:
+		return bad("log-read.conf docs repoda commit qilinmagan.")
+	case info.LogConf.Error != "":
+		return bad("log-read.conf xato: " + info.LogConf.Error)
+	case in.SHA != info.LogConf.SHA:
+		// Admin kórgan matn bilan qóllanadigan matn bir xil bólsin (orada AI commit qilgan bólsa — qayta kórsin).
+		return &core.Error{Status: http.StatusConflict, Code: "changed", Message: "log-read.conf orada ózgardi — sahifani yangilab, qayta kóring."}
+	}
+	if err := s.core.Q.SetLogApplied(r.Context(), db.SetLogAppliedParams{ProjectID: p.ID, LogProject: info.LogProject,
+		ConfSha: info.LogConf.SHA, AppliedBy: pgtype.Int8{Int64: u.ID, Valid: true}}); err != nil {
+		return err
+	}
+	_ = s.core.Audit(r.Context(), u, folder, "logs_apply", true, map[string]any{"project": info.LogProject, "sha": info.LogConf.SHA})
+	return writeJSON(w, map[string]any{"ok": true, "project": info.LogProject})
 }
 
 func (s *Server) logs(w http.ResponseWriter, r *http.Request, u core.User) error {

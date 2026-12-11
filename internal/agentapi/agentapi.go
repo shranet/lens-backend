@@ -120,7 +120,9 @@ var LogSources = []string{"overview", "app", "nginx-access", "nginx-error", "pos
 
 // LogsRequest — prod loglar.
 type LogsRequest struct {
-	Folder  string   `json:"folder"`
+	Folder string `json:"folder"`
+	// Project — admin qóllagan log-read.conf dagi project (backend log_applied dan qóyadi; git dagi emas).
+	Project string   `json:"project"`
 	Target  string   `json:"target"`
 	Sources []string `json:"sources"`
 	App     string   `json:"app,omitempty"`

@@ -51,7 +51,8 @@ func (f *fakeAgent) serve(t *testing.T) string {
 		_ = json.NewDecoder(r.Body).Decode(&req)
 		js(w, agentapi.ProjectInfo{Folder: req.Folder, DocsRepo: "shop-docs", Repos: []string{"shop-docs"},
 			Targets: []agentapi.Target{{Name: "prod", Kind: "prod", Server: "203.0.113.7:22"}},
-			DBConf:  agentapi.Conf{Present: true, SHA: "abc", Text: "db shop_main\n"}, DBs: []string{"shop_main"}})
+			DBConf:  agentapi.Conf{Present: true, SHA: "abc", Text: "db shop_main\n"}, DBs: []string{"shop_main"},
+			LogConf: agentapi.Conf{Present: true, SHA: "log1", Text: "project shop\n"}, LogProject: "shop"})
 	})
 	mux.HandleFunc("POST /v1/db", func(w http.ResponseWriter, r *http.Request) {
 		var req agentapi.DBRequest
@@ -252,7 +253,31 @@ func TestAuthAndAccess(t *testing.T) {
 	if code, _ := ali.do("POST", "/api/projects/ruvex-shop/logs", map[string]any{"sources": []string{"app"}, "full_pii": true}); code != 403 {
 		t.Fatalf("full_pii user uçun: %d", code)
 	}
+	// log-read.conf qóllanmaguncha loglar yopiq; qóllaş — faqat admin, kórilgan sha bilan.
+	if code, body := admin.do("POST", "/api/projects/ruvex-shop/logs", map[string]any{"sources": []string{"app"}}); code != 409 || !strings.Contains(body, "not_applied") {
+		t.Fatalf("qóllanmagan loglar: %d %s", code, body)
+	}
+	if code, _ := ali.do("POST", "/api/projects/ruvex-shop/logs/apply", map[string]string{"sha": "log1"}); code != 403 {
+		t.Fatalf("logs apply user uçun: %d", code)
+	}
+	if code, body := admin.do("POST", "/api/projects/ruvex-shop/logs/apply", map[string]string{"sha": "eski"}); code != 409 || !strings.Contains(body, "changed") {
+		t.Fatalf("eski sha: %d %s", code, body)
+	}
+	admin.json("POST", "/api/projects/ruvex-shop/logs/apply", map[string]string{"sha": "log1"}, nil)
+	var pinfo struct {
+		LogConf struct {
+			AppliedProject string `json:"applied_project"`
+			AppliedSHA     string `json:"applied_sha"`
+		} `json:"log_conf"`
+	}
+	admin.json("GET", "/api/projects/ruvex-shop", nil, &pinfo)
+	if pinfo.LogConf.AppliedProject != "shop" || pinfo.LogConf.AppliedSHA != "log1" {
+		t.Fatalf("log_conf: %+v", pinfo.LogConf)
+	}
 	admin.json("POST", "/api/projects/ruvex-shop/logs", map[string]any{"sources": []string{"app"}, "full_pii": true}, nil)
+	if l := e.agent.logs[len(e.agent.logs)-1]; l.Project != "shop" {
+		t.Fatalf("agentga project: %+v", l)
+	}
 	if code, _ := ali.do("POST", "/api/projects/ruvex-shop/db/apply", map[string]string{"target": "prod"}); code != 403 {
 		t.Fatalf("apply user uçun: %d", code)
 	}

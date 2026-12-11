@@ -56,6 +56,23 @@ func (q *Queries) DeleteProject(ctx context.Context, folder string) (int64, erro
 	return result.RowsAffected(), nil
 }
 
+const getLogApplied = `-- name: GetLogApplied :one
+SELECT log_project, conf_sha, applied_at FROM log_applied WHERE project_id = $1
+`
+
+type GetLogAppliedRow struct {
+	LogProject string
+	ConfSha    string
+	AppliedAt  pgtype.Timestamptz
+}
+
+func (q *Queries) GetLogApplied(ctx context.Context, projectID int64) (GetLogAppliedRow, error) {
+	row := q.db.QueryRow(ctx, getLogApplied, projectID)
+	var i GetLogAppliedRow
+	err := row.Scan(&i.LogProject, &i.ConfSha, &i.AppliedAt)
+	return i, err
+}
+
 const getProject = `-- name: GetProject :one
 SELECT id, folder, created_at FROM projects WHERE folder = $1
 `
@@ -272,6 +289,29 @@ func (q *Queries) SetApplied(ctx context.Context, arg SetAppliedParams) error {
 	_, err := q.db.Exec(ctx, setApplied,
 		arg.ProjectID,
 		arg.Target,
+		arg.ConfSha,
+		arg.AppliedBy,
+	)
+	return err
+}
+
+const setLogApplied = `-- name: SetLogApplied :exec
+INSERT INTO log_applied (project_id, log_project, conf_sha, applied_by) VALUES ($1, $2, $3, $4)
+ON CONFLICT (project_id) DO UPDATE SET log_project = EXCLUDED.log_project, conf_sha = EXCLUDED.conf_sha,
+    applied_by = EXCLUDED.applied_by, applied_at = now()
+`
+
+type SetLogAppliedParams struct {
+	ProjectID  int64
+	LogProject string
+	ConfSha    string
+	AppliedBy  pgtype.Int8
+}
+
+func (q *Queries) SetLogApplied(ctx context.Context, arg SetLogAppliedParams) error {
+	_, err := q.db.Exec(ctx, setLogApplied,
+		arg.ProjectID,
+		arg.LogProject,
 		arg.ConfSha,
 		arg.AppliedBy,
 	)

@@ -137,12 +137,22 @@ func (c *Core) DB(ctx context.Context, u User, folder string, req agentapi.DBReq
 
 // Logs — prod loglar; full_pii faqat admin.
 func (c *Core) Logs(ctx context.Context, u User, folder string, req agentapi.LogsRequest) (agentapi.LogsResult, error) {
-	if _, err := c.Project(ctx, u, folder); err != nil {
+	p, err := c.Project(ctx, u, folder)
+	if err != nil {
 		return agentapi.LogsResult{}, err
 	}
 	if req.FullPII && !u.IsAdmin {
 		return agentapi.LogsResult{}, &Error{Status: http.StatusForbidden, Code: "forbidden", Message: "full_pii — faqat admin uçun."}
 	}
+	la, err := c.Q.GetLogApplied(ctx, p.ID)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return agentapi.LogsResult{}, &Error{Status: http.StatusConflict, Code: "not_applied",
+			Message: "Bu proyekt loglari hali yoqilmagan: admin Ma'lumot bólimida log-read.conf ni «Qóllaş» qilişi kerak."}
+	case err != nil:
+		return agentapi.LogsResult{}, err
+	}
+	req.Project = la.LogProject
 	if !c.logRate.allow("u:" + u.Login) {
 		return agentapi.LogsResult{}, errLimit("10 daqiqada kópi bilan 30 ta log sórovi — biroz kuting.")
 	}

@@ -54,6 +54,7 @@ func New(c *core.Core, log *slog.Logger, mcp http.Handler) http.Handler {
 	mux.HandleFunc("POST /api/projects/{folder}/db/query", s.user(s.dbQuery))
 	mux.HandleFunc("POST /api/projects/{folder}/db/apply", s.admin(s.dbApply))
 	mux.HandleFunc("POST /api/projects/{folder}/logs", s.user(s.logs))
+	mux.HandleFunc("POST /api/projects/{folder}/logs/apply", s.admin(s.logsApply))
 	mux.HandleFunc("GET /api/projects/{folder}/dev", s.user(s.devStatus))
 	mux.HandleFunc("POST /api/projects/{folder}/dev/{action}", s.user(s.devAction))
 
