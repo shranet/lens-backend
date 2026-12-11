@@ -221,3 +221,16 @@ func TestScriptDetail(t *testing.T) {
 		}
 	}
 }
+
+func TestParseProxy(t *testing.T) {
+	for out, want := range map[string]string{
+		"user root\nproxyjump root@notify.eskiz.uz:2022\nport 22\n": "ProxyJump root@notify.eskiz.uz:2022",
+		"proxycommand ssh -W %h:%p bastion\n":                       "ProxyCommand ssh -W %h:%p bastion",
+		"proxyjump none\nproxycommand none\nproxyusefdpass no\n":    "",
+		"user root\nport 22\n":                                      "",
+	} {
+		if got := parseProxy(out); got != want {
+			t.Errorf("%q → %q, kutilgan %q", out, got, want)
+		}
+	}
+}

@@ -222,7 +222,7 @@ func (s *Server) adminScanServer(w http.ResponseWriter, r *http.Request, u core.
 	for _, k := range res.Keys {
 		keys = append(keys, map[string]string{"type": k.Type, "fingerprint": k.Fingerprint})
 	}
-	return writeJSON(w, map[string]any{"keys": keys})
+	return writeJSON(w, map[string]any{"keys": keys, "via": res.Via})
 }
 
 // adminTrustServer — admin tanlagan barmoq izlari: server qayta óqiladi, faqat mos kelgan kalitlar saqlanadi (orada

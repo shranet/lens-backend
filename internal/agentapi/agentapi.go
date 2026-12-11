@@ -230,6 +230,8 @@ type HostKey struct {
 // ScanResult — ssh-keyscan natijasi.
 type ScanResult struct {
 	Keys []HostKey `json:"keys"`
+	// Via — ~/.ssh/config dagi ProxyJump/ProxyCommand (bólsa kalitlar şu orqali olingan).
+	Via string `json:"via,omitempty"`
 }
 
 // ServerRequest — bitta serverda amal (tekşiriş).

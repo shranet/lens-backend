@@ -8,7 +8,9 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"os"
 	"os/exec"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -30,6 +32,11 @@ func (a *Agent) handleScan(ctx context.Context, req agentapi.ScanRequest) (agent
 	}
 	ctx, cancel := context.WithTimeout(ctx, scanTimeout)
 	defer cancel()
+	// ~/.ssh/config da şu host uçun ProxyJump/ProxyCommand bólsa — ssh-keyscan ularni bilmaydi (ichki IP ga tóǵridan
+	// tóǵri ulanib bólmaydi): kalitlar ssh ning ózi orqali (jump bilan) olinadi.
+	if via := sshProxy(ctx, ip.To4().String(), req.Port); via != "" {
+		return a.scanViaSSH(ctx, ip.To4().String(), req.Port, via)
+	}
 	c := exec.CommandContext(ctx, "ssh-keyscan", "-T", "10", "-p", strconv.Itoa(req.Port), ip.To4().String())
 	var stdout, stderr bytes.Buffer
 	c.Stdout = &limitWriter{buf: &stdout, left: 64 << 10}
@@ -47,6 +54,76 @@ func (a *Agent) handleScan(ctx context.Context, req agentapi.ScanRequest) (agent
 		return agentapi.ScanResult{}, failure(agentapi.CodeServerUnreachable, "Serverdan host kaliti olinmadi (server óçiq, port yoki tarmoq).")
 	}
 	return agentapi.ScanResult{Keys: keys}, nil
+}
+
+// scanAlgs — ssh orqali olinadigan host kaliti turlari (har biri alohida ulaniş: HostKeyAlgorithms bitta).
+var scanAlgs = []string{"ssh-ed25519", "ecdsa-sha2-nistp256", "rsa-sha2-512"}
+
+// sshProxy — ssh -G: şu host uçun ProxyJump yoki ProxyCommand ("" — yóq).
+func sshProxy(ctx context.Context, host string, port int) string {
+	out, err := exec.CommandContext(ctx, "ssh", "-G", "-F", sshConfig(), "-p", strconv.Itoa(port), host).Output()
+	if err != nil {
+		return ""
+	}
+	return parseProxy(string(out))
+}
+
+func parseProxy(out string) string {
+	for line := range strings.SplitSeq(out, "\n") {
+		k, v, ok := strings.Cut(strings.TrimSpace(line), " ")
+		if !ok || v == "none" || v == "" {
+			continue
+		}
+		switch k {
+		case "proxyjump":
+			return "ProxyJump " + v
+		case "proxycommand":
+			return "ProxyCommand " + v
+		}
+	}
+	return ""
+}
+
+// scanViaSSH — har kalit turi uçun ssh (autentifikatsiyasiz): kalit kex da accept-new bilan vaqtinçalik known_hosts ga
+// yoziladi, keyin ulaniş "Permission denied" bilan tugaydi. Jump host kaliti — ~/.ssh/known_hosts dan (shranet niki).
+func (a *Agent) scanViaSSH(ctx context.Context, host string, port int, via string) (agentapi.ScanResult, error) {
+	dir, err := os.MkdirTemp("", "slens-scan-")
+	if err != nil {
+		return agentapi.ScanResult{}, a.internal("vaqtinçalik papka", err)
+	}
+	defer os.RemoveAll(dir)
+	var keys []agentapi.HostKey
+	var lastErr string
+	for _, alg := range scanAlgs {
+		kh := filepath.Join(dir, alg)
+		c := exec.CommandContext(ctx, "ssh", "-T", "-F", sshConfig(),
+			"-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=accept-new", "-o", "UserKnownHostsFile="+kh,
+			"-o", "GlobalKnownHostsFile=/dev/null", "-o", "HashKnownHosts=no", "-o", "UpdateHostKeys=no", "-o", "CheckHostIP=no",
+			"-o", "HostKeyAlgorithms="+alg, "-o", "PubkeyAuthentication=no", "-o", "PasswordAuthentication=no",
+			"-o", "KbdInteractiveAuthentication=no", "-o", "GSSAPIAuthentication=no", "-o", "HostbasedAuthentication=no",
+			"-o", "ControlMaster=no", "-o", "ControlPath=none", "-o", "ConnectTimeout=10",
+			"-p", strconv.Itoa(port), "root@"+host, "true")
+		var stderr bytes.Buffer
+		c.Stderr = &limitWriter{buf: &stderr, left: 16 << 10}
+		setGroup(c)
+		_ = c.Run()
+		raw, err := os.ReadFile(kh)
+		if err != nil {
+			lastErr = stderr.String()
+			continue
+		}
+		for _, k := range parseKeyscan(string(raw)) {
+			if !slices.ContainsFunc(keys, func(x agentapi.HostKey) bool { return x.Key == k.Key }) {
+				keys = append(keys, k)
+			}
+		}
+	}
+	if len(keys) == 0 {
+		a.log.Warn("scan via ssh", "host", host, "port", port, "via", via, "stderr", tail(lastErr, 500))
+		return agentapi.ScanResult{}, failure(agentapi.CodeServerUnreachable,
+			"Serverdan host kaliti olinmadi ("+via+" orqali): "+short(lastErr))
+	}
+	return agentapi.ScanResult{Keys: keys, Via: via}, nil
 }
 
 // parseKeyscan — "host tur base64" qatorlari (izoh va noma'lum turlar taşlanadi; takrorsiz).
