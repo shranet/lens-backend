@@ -6,7 +6,14 @@ Har bir foydalanuvçining har bir proyekti uçun alohida konteyner yaratiladi. U
 
 ## Joyi
 
-Fayl `<proj>-docs/devbox.json` da turadi, ya'ni docs reposining ildizida, `deploy/` ning içida emas. Papkaning ózi bitta git repo bólsa, fayl şu reponing ildizida turadi.
+Fayl docs reposining ildizida turadi, `deploy/` ning içida emas: `<docs>/devbox.json`.
+
+Docs repo şu tartibda tanlanadi:
+1. `*-docs` repo;
+2. nomi `docs` bilan tugaydigan repo (masalan `smsdocs`);
+3. papkaning ózi.
+
+Papkaning ózi repo bólib, içida boşqa repolar bólsa (workspace, masalan eskiz-smsv2), dev konteynerda avval workspace `/workspace` ga klon qilinadi, keyin har bir ichki repo `/workspace/<repo>` ga.
 
 slens faylni git dagi commit qilingan holatidan (HEAD) óqiydi. Commit qilinmagan ózgariş kórinmaydi. Commit qiling va push qiling.
 

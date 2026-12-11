@@ -168,6 +168,40 @@ func TestLoadProject(t *testing.T) {
 	if i.LogProject != "shop" || !i.Devbox.Present || i.Devbox.Error != "" || p.workspaceFile != "shop-docs/shop.code-workspace" {
 		t.Fatalf("log/devbox: %+v %q", i, p.workspaceFile)
 	}
+
+	// Papkaning ózi repo (workspace), içida servis repolari va *docs (eskiz-smsv2): conf docs repo ildizida.
+	ws := filepath.Join(root, "eskiz-sms")
+	write(t, filepath.Join(ws, "go.work"), "go 1.26\n")
+	git(t, ws, "init", "-q")
+	git(t, ws, "add", ".")
+	git(t, ws, "commit", "-qm", "init")
+	sdocs, sw := filepath.Join(ws, "smsdocs"), filepath.Join(ws, "smsworker")
+	write(t, filepath.Join(sdocs, "db-read.conf"), "db sms\n")
+	write(t, filepath.Join(sdocs, "devbox.json"), `{"base": "debian:13.2"}`)
+	write(t, filepath.Join(sw, "main.go"), "package main\n")
+	for _, d := range []string{sdocs, sw} {
+		git(t, d, "init", "-q")
+		git(t, d, "add", ".")
+		git(t, d, "commit", "-qm", "init")
+	}
+	p, err = a.loadProject(context.Background(), "eskiz-sms")
+	if err != nil {
+		t.Fatal(err)
+	}
+	i = p.info
+	if i.DocsRepo != "smsdocs" || !slices.Equal(i.Repos, []string{".", "smsdocs", "smsworker"}) {
+		t.Fatalf("ichki repolar: %+v", i)
+	}
+	if i.DBConf.Path != "smsdocs/db-read.conf" || i.DBConf.Error != "" || !slices.Equal(i.DBs, []string{"sms"}) || i.LogConf.Present {
+		t.Fatalf("ildizdagi conf: %+v", i)
+	}
+	if i.Devbox.Path != "smsdocs/devbox.json" || i.Devbox.Error != "" {
+		t.Fatalf("devbox: %+v", i.Devbox)
+	}
+	if got := docsCandidates([]string{".", "a-docs", "smsdocs", "x"}); !slices.Equal(got, []string{"a-docs", "smsdocs", "."}) {
+		t.Fatalf("docsCandidates = %v", got)
+	}
+
 	if _, err := a.loadProject(context.Background(), "../etc"); err == nil {
 		t.Fatal("yaroqsiz papka o'tdi")
 	}

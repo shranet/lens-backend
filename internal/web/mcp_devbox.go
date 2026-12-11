@@ -69,7 +69,7 @@ func (t tools) devboxCheck(ctx context.Context, req *mcp.CallToolRequest, in dev
 	case info.DocsRepo != "":
 		out.Path = info.DocsRepo + "/devbox.json"
 	default:
-		out.Next = "Proyektda docs repo (*-docs) topilmadi — devbox.json <proj>-docs/ ildizida bólişi kerak. " + out.Next
+		out.Next = "Proyektda docs repo (*-docs, *docs yoki papkaning ózi) topilmadi — devbox.json docs repo ildizida bólişi kerak. " + out.Next
 	}
 	var text string
 	switch {

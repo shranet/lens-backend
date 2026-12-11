@@ -70,22 +70,52 @@ func isRepo(dir string) bool {
 	return err == nil
 }
 
-// repos — papkadagi git repolar; papkaning ózi repo bólsa — ".".
+// repos — papkadagi git repolar: papkaning ózi repo bólsa — "." (birinçi), keyin içidagi repolar (bir daraja; masalan
+// eskiz-smsv2: workspace repo va uning içida klon qilingan servis repolari).
 func repos(dir string) []string {
+	var out []string
 	if isRepo(dir) {
-		return []string{"."}
+		out = append(out, ".")
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return nil
+		return out
 	}
-	var out []string
 	for _, e := range entries {
 		if e.IsDir() && repoPattern.MatchString(e.Name()) && isRepo(filepath.Join(dir, e.Name())) {
 			out = append(out, e.Name())
 		}
 	}
 	return out
+}
+
+// docsCandidates — docs repo qidiruv tartibi: *-docs, keyin *docs (smsdocs), keyin papkaning ózi (".").
+func docsCandidates(repos []string) []string {
+	var dash, plain, root []string
+	for _, r := range repos {
+		switch {
+		case r == ".":
+			root = append(root, r)
+		case strings.HasSuffix(r, "-docs"):
+			dash = append(dash, r)
+		case strings.HasSuffix(strings.ToLower(r), "docs"):
+			plain = append(plain, r)
+		}
+	}
+	return append(append(dash, plain...), root...)
+}
+
+// confPaths — docs repoda fayl qidiriladigan joylar: avval deploy/<nom>, keyin repo ildizi.
+func confPaths(file string) []string { return []string{"deploy/" + path.Base(file), path.Base(file)} }
+
+// readConfAny — birinçi topilgan joydagi fayl (hammasida yóq — Present false).
+func readConfAny(ctx context.Context, repo, rel, file string) agentapi.Conf {
+	for _, f := range confPaths(file) {
+		if c := readConf(ctx, repo, rel, f); c.Present {
+			return c
+		}
+	}
+	return agentapi.Conf{}
 }
 
 // errNotInGit — fayl HEAD da yóq.
@@ -142,18 +172,12 @@ func (a *Agent) loadProject(ctx context.Context, folder string) (*project, error
 		return nil, err
 	}
 	p := &project{dir: dir, info: agentapi.ProjectInfo{Folder: folder, Repos: repos(dir)}}
-	var docs []string
-	for _, r := range p.info.Repos {
-		if r == "." || strings.HasSuffix(r, "-docs") {
-			docs = append(docs, r)
-		}
-	}
-	if len(docs) > 0 {
+	if docs := docsCandidates(p.info.Repos); len(docs) > 0 {
 		p.info.DocsRepo = docs[0]
 		p.docsDir = filepath.Join(dir, docs[0])
 	}
 	if p.docsDir != "" {
-		p.info.DBConf = readConf(ctx, p.docsDir, p.info.DocsRepo, readconf.DBPath)
+		p.info.DBConf = readConfAny(ctx, p.docsDir, p.info.DocsRepo, readconf.DBPath)
 		if p.info.DBConf.Present && p.info.DBConf.Error == "" {
 			if p.db, err = readconf.ParseDB(p.info.DBConf.Text); err != nil {
 				p.info.DBConf.Error = err.Error()
@@ -161,14 +185,15 @@ func (a *Agent) loadProject(ctx context.Context, folder string) (*project, error
 				p.info.DBs = p.db.DBs
 			}
 		}
-		p.info.LogConf = readConf(ctx, p.docsDir, p.info.DocsRepo, readconf.LogPath)
+		p.info.LogConf = readConfAny(ctx, p.docsDir, p.info.DocsRepo, readconf.LogPath)
 		if p.info.LogConf.Present && p.info.LogConf.Error == "" {
 			if p.info.LogProject, err = readconf.ParseLog(p.info.LogConf.Text); err != nil {
 				p.info.LogConf.Error = err.Error()
 			}
 		}
 		// deploy.json project.name — log-read.conf tekşiruvi uçun (serverdagi /opt/<nom>); yóq yoki xato — bóş.
-		if text, err := gitShow(ctx, p.docsDir, deployJSONPath); err == nil {
+		if c := readConfAny(ctx, p.docsDir, p.info.DocsRepo, deployJSONPath); c.Present && c.Error == "" {
+			text := c.Text
 			var d struct {
 				Project struct {
 					Name string `json:"name"`
@@ -185,10 +210,7 @@ func (a *Agent) loadProject(ctx context.Context, folder string) (*project, error
 
 // loadDevbox — devbox.json: avval *-docs repolar (alifbo bo'yicha), keyin papka ózi repo bólsa uning ildizi.
 func (a *Agent) loadDevbox(ctx context.Context, p *project) {
-	for _, r := range p.info.Repos {
-		if r != "." && !strings.HasSuffix(r, "-docs") {
-			continue
-		}
+	for _, r := range docsCandidates(p.info.Repos) {
 		repo := filepath.Join(p.dir, r)
 		c := readConf(ctx, repo, r, devboxFile)
 		if !c.Present {

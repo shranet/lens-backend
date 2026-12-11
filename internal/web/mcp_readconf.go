@@ -121,7 +121,7 @@ func (t tools) readConfCheck(ctx context.Context, req *mcp.CallToolRequest, in r
 		"push qiling. applied: differs/not_applied — foydalanuvçiga ayting: admin panelda proyekt → Ma'lumot → «Qóllaş» bosişi " +
 		"kerak, şundan keyin kuçga kiradi. Qóllanma — read_conf_guide."
 	if info.DocsRepo == "" {
-		out.Next = "Proyektda docs repo (*-docs) topilmadi — fayllar <proj>-docs/deploy/ da bólişi kerak. " + out.Next
+		out.Next = "Proyektda docs repo (*-docs, *docs yoki papkaning ózi) topilmadi — fayllar docs reponing deploy/ papkasida yoki ildizida bólişi kerak. " + out.Next
 	}
 	return nil, out, nil
 }

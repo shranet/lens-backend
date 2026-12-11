@@ -1,10 +1,13 @@
 # db-read.conf va log-read.conf (slens)
 
-Ikkala fayl ham proyektning docs reposida turadi:
-- `<proj>-docs/deploy/db-read.conf`
-- `<proj>-docs/deploy/log-read.conf`
+Ikkala fayl ham proyektning docs reposida turadi: `<docs>/deploy/db-read.conf` va `<docs>/deploy/log-read.conf`. `deploy/` da bólmasa, slens ularni docs reponing ildizidan qidiradi.
 
-Agar papkaning ózi bitta git repo bólsa, fayllar `deploy/` da turadi.
+Docs repo şu tartibda tanlanadi:
+1. `*-docs` repo;
+2. nomi `docs` bilan tugaydigan repo (masalan `smsdocs`);
+3. papkaning ózi, agar u git repo bólsa.
+
+Papkaning ózi repo bólib, içida boşqa repolar bólsa (workspace), ichki repolar ham hisobga olinadi.
 
 slens faylni git dagi **commit qilingan** holatidan (HEAD) óqiydi. Saqlanmagan yoki commit qilinmagan ózgariş kórinmaydi.
 
