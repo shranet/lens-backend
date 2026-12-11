@@ -66,3 +66,12 @@ ON CONFLICT (project_id) DO UPDATE SET log_project = EXCLUDED.log_project, conf_
 
 -- name: GetLogApplied :one
 SELECT log_project, conf_sha, applied_at FROM log_applied WHERE project_id = $1;
+
+-- name: DeleteUserMemberships :exec
+DELETE FROM project_members WHERE user_id = $1;
+
+-- name: AddUserMemberships :execrows
+-- Admin qóşgan proyektlardan (folder bo'yiça); qatorlar soni — topilganlari (yóq folder — rad etiladi).
+INSERT INTO project_members (project_id, user_id)
+SELECT p.id, sqlc.arg(user_id) FROM projects p WHERE p.folder = ANY (sqlc.arg(folders)::text[])
+ON CONFLICT DO NOTHING;

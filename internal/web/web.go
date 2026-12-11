@@ -63,6 +63,7 @@ func New(c *core.Core, log *slog.Logger, mcp http.Handler) http.Handler {
 	mux.HandleFunc("GET /api/admin/users", s.admin(s.adminUsers))
 	mux.HandleFunc("POST /api/admin/users", s.admin(s.adminCreateUser))
 	mux.HandleFunc("PATCH /api/admin/users/{id}", s.admin(s.adminUpdateUser))
+	mux.HandleFunc("PUT /api/admin/users/{id}/projects", s.admin(s.adminSetUserProjects))
 	mux.HandleFunc("GET /api/admin/projects/scan", s.admin(s.adminScan))
 	mux.HandleFunc("GET /api/admin/projects", s.admin(s.adminScan))
 	mux.HandleFunc("PUT /api/admin/projects/{folder}/server", s.admin(s.adminSetProjectServer))

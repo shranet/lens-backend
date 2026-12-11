@@ -15,6 +15,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -768,5 +769,63 @@ func TestServers(t *testing.T) {
 		if !actions[want] {
 			t.Errorf("audit da %s yóq", want)
 		}
+	}
+}
+
+// User bo'yiça proyekt ruxsati: yaratişda va keyin — panel va MCP faqat şu proyektlarni kóradi.
+func TestUserProjects(t *testing.T) {
+	e := setup(t)
+	admin := e.login("admin")
+	admin.json("POST", "/api/admin/projects", map[string]any{"folders": []string{"ruvex-shop", "ruvex-blog"}}, nil)
+
+	if code, body := admin.do("POST", "/api/admin/users", map[string]any{"login": "sardor", "name": "Sardor", "password": password,
+		"projects": []string{"ruvex-shop", "yoq-proyekt"}}); code != 400 || !strings.Contains(body, "Proyekt topilmadi") {
+		t.Fatalf("yóq proyekt: %d %s", code, body)
+	}
+	var created struct {
+		ID int64 `json:"id"`
+	}
+	admin.json("POST", "/api/admin/users", map[string]any{"login": "sardor", "name": "Sardor", "password": password,
+		"projects": []string{"ruvex-shop", "ruvex-shop"}}, &created)
+	sardor := e.login("sardor")
+	var ps []map[string]any
+	sardor.json("GET", "/api/projects", nil, &ps)
+	if len(ps) != 1 || ps[0]["folder"] != "ruvex-shop" {
+		t.Fatalf("yaratişda: %v", ps)
+	}
+
+	var res struct {
+		Projects []string `json:"projects"`
+	}
+	admin.json("PUT", "/api/admin/users/"+itoa(created.ID)+"/projects", map[string]any{"projects": []string{"ruvex-blog"}}, &res)
+	if !slices.Equal(res.Projects, []string{"ruvex-blog"}) {
+		t.Fatalf("set: %v", res)
+	}
+	sardor.json("GET", "/api/projects", nil, &ps)
+	if len(ps) != 1 || ps[0]["folder"] != "ruvex-blog" {
+		t.Fatalf("ózgartirilgandan keyin: %v", ps)
+	}
+	if code, _ := sardor.do("GET", "/api/projects/ruvex-shop", nil); code != 404 {
+		t.Fatalf("ruxsatsiz proyekt: %d", code)
+	}
+	var users []struct {
+		Login    string   `json:"login"`
+		Projects []string `json:"projects"`
+	}
+	admin.json("GET", "/api/admin/users", nil, &users)
+	for _, u := range users {
+		if u.Login == "sardor" && !slices.Equal(u.Projects, []string{"ruvex-blog"}) {
+			t.Fatalf("ro'yxatda: %v", u)
+		}
+	}
+	if code, _ := admin.do("PUT", "/api/admin/users/"+itoa(created.ID)+"/projects", map[string]any{"projects": []string{"yoq"}}); code != 400 {
+		t.Fatalf("yóq proyekt (set): %d", code)
+	}
+	sardor.json("GET", "/api/projects", nil, &ps)
+	if len(ps) != 1 {
+		t.Fatalf("rad etilgan set eski ruxsatni óçirmasin: %v", ps)
+	}
+	if code, _ := sardor.do("PUT", "/api/admin/users/"+itoa(created.ID)+"/projects", map[string]any{"projects": []string{"ruvex-shop"}}); code != 403 {
+		t.Fatalf("admin emas: %d", code)
 	}
 }

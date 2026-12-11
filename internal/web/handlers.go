@@ -1,6 +1,7 @@
 package web
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"regexp"
@@ -497,6 +498,8 @@ func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request, u core.
 		Name     string `json:"name"`
 		Password string `json:"password"`
 		IsAdmin  bool   `json:"is_admin"`
+		// Projects — ruxsat beriladigan proyektlar (admin qóşganlardan, folder).
+		Projects []string `json:"projects"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		return err
@@ -515,7 +518,13 @@ func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request, u core.
 	if err != nil {
 		return err
 	}
-	row, err := s.core.Q.CreateUser(r.Context(), db.CreateUserParams{Login: in.Login, Name: in.Name, PasswordHash: hash, IsAdmin: in.IsAdmin})
+	tx, err := s.core.Pool.Begin(r.Context())
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	q := s.core.Q.WithTx(tx)
+	row, err := q.CreateUser(r.Context(), db.CreateUserParams{Login: in.Login, Name: in.Name, PasswordHash: hash, IsAdmin: in.IsAdmin})
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" {
 		return bad("Bu login band.")
@@ -523,8 +532,76 @@ func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request, u core.
 	if err != nil {
 		return err
 	}
-	_ = s.core.Audit(r.Context(), u, "", "user_create", true, map[string]any{"login": in.Login, "is_admin": in.IsAdmin})
+	folders, err := setUserProjects(r.Context(), q, row.ID, in.Projects)
+	if err != nil {
+		return err
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		return err
+	}
+	_ = s.core.Audit(r.Context(), u, "", "user_create", true, map[string]any{"login": in.Login, "is_admin": in.IsAdmin, "projects": folders})
 	return writeJSON(w, map[string]any{"id": row.ID})
+}
+
+// setUserProjects — user ning proyekt ruxsatlari: eskilari óçadi, berilganlari (takrorsiz) qóşiladi; admin qóşmagan
+// proyekt — rad (tranzaksiya içida çaqiriladi).
+func setUserProjects(ctx context.Context, q *db.Queries, userID int64, folders []string) ([]string, error) {
+	uniq := []string{}
+	for _, f := range folders {
+		if f = strings.TrimSpace(f); f != "" && !slices.Contains(uniq, f) {
+			uniq = append(uniq, f)
+		}
+	}
+	slices.Sort(uniq)
+	if err := q.DeleteUserMemberships(ctx, userID); err != nil {
+		return nil, err
+	}
+	if len(uniq) == 0 {
+		return uniq, nil
+	}
+	n, err := q.AddUserMemberships(ctx, db.AddUserMembershipsParams{UserID: userID, Folders: uniq})
+	if err != nil {
+		return nil, err
+	}
+	if int(n) != len(uniq) {
+		return nil, bad("Proyekt topilmadi — faqat admin qóşgan proyektlarni tanlang.")
+	}
+	return uniq, nil
+}
+
+// adminSetUserProjects — user qaysi proyektlarga kira oladi (panel va MCP — core.Project şu ro'yxat bo'yiça).
+func (s *Server) adminSetUserProjects(w http.ResponseWriter, r *http.Request, u core.User) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	var in struct {
+		Projects []string `json:"projects"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	target, err := s.core.Q.GetUser(r.Context(), id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return &core.Error{Status: http.StatusNotFound, Code: "not_found", Message: "User topilmadi."}
+	}
+	if err != nil {
+		return err
+	}
+	tx, err := s.core.Pool.Begin(r.Context())
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback(r.Context()) }()
+	folders, err := setUserProjects(r.Context(), s.core.Q.WithTx(tx), id, in.Projects)
+	if err != nil {
+		return err
+	}
+	if err := tx.Commit(r.Context()); err != nil {
+		return err
+	}
+	_ = s.core.Audit(r.Context(), u, "", "user_projects", true, map[string]any{"login": target.Login, "projects": folders})
+	return writeJSON(w, map[string]any{"ok": true, "projects": folders})
 }
 
 func (s *Server) adminUpdateUser(w http.ResponseWriter, r *http.Request, u core.User) error {

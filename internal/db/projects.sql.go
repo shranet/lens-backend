@@ -26,6 +26,26 @@ func (q *Queries) AddMembers(ctx context.Context, arg AddMembersParams) error {
 	return err
 }
 
+const addUserMemberships = `-- name: AddUserMemberships :execrows
+INSERT INTO project_members (project_id, user_id)
+SELECT p.id, $1 FROM projects p WHERE p.folder = ANY ($2::text[])
+ON CONFLICT DO NOTHING
+`
+
+type AddUserMembershipsParams struct {
+	UserID  int64
+	Folders []string
+}
+
+// Admin qóşgan proyektlardan (folder bo'yiça); qatorlar soni — topilganlari (yóq folder — rad etiladi).
+func (q *Queries) AddUserMemberships(ctx context.Context, arg AddUserMembershipsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, addUserMemberships, arg.UserID, arg.Folders)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const createProject = `-- name: CreateProject :exec
 INSERT INTO projects (folder) VALUES ($1) ON CONFLICT (folder) DO NOTHING
 `
@@ -71,6 +91,15 @@ DELETE FROM log_applied WHERE project_id = $1
 
 func (q *Queries) DeleteProjectLogApplied(ctx context.Context, projectID int64) error {
 	_, err := q.db.Exec(ctx, deleteProjectLogApplied, projectID)
+	return err
+}
+
+const deleteUserMemberships = `-- name: DeleteUserMemberships :exec
+DELETE FROM project_members WHERE user_id = $1
+`
+
+func (q *Queries) DeleteUserMemberships(ctx context.Context, userID int64) error {
+	_, err := q.db.Exec(ctx, deleteUserMemberships, userID)
 	return err
 }
 
