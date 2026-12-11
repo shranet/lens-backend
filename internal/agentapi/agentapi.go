@@ -311,3 +311,31 @@ type AskFilesResult struct {
 	Suspicious []string `json:"suspicious"`
 	TooBig     []string `json:"too_big"`
 }
+
+// PythonRequest — AI kodi (python_run); Conf — admin qóllagan db-read.conf (proksi faqat şu bazalarga).
+type PythonRequest struct {
+	Server Server `json:"server"`
+	Folder string `json:"folder"`
+	Conf   string `json:"conf"`
+	Code   string `json:"code"`
+}
+
+// Python işi natijasi (Status).
+const (
+	PythonOK      = "ok"
+	PythonError   = "error"
+	PythonTimeout = "timeout"
+	PythonOOM     = "oom"
+)
+
+// PythonResult — çiqiş (qirqilgan) va sarf.
+type PythonResult struct {
+	Status     string `json:"status"`
+	ExitCode   int    `json:"exit_code"`
+	Stdout     string `json:"stdout"`
+	Stderr     string `json:"stderr"`
+	Truncated  bool   `json:"truncated,omitempty"`
+	Queries    int    `json:"queries"`
+	Rows       int    `json:"rows"`
+	DurationMS int64  `json:"duration_ms"`
+}

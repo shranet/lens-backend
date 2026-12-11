@@ -60,12 +60,14 @@ type Core struct {
 	busy            *counter
 	// askWake — yangi savol: bóş worker darhol olsin (bufer 1, ortiqçasi taşlanadi).
 	askWake chan struct{}
+	pyRate  *window
+	py      pyJobs
 }
 
 func New(pool *pgxpool.Pool, agent *agentapi.Client, log *slog.Logger) *Core {
 	return &Core{Pool: pool, Q: db.New(pool), Agent: agent, Log: log,
 		dbRate: newWindow(60, 10*time.Minute), logRate: newWindow(30, 10*time.Minute), busy: &counter{m: map[string]int{}},
-		askWake: make(chan struct{}, 1)}
+		askWake: make(chan struct{}, 1), pyRate: newWindow(pyRateN, pyRatePer), py: pyJobs{m: map[string]*pyJob{}}}
 }
 
 // Project — user kóra oladigan proyekt (admin — hammasi).
@@ -134,15 +136,9 @@ func (c *Core) DB(ctx context.Context, u User, folder string, req agentapi.DBReq
 	if req.Server, err = c.Server(ctx, p); err != nil {
 		return agentapi.DBResult{}, err
 	}
-	applied, err := c.Q.GetDBApplied(ctx, p.ID)
-	switch {
-	case errors.Is(err, pgx.ErrNoRows):
-		return agentapi.DBResult{}, &Error{Status: http.StatusConflict, Code: "not_applied",
-			Message: "Bu proyektda prod bazani óqiş hali yoqilmagan: admin Ma'lumot bólimida db-read.conf ni «Qóllaş» qilişi kerak."}
-	case err != nil:
+	if req.Conf, err = c.appliedDBConf(ctx, p.ID); err != nil {
 		return agentapi.DBResult{}, err
 	}
-	req.Conf = applied.ConfText
 	if !c.dbRate.allow("u:" + u.Login) {
 		return agentapi.DBResult{}, errLimit("10 daqiqada kópi bilan 60 ta sórov — biroz kuting.")
 	}
@@ -163,6 +159,19 @@ func (c *Core) DB(ctx context.Context, u User, folder string, req agentapi.DBReq
 	actx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	return c.Agent.DB(actx, req)
+}
+
+// appliedDBConf — admin qóllagan db-read.conf matni (git dagisi emas).
+func (c *Core) appliedDBConf(ctx context.Context, projectID int64) (string, error) {
+	applied, err := c.Q.GetDBApplied(ctx, projectID)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return "", &Error{Status: http.StatusConflict, Code: "not_applied",
+			Message: "Bu proyektda prod bazani óqiş hali yoqilmagan: admin Ma'lumot bólimida db-read.conf ni «Qóllaş» qilişi kerak."}
+	case err != nil:
+		return "", err
+	}
+	return applied.ConfText, nil
 }
 
 // Logs — prod loglar; full_pii faqat admin.

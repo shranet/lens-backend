@@ -178,3 +178,9 @@ func (c *Client) AskFiles(ctx context.Context, req AskFilesRequest) (AskFilesRes
 	var r AskFilesResult
 	return r, c.do(ctx, http.MethodPost, "/v1/ask/files", req, &r)
 }
+
+// Python — python_run (2 daqiqagaça; çaqiruvçi ctx bilan çeklaydi).
+func (c *Client) Python(ctx context.Context, req PythonRequest) (PythonResult, error) {
+	var r PythonResult
+	return r, c.do(ctx, http.MethodPost, "/v1/python", req, &r)
+}

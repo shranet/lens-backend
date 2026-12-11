@@ -51,10 +51,13 @@ type Agent struct {
 	// askSem — bir vaqtda işlaydigan tahlilçilar (backend navbati ham 2 ta — bu ikkinçi himoya).
 	askSem   chan struct{}
 	askLocks askLocks
+	// pySem — bir vaqtda işlaydigan python_run konteynerlari.
+	pySem chan struct{}
 }
 
 func New(cfg Config, log *slog.Logger) *Agent {
-	return &Agent{cfg: cfg, log: log, dbSem: make(chan struct{}, 4), logSem: make(chan struct{}, 3), askSem: make(chan struct{}, 2)}
+	return &Agent{cfg: cfg, log: log, dbSem: make(chan struct{}, 4), logSem: make(chan struct{}, 3), askSem: make(chan struct{}, 2),
+		pySem: make(chan struct{}, 2)}
 }
 
 // setGroup — bola jarayon óz guruhida; ctx tugasa butun guruh óldiriladi (ssh, docker build qoldiqlari qolmasin).
@@ -169,6 +172,9 @@ func (a *Agent) routes() http.Handler {
 	}))
 	mux.HandleFunc("POST /v1/ask", handle(a, func(ctx context.Context, req agentapi.AskRequest) (any, error) {
 		return a.handleAsk(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/python", handle(a, func(ctx context.Context, req agentapi.PythonRequest) (any, error) {
+		return a.handlePython(ctx, req)
 	}))
 	mux.HandleFunc("POST /v1/ask/files", handle(a, func(ctx context.Context, req agentapi.AskFilesRequest) (any, error) {
 		return a.handleAskFiles(ctx, req)

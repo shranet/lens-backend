@@ -28,7 +28,9 @@ db-read.conf yoki log-read.conf yozişdan oldin read_conf_guide ni óqing, commi
 devbox.json (panel «Dev konteyner») — avval devbox_guide, commit dan oldin devbox_check.
 Proyekt qanday işlaşi haqidagi savol (biznes mantiq, qoidalar, qaysi jadvalda nima) — project_ask: tahlilçi kodni óqib
 biznes tilida javob beradi (kod berilmaydi); javob kelmasa project_ask_result. Keyin raqamlarni db_query bilan tekşiring.
-.slensignore (tahlilçiga kirmaydigan sirli fayllar) — ask_ignore_guide, commit dan oldin ask_ignore_check.`
+.slensignore (tahlilçiga kirmaydigan sirli fayllar) — ask_ignore_guide, commit dan oldin ask_ignore_check.
+Statistika va kóp so'rovli tahlil — python_run (pandas/numpy/scipy; bazaga slens.query_df orqali): xom qatorlar
+konteynerda qoladi, faqat print qilingan xulosa qaytadi — db_query dan kóra token kam ketadi.`
 
 // NewMCP — token tekşiruvi bilan MCP handler.
 func NewMCP(c *core.Core) http.Handler {
@@ -102,6 +104,11 @@ func NewMCP(c *core.Core) http.Handler {
 		Description: ".slensignore tekşiruvi: matn (ignore) yoki git dagi fayl bilan nusxaga nechta fayl kirişi, sirga óxşaydigan " +
 			"kirib qolgan fayllar (suspicious), katta fayllar. Commit dan oldin suspicious ni kórib çiqing.",
 	}, t.askIgnoreCheck)
+	mcp.AddTool(server, &mcp.Tool{Name: "python_run", Description: pythonDescription}, t.pythonRun)
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "python_run_result",
+		Description: "python_run işining natijasi (id bo'yiça, faqat ózingizniki; 15 daqiqa saqlanadi): 45 s gaça kutadi.",
+	}, t.pythonRunResult)
 	stream := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server },
 		&mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
 	v := verifier(c)

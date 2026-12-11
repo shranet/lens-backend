@@ -141,14 +141,50 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 			return agentapi.DBResult{}, failure(agentapi.CodeRejected, "rad etildi: "+err.Error())
 		}
 	}
-	conn, closeFn, err := a.connect(ctx, srv, conf.DBs, database)
+	var res agentapi.DBResult
+	err = a.readTx(ctx, srv, conf.DBs, database, func(tx pgx.Tx) error {
+		switch req.Kind {
+		case agentapi.DBKindList:
+			rows, err := tx.Query(ctx, listDatabasesSQL, conf.DBs)
+			if err != nil {
+				return pgError(err)
+			}
+			names, err := pgx.CollectRows(rows, pgx.RowTo[string])
+			if err != nil {
+				return pgError(err)
+			}
+			res = agentapi.DBResult{Databases: names, Columns: []string{}, Rows: [][]string{}}
+			return nil
+		case agentapi.DBKindSchema:
+			rows, err := tx.Query(ctx, schemaSQL, dbMaxSchemaRows+1)
+			res, err = collect(rows, err, dbMaxSchemaRows)
+			return err
+		default:
+			if err := checkAppObjects(ctx, tx, query.Names); err != nil {
+				return err
+			}
+			rows, err := tx.Query(ctx, query.SQL, pgx.QueryResultFormats{pgx.TextFormatCode})
+			res, err = collect(rows, err, dbMaxRows)
+			return err
+		}
+	})
 	if err != nil {
-		return agentapi.DBResult{}, err
+		return res, err
+	}
+	res.Millis = time.Since(start).Milliseconds()
+	return res, nil
+}
+
+// readTx — bazaga ulaniş, READ ONLY tranzaksiya, statement_timeout; fn dan keyin rollback (hech narsa yozilmaydi).
+func (a *Agent) readTx(ctx context.Context, srv target, dbs []string, database string, fn func(tx pgx.Tx) error) error {
+	conn, closeFn, err := a.connect(ctx, srv, dbs, database)
+	if err != nil {
+		return err
 	}
 	defer closeFn()
 	tx, err := conn.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
 	if err != nil {
-		return agentapi.DBResult{}, pgError(err)
+		return pgError(err)
 	}
 	defer func() {
 		rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), rollbackTimeout)
@@ -156,36 +192,9 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 		_ = tx.Rollback(rctx)
 	}()
 	if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = "+strconv.FormatInt(statementTimeout.Milliseconds(), 10)); err != nil {
-		return agentapi.DBResult{}, pgError(err)
+		return pgError(err)
 	}
-	var res agentapi.DBResult
-	switch req.Kind {
-	case agentapi.DBKindList:
-		rows, err := tx.Query(ctx, listDatabasesSQL, conf.DBs)
-		if err != nil {
-			return agentapi.DBResult{}, pgError(err)
-		}
-		names, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil {
-			return agentapi.DBResult{}, pgError(err)
-		}
-		res = agentapi.DBResult{Databases: names, Columns: []string{}, Rows: [][]string{}}
-	case agentapi.DBKindSchema:
-		rows, err := tx.Query(ctx, schemaSQL, dbMaxSchemaRows+1)
-		if res, err = collect(rows, err, dbMaxSchemaRows); err != nil {
-			return res, err
-		}
-	default:
-		if err := checkAppObjects(ctx, tx, query.Names); err != nil {
-			return agentapi.DBResult{}, err
-		}
-		rows, err := tx.Query(ctx, query.SQL, pgx.QueryResultFormats{pgx.TextFormatCode})
-		if res, err = collect(rows, err, dbMaxRows); err != nil {
-			return res, err
-		}
-	}
-	res.Millis = time.Since(start).Milliseconds()
-	return res, nil
+	return fn(tx)
 }
 
 func checkAppObjects(ctx context.Context, tx pgx.Tx, n sqlguard.Names) error {
@@ -306,7 +315,7 @@ func collect(rows pgx.Rows, err error, maxRows int) (agentapi.DBResult, error) {
 		raw := rows.RawValues()
 		row := make([]string, len(raw))
 		for i, v := range raw {
-			row[i] = cell(v, fields[i].Format)
+			row[i] = cell(v, fields[i].Format, dbMaxCell)
 			size += jsonSize(row[i])
 		}
 		if size > dbMaxBytes {
@@ -336,7 +345,7 @@ func jsonSize(s string) int {
 	return n
 }
 
-func cell(v []byte, format int16) string {
+func cell(v []byte, format int16, maxCell int) string {
 	switch {
 	case v == nil:
 		return dbNull
@@ -346,7 +355,7 @@ func cell(v []byte, format int16) string {
 	s := strings.ToValidUTF8(string(v), "?")
 	n := 0
 	for i := range s {
-		if n == dbMaxCell {
+		if n == maxCell {
 			return s[:i] + "…"
 		}
 		n++
