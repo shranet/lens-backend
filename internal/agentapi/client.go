@@ -19,7 +19,7 @@ type Client struct {
 	http *http.Client
 }
 
-// maxResponse — agent javobi chegarasi (log bólimlari 7 × 256 KiB, DB 1 MiB).
+// maxResponse — agent javobi çegarasi (log bólimlari 7 × 256 KiB, DB 1 MiB).
 const maxResponse = 4 << 20
 
 // NewClient — socket yóli bilan.

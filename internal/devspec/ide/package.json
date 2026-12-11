@@ -2,7 +2,7 @@
   "name": "lens-ide",
   "publisher": "lens",
   "displayName": "lens: JetBrains uslubi",
-  "description": "lens dev konteyneri (lens-docs/38): JetBrains ga yaqin standart sozlamalar, faqat o'zgargan repolar ko'rinadigan Commit oynasi va Android Studio dagi Android ko'rinishi.",
+  "description": "lens dev konteyneri (lens-docs/38): JetBrains ga yaqin standart sozlamalar, faqat ózgargan repolar kórinadigan Commit oynasi va Android Studio dagi Android kórinişi.",
   "version": "1.0.0",
   "license": "UNLICENSED",
   "engines": {
@@ -48,15 +48,15 @@
     "semanticTokenModifiers": [
       {
         "id": "receiver",
-        "description": "Go: metod qabul qiluvchisi (GoLand GO_METHOD_RECEIVER)"
+        "description": "Go: metod qabul qiluvçisi (GoLand GO_METHOD_RECEIVER)"
       },
       {
         "id": "mutable",
-        "description": "Kotlin: var xossa/o'zgaruvchi (KOTLIN_MUTABLE_VARIABLE — tagiga chiziq)"
+        "description": "Kotlin: var xossa/ózgaruvçi (KOTLIN_MUTABLE_VARIABLE — tagiga çiziq)"
       },
       {
         "id": "extension",
-        "description": "Kotlin: kengaytma funksiya chaqiruvi (KOTLIN_EXTENSION_FUNCTION_CALL)"
+        "description": "Kotlin: kengaytma funksiya çaqiruvi (KOTLIN_EXTENSION_FUNCTION_CALL)"
       }
     ],
     "configurationDefaults": {
@@ -143,7 +143,7 @@
       "lens-commit": [
         {
           "id": "lens.changes",
-          "name": "O'zgarishlar"
+          "name": "Ózgarişlar"
         }
       ],
       "explorer": [
@@ -159,19 +159,19 @@
     "viewsWelcome": [
       {
         "view": "lens.changes",
-        "contents": "O'zgarish yo'q: barcha repolar toza.",
+        "contents": "Ózgariş yóq: barça repolar toza.",
         "when": "isWorkspaceTrusted"
       },
       {
         "view": "lens.changes",
-        "contents": "Papkaga hali ishonilmagan (Restricted Mode): git o'chiq.\n[Papkaga ishonish](command:workbench.trust.manage)",
+        "contents": "Papkaga hali işonilmagan (Restricted Mode): git óçiq.\n[Papkaga işoniş](command:workbench.trust.manage)",
         "when": "!isWorkspaceTrusted"
       }
     ],
     "commands": [
       {
         "command": "lens.changes.refresh",
-        "title": "Yangilash",
+        "title": "Yangilaş",
         "icon": "$(refresh)"
       },
       {
@@ -191,11 +191,11 @@
       },
       {
         "command": "lens.changes.open",
-        "title": "Diff ni ochish"
+        "title": "Diff ni oçiş"
       },
       {
         "command": "lens.changes.openFile",
-        "title": "Faylni ochish",
+        "title": "Faylni oçiş",
         "icon": "$(go-to-file)"
       },
       {
@@ -205,42 +205,42 @@
       },
       {
         "command": "lens.mobile.toggle",
-        "title": "Mobil rejim (yoqish/o'chirish)",
+        "title": "Mobil rejim (yoqiş/óçiriş)",
         "icon": "$(device-mobile)"
       },
       {
         "command": "lens.changes.previous",
-        "title": "Oldingi o'zgargan fayl",
+        "title": "Oldingi ózgargan fayl",
         "icon": "$(arrow-left)"
       },
       {
         "command": "lens.changes.next",
-        "title": "Keyingi o'zgargan fayl",
+        "title": "Keyingi ózgargan fayl",
         "icon": "$(arrow-right)"
       },
       {
         "command": "lens.changes.toggleView",
-        "title": "O'zgarishlar ro'yxati (ochish/yopish)",
+        "title": "Ózgarişlar róyxati (oçiş/yopiş)",
         "icon": "$(list-tree)"
       },
       {
         "command": "lens.changes.hideTests",
-        "title": "Testlarni yashirish",
+        "title": "Testlarni yaşiriş",
         "icon": "$(eye-closed)"
       },
       {
         "command": "lens.changes.showTests",
-        "title": "Testlarni ko'rsatish",
+        "title": "Testlarni kórsatiş",
         "icon": "$(eye)"
       },
       {
         "command": "lens.android.refresh",
-        "title": "Yangilash",
+        "title": "Yangilaş",
         "icon": "$(refresh)"
       },
       {
         "command": "lens.android.reveal",
-        "title": "Explorer da ko'rsatish"
+        "title": "Explorer da kórsatiş"
       }
     ],
     "menus": {

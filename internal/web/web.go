@@ -174,7 +174,7 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 		writeErr(w, http.StatusNotFound, "not_found", "Topilmadi.")
 	default:
 		s.log.Error("api", "err", err)
-		writeErr(w, http.StatusInternalServerError, "internal", "Ichki xato.")
+		writeErr(w, http.StatusInternalServerError, "internal", "Içki xato.")
 	}
 }
 
@@ -202,7 +202,7 @@ func readJSON(r *http.Request, v any) error {
 	return nil
 }
 
-// clientIP — web (caddy) qóygan X-Real-IP (backend porti tashqariga ochilmagan, faqat web orqali keladi).
+// clientIP — web (caddy) qóygan X-Real-IP (backend porti taşqariga oçilmagan, faqat web orqali keladi).
 func clientIP(r *http.Request) string {
 	if ip := net.ParseIP(r.Header.Get("X-Real-IP")); ip != nil {
 		return ip.String()
@@ -214,7 +214,7 @@ func clientIP(r *http.Request) string {
 	return host
 }
 
-// login — parol; IP va login bo'yicha cheklov.
+// login — parol; IP va login bóyiça çeklov.
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if !sameOrigin(r) {
 		writeErr(w, http.StatusForbidden, "csrf", "Sórov boşqa saytdan keldi.")

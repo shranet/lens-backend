@@ -14,7 +14,7 @@
       ]
     },
     { "name": "keyword.other.flag.proguard", "match": "(?<![\\w.])-[A-Za-z][\\w-]*" },
-    { "name": "keyword.other.java-modifier.proguard", "match": "\\b(?:class|interface|enum|extends|implements|public|private|protected|static|final|abstract|synchronized|native|transient|volatile|strictfp|void|boolean|byte|char|short|int|long|float|double|includedescriptorclasses|includecode|allowshrinking|allowoptimization|allowobfuscation)\\b|@interface\\b|<(?:init|clinit|fields|methods)>" },
+    { "name": "keyword.other.java-modifier.proguard", "match": "\\b(?:class|interface|enum|extends|implements|public|private|protected|static|final|abstract|synchronized|native|transient|volatile|strictfp|void|boolean|byte|char|short|int|long|float|double|includedescriptorclasses|includecode|allowşrinking|allowoptimization|allowobfuscation)\\b|@interface\\b|<(?:init|clinit|fields|methods)>" },
     { "name": "string.quoted.single.proguard", "match": "'[^']*'" },
     { "name": "string.quoted.double.proguard", "match": "\"[^\"]*\"" }
   ]

@@ -1,7 +1,7 @@
 #!/bin/sh
-# Uchala image ni (backend, agent — şu repo HEAD; web — ../lens-web HEAD) yiǵib PC registry ga yozadi:
+# Uçala image ni (backend, agent — şu repo HEAD; web — ../lens-web HEAD) yiǵib PC registry ga yozadi:
 #   127.0.0.1:5000/slens/{backend,agent,web}:<git sha 12>. Repolar toza va push qilingan bólişi şart.
-# Oxirida .env uçun SLENS_TAG va SLENS_WEB_TAG ni chiqaradi (shranet: docker compose pull && up -d).
+# Oxirida .env uçun SLENS_TAG va SLENS_WEB_TAG ni çiqaradi (shranet: docker compose pull && up -d).
 set -eu
 cd "$(dirname "$0")/.."
 reg=127.0.0.1:5000/slens

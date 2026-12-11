@@ -8,16 +8,16 @@ import (
 	"strings"
 )
 
-// Brauzer IDE da til serverlari (owner qarori 2026-11-29, lens-docs/38 24-qaror; 21-qaror (a) ni qisman almashtiradi):
-// Ctrl+bosish / Ctrl+B (e'longa o'tish), Alt+F7 (ishlatilgan joylar), Shift+F6 (nomini o'zgartirish), Ctrl+Alt+B
-// (amalga oshirish), F2 (keyingi xato) — haqiqiy til serveri bilan, lekin **konteyner steki bo'yicha**: Python konteynerida
-// gopls, Go konteynerida pyright ishlamaydi. Stek — config ning o'zidan (AI taklif qilgan va owner saqlagan base, go, apt):
-// dev-runner faqat config ni ko'radi, repo fayllarini emas. JS/TS — VS Code ning o'z tsserver i (o'zgarmagan).
+// Brauzer IDE da til serverlari (owner qarori 2026-11-29, lens-docs/38 24-qaror; 21-qaror (a) ni qisman almaştiradi):
+// Ctrl+bosiş / Ctrl+B (e'longa ótiş), Alt+F7 (işlatilgan joylar), Shift+F6 (nomini ózgartiriş), Ctrl+Alt+B
+// (amalga oşiriş), F2 (keyingi xato) — haqiqiy til serveri bilan, lekin **konteyner steki bóyiça**: Python konteynerida
+// gopls, Go konteynerida pyright işlamaydi. Stek — config ning ózidan (AI taklif qilgan va owner saqlagan base, go, apt):
+// dev-runner faqat config ni kóradi, repo fayllarini emas. JS/TS — VS Code ning óz tsserver i (ózgarmagan).
 //
-// Ranglar til serverisiz bo'lgandagidek qoladi (owner: "rang o'zgarmasligi hammasida bo'lsin"): serverlarning semantik
-// tokenlari o'chiq yoki lens niki ustun (ide/semantic-exclusive.js), kengaytmalarning grammatikalari va boshqa tillarning
-// fayllarini o'ziga olishi build da olib tashlanadi (ide/lsp-strip.js), ishlatilmagan/eskirgan nomlarni xiralashtirish,
-// code lens va inlay hint lar shu tillarda o'chiq — muharrir va diff ning ikki tomoni bir xil.
+// Ranglar til serverisiz bólgandagidek qoladi (owner: "rang ózgarmasligi hammasida bólsin"): serverlarning semantik
+// tokenlari óçiq yoki lens niki ustun (ide/semantic-exclusive.js), kengaytmalarning grammatikalari va boşqa tillarning
+// fayllarini óziga olişi build da olib taşlanadi (ide/lsp-strip.js), işlatilmagan/eskirgan nomlarni xiralaştiriş,
+// code lens va inlay hint lar şu tillarda óçiq — muharrir va diff ning ikki tomoni bir xil.
 
 // Stack — dev konteynerdagi til steki.
 type Stack string
@@ -30,10 +30,10 @@ const (
 )
 
 // Stacks — config dan aniqlangan steklar (tartib — IDELanguages dagidek):
-//   - Go: go toolchain qo'shilgan yoki asosiy image golang;
+//   - Go: go toolchain qóşilgan yoki asosiy image golang;
 //   - Python: asosiy image python yoki apt da python3 / python3-*;
 //   - JVM: asosiy image eclipse-temurin yoki apt da JDK/JRE (openjdk-<N>-jdk|jre). JDK siz (masalan faqat NDK li
-//     Android konteyneri) — yo'q: Gradle importi va kotlin-language-server ga JDK kerak.
+//     Android konteyneri) — yóq: Gradle importi va kotlin-language-server ga JDK kerak.
 func Stacks(c Config) []Stack {
 	ref, _, _ := strings.Cut(c.Base, "@")
 	repo, _, _ := strings.Cut(ref, ":")
@@ -59,17 +59,17 @@ func Stacks(c Config) []Stack {
 	return out
 }
 
-// IDELanguage — stek uchun til serveri: Open VSX kengaytmalari (aniq versiya, sha256) va standart sozlamalar.
+// IDELanguage — stek uçun til serveri: Open VSX kengaytmalari (aniq versiya, sha256) va standart sozlamalar.
 type IDELanguage struct {
 	Stack      Stack
 	Extensions []IDEExtension
-	// Settings — lens.lens-lsp kengaytmasining configurationDefaults iga qo'shiladi (user o'zgartirsa — o'zinikisi ustun).
+	// Settings — lens.lens-lsp kengaytmasining configurationDefaults iga qóşiladi (user ózgartirsa — ózinikisi ustun).
 	Settings map[string]any
 }
 
-// quietEditor — til serveri bor tillarda muharrir ko'rinishi til serverisiz bo'lgandagidek: ishlatilmagan/eskirgan nom
-// xiralashmaydi (diff ning HEAD tomonida bu yo'q — ikki tomon har xil bo'lardi), code lens (qator qo'shadi) va inlay
-// hint yo'q. Xato va ogohlantirish chiziqlari qoladi (F2 — keyingi xato).
+// quietEditor — til serveri bor tillarda muharrir kórinişi til serverisiz bólgandagidek: işlatilmagan/eskirgan nom
+// xiralaşmaydi (diff ning HEAD tomonida bu yóq — ikki tomon har xil bólardi), code lens (qator qóşadi) va inlay
+// hint yóq. Xato va ogohlantiriş çiziqlari qoladi (F2 — keyingi xato).
 func quietEditor() map[string]any {
 	return map[string]any{
 		"editor.showUnused":         false,
@@ -79,26 +79,26 @@ func quietEditor() map[string]any {
 	}
 }
 
-// GoplsVersion — gopls (BSD-3-Clause) — image ga go install bilan, modul sum.golang.org bilan tekshiriladi; builder —
-// GoplsBuilder (statik binar: CGO_ENABLED=0 — har asosiy image da ishlaydi, loyihaning o'z go si bilan).
+// GoplsVersion — gopls (BSD-3-Clause) — image ga go install bilan, modul sum.golang.org bilan tekşiriladi; builder —
+// GoplsBuilder (statik binar: CGO_ENABLED=0 — har asosiy image da işlaydi, loyihaning óz go si bilan).
 const (
 	GoplsVersion = "v0.24.0"
 	GoplsBuilder = "golang:1.27.4"
-	// goplsPath — konteynerdagi joyi (IDE to'plamida).
+	// goplsPath — konteynerdagi joyi (IDE tóplamida).
 	goplsPath = IDEMountDir + "/bin/gopls"
 )
 
 // KotlinLS — kotlin-language-server (fwcd, MIT) relizi: GitHub dagi server.zip (sha256 — 2026-11-29 da yuklab hisoblangan;
-// reliz o'zgarmaydi). fwcd.kotlin kengaytmasi serverni o'zi yuklab olardi — image da oldindan, yo'li sozlamada.
+// reliz ózgarmaydi). fwcd.kotlin kengaytmasi serverni ózi yuklab olardi — image da oldindan, yóli sozlamada.
 var KotlinLS = struct {
 	Version, URL, SHA256 string
 }{"1.3.13", "https://github.com/fwcd/kotlin-language-server/releases/download/1.3.13/server.zip",
 	"4fe7d71d087b307c7869036171bd9d8c6a4284cd7c25b89098b0a24eb2d9b6d2"}
 
-// kotlinLSPath — konteynerdagi joyi (IDE to'plamida).
+// kotlinLSPath — konteynerdagi joyi (IDE tóplamida).
 const kotlinLSPath = IDEMountDir + "/kls/server/bin/kotlin-language-server"
 
-// IDELanguages — 2026-11-29 da tekshirilgan (Open VSX, stabil versiyalar, sha256 Open VSX dagi bilan bir xil).
+// IDELanguages — 2026-11-29 da tekşirilgan (Open VSX, stabil versiyalar, sha256 Open VSX dagi bilan bir xil).
 var IDELanguages = []IDELanguage{
 	{
 		Stack: StackGo,
@@ -114,10 +114,10 @@ var IDELanguages = []IDELanguage{
 			"go.vetOnSave":                       "off",
 			"go.diagnostic.vulncheck":            "Off",
 			"go.enableCodeLens":                  map[string]any{"runtest": false},
-			// importShortcut — import yo'li pkg.go.dev havolasi emas (tagiga chiziq chizardi), Ctrl+bosish — paketga.
-			// go.mod dagi code lens lar (tidy, govulncheck…) — gopls ning o'zida o'chiriladi: "[go.mod]" kalitini
-			// configurationDefaults ga yozib bo'lmaydi — nuqtali til nomi code-server 4.145 da HAMMA kengaytmalarning standart
-			// sozlamalarini buzadi (mavzu ham yo'qoldi; 2026-11-29 sinovi).
+			// importShortcut — import yóli pkg.go.dev havolasi emas (tagiga çiziq çizardi), Ctrl+bosiş — paketga.
+			// go.mod dagi code lens lar (tidy, govulncheck…) — gopls ning ózida óçiriladi: "[go.mod]" kalitini
+			// configurationDefaults ga yozib bólmaydi — nuqtali til nomi code-server 4.145 da HAMMA kengaytmalarning standart
+			// sozlamalarini buzadi (mavzu ham yóqoldi; 2026-11-29 sinovi).
 			"gopls": map[string]any{"ui.semanticTokens": false, "ui.importShortcut": "Definition",
 				"ui.codelenses": map[string]any{"generate": false, "regenerate_cgo": false, "reset_go_mod_diagnostics": false,
 					"run_govulncheck": false, "test": false, "tidy": false, "upgrade_dependency": false, "vendor": false, "vulncheck": false}},
@@ -127,10 +127,10 @@ var IDELanguages = []IDELanguage{
 	{
 		Stack: StackPython,
 		// basedpyright (MIT) — pyright ustiga qurilgan, faol yangilanadi (Open VSX dagi ms-pyright.pyright 2025-06 dan beri
-		// yangilanmagan). Semantik tokenlari bor, sozlamada o'chirilmaydi — lens niki ustun (semantic-exclusive.js).
+		// yangilanmagan). Semantik tokenlari bor, sozlamada óçirilmaydi — lens niki ustun (semantic-exclusive.js).
 		Extensions: []IDEExtension{{"detachhead.basedpyright", "1.40.2", "9c87b0b992714ca2f9298cb7e98bda621612f0ee96121a8e77ee7fcccce2f351", ""}},
 		Settings: map[string]any{
-			// "recommended" har satrda ogohlantirish beradi — PyCharm ga yaqin "standard".
+			// "recommended" har satrda ogohlantiriş beradi — PyCharm ga yaqin "standard".
 			"basedpyright.analysis.typeCheckingMode":               "standard",
 			"basedpyright.disableTaggedHints":                      true,
 			"basedpyright.analysis.inlayHints.variableTypes":       false,
@@ -139,8 +139,8 @@ var IDELanguages = []IDELanguage{
 			"basedpyright.analysis.inlayHints.genericTypes":        false,
 			// Debian/Ubuntu apt da faqat python3 bor (python — python image larida ham python3 bor).
 			"python.pythonPath": "python3",
-			// "fromEnvironment" (standart) serverni Python kengaytmasi (ms-python) orqali qidiradi — u yo'q, kengaytma
-			// ishga tushmasdi; o'zidagi server.
+			// "fromEnvironment" (standart) serverni Python kengaytmasi (ms-python) orqali qidiradi — u yóq, kengaytma
+			// işga tuşmasdi; ózidagi server.
 			"basedpyright.importStrategy": "useBundled",
 			"[python]":                    quietEditor(),
 		},
@@ -148,29 +148,29 @@ var IDELanguages = []IDELanguage{
 	{
 		Stack: StackJVM,
 		Extensions: []IDEExtension{
-			// Java (EPL-2.0, Red Hat; jdtls) — linux-x64 .vsix o'z JRE si bilan (jdtls 1.58 ga Java 25 kerak — asosiy
+			// Java (EPL-2.0, Red Hat; jdtls) — linux-x64 .vsix óz JRE si bilan (jdtls 1.58 ga Java 25 kerak — asosiy
 			// image dagi JDK 17/21 yetmaydi).
 			{"redhat.java", "1.58.0", "45049a2273c78814287fb31a45255e5ce1fdbe34161bb9f1ba8f62a6aa84bdfc", "linux-x64"},
 			// Kotlin (MIT) — kotlin-language-server (KotlinLS) bilan. JetBrains ning rasmiy Kotlin LSP si
-			// (JetBrains.kotlin-server 0.0.162) olinmadi: alfa, server (~375 MB, ichida JBR) birinchi ochilishda
-			// download.jetbrains.com dan yuklanadi, JetBrains Free Plugin litsenziyasi (o'zgartirish taqiqlangan) va
-			// litsenziya oynasi webview da — http dagi IDE da webview ishlamaydi.
+			// (JetBrains.kotlin-server 0.0.162) olinmadi: alfa, server (~375 MB, içida JBR) birinçi oçilişda
+			// download.jetbrains.com dan yuklanadi, JetBrains Free Plugin litsenziyasi (ózgartiriş taqiqlangan) va
+			// litsenziya oynasi webview da — http dagi IDE da webview işlamaydi.
 			{"fwcd.kotlin", "0.2.36", "79be50d4de08f29e0fabe30e9ee094eb86ce5eeae28bdd02bcc6dc6593453a2d", ""},
 		},
 		Settings: map[string]any{
-			// dev konteyner 4 GB: jdtls 2 GB o'rniga 1 GB.
+			// dev konteyner 4 GB: jdtls 2 GB órniga 1 GB.
 			"java.jdt.ls.vmargs": "-XX:+UseParallelGC -XX:GCTimeRatio=4 -XX:AdaptiveSizePolicyWeight=90 " +
 				"-Dsun.zip.disableMemoryMapping=true -Xmx1G -Xms100m -Xlog:disable",
 			"redhat.telemetry.enabled": false,
-			// Gradle importi o'chiq: Android loyihasini jdtls import qila olmaydi (AGP plagini — "Plugin com.android.application
+			// Gradle importi óçiq: Android loyihasini jdtls import qila olmaydi (AGP plagini — "Plugin com.android.application
 			// was not found"), xato bilan fayllar navigatsiyasiz qoladi, loyiha papkasiga .gradle/ yoziladi va Gradle
-			// tarqatmasi internetdan yuklanadi. O'chiq bo'lsa — paket e'lonidan manba ildizini topib (invisible project)
-			// loyiha ichidagi navigatsiya ishlaydi; Maven loyihalari import qilinadi.
+			// tarqatmasi internetdan yuklanadi. Óçiq bólsa — paket e'lonidan manba ildizini topib (invisible project)
+			// loyiha içidagi navigatsiya işlaydi; Maven loyihalari import qilinadi.
 			"java.import.gradle.enabled": false,
-			// "Hybrid" — alohida sintaksis serveri ham (ikkinchi JVM, ~300 MB); konteyner 4 GB.
+			// "Hybrid" — alohida sintaksis serveri ham (ikkinçi JVM, ~300 MB); konteyner 4 GB.
 			"java.server.launchMode": "Standard",
 			// kotlin-language-server Gradle siz (Android: AGP) stdlib ni ham topolmaydi — har satrda soxta "Unresolved
-			// reference: Int" xatolari; xatolar o'chiq, navigatsiya (loyiha ichidagi e'lonlar) ishlaydi.
+			// reference: Int" xatolari; xatolar óçiq, navigatsiya (loyiha içidagi e'lonlar) işlaydi.
 			"kotlin.diagnostics.enabled":             false,
 			"java.inlayHints.parameterNames.enabled": "none",
 			"java.showBuildStatusOnStart.enabled":    "off",
@@ -188,9 +188,9 @@ var IDELanguages = []IDELanguage{
 
 // Build kontekstidagi til serveri fayllari (faqat steki bor config da).
 const (
-	// FileIDELSPPackage — lens.lens-lsp kengaytmasi (faqat configurationDefaults — shu konteyner steklari sozlamalari).
+	// FileIDELSPPackage — lens.lens-lsp kengaytmasi (faqat configurationDefaults — şu konteyner steklari sozlamalari).
 	FileIDELSPPackage = "lens-ide-lsp-package.json"
-	// FileIDELSPStrip — build bosqichidagi skript (ide/lsp-strip.js).
+	// FileIDELSPStrip — build bosqiçidagi skript (ide/lsp-strip.js).
 	FileIDELSPStrip = "lens-ide-lsp-strip.js"
 )
 
@@ -208,7 +208,7 @@ func languagesOf(stacks []Stack) []IDELanguage {
 	return out
 }
 
-// lspPackage — lens.lens-lsp package.json (steklar sozlamalari birlashtirilgan; json.Marshal kalitlarni tartiblaydi —
+// lspPackage — lens.lens-lsp package.json (steklar sozlamalari birlaştirilgan; json.Marshal kalitlarni tartiblaydi —
 // deterministik).
 func lspPackage(langs []IDELanguage) string {
 	defaults := map[string]any{}
@@ -235,7 +235,7 @@ func lspPackage(langs []IDELanguage) string {
 	return string(raw) + "\n"
 }
 
-// lspFiles — build kontekstiga qo'shiladigan fayllar (steki yo'q — bo'sh).
+// lspFiles — build kontekstiga qóşiladigan fayllar (steki yóq — bóş).
 func lspFiles(langs []IDELanguage) map[string]string {
 	if len(langs) == 0 {
 		return nil
@@ -243,13 +243,13 @@ func lspFiles(langs []IDELanguage) map[string]string {
 	return map[string]string{FileIDELSPPackage: lspPackage(langs), FileIDELSPStrip: ideLSPStrip}
 }
 
-// fwcdKotlinState — fwcd.kotlin birinchi ochilishda "server yuklab olinadi" so'rovini beradi; javob berilmasa server
-// ishga tushmaydi, oyna yopilsa language server ni user sozlamalarida o'chirib qo'yadi. Server to'plamda
-// (kotlin.languageServer.path) — so'rov kerak emas: kengaytmaning o'z holat fayli oldindan (faqat yo'q bo'lsa; /root
+// fwcdKotlinState — fwcd.kotlin birinçi oçilişda "server yuklab olinadi" sórovini beradi; javob berilmasa server
+// işga tuşmaydi, oyna yopilsa language server ni user sozlamalarida óçirib qóyadi. Server tóplamda
+// (kotlin.languageServer.path) — sórov kerak emas: kengaytmaning óz holat fayli oldindan (faqat yóq bólsa; /root
 // volume ida qoladi).
 const fwcdKotlinState = HomeDir + "/.local/share/code-server/User/globalStorage/fwcd.kotlin"
 
-// lspInit — start skriptiga (code-server dan oldin): steklar uchun /root dagi boshlang'ich holat.
+// lspInit — start skriptiga (code-server dan oldin): steklar uçun /root dagi boşlanǵiç holat.
 func lspInit(langs []IDELanguage) string {
 	if !slices.ContainsFunc(langs, func(l IDELanguage) bool { return l.Stack == StackJVM }) {
 		return ""
@@ -262,7 +262,7 @@ func hasStack(langs []IDELanguage, s Stack) bool {
 	return slices.ContainsFunc(langs, func(l IDELanguage) bool { return l.Stack == s })
 }
 
-// lspStage — lens-ide bosqichida: kotlin-language-server (unzip — shu bosqichda, to'plamga tushmaydi) va til
+// lspStage — lens-ide bosqiçida: kotlin-language-server (unzip — şu bosqiçda, tóplamga tuşmaydi) va til
 // serverlari sozlamalari (lens.lens-lsp).
 func lspStage(b *strings.Builder, langs []IDELanguage) {
 	if len(langs) == 0 {
@@ -282,7 +282,7 @@ func lspStage(b *strings.Builder, langs []IDELanguage) {
 	}
 }
 
-// lspGopls — Go uchun alohida bosqichda gopls (yangi FROM — lens-ide bosqichidan keyin).
+// lspGopls — Go uçun alohida bosqiçda gopls (yangi FROM — lens-ide bosqiçidan keyin).
 func lspGopls(b *strings.Builder, langs []IDELanguage) {
 	if !hasStack(langs, StackGo) {
 		return
@@ -292,7 +292,7 @@ func lspGopls(b *strings.Builder, langs []IDELanguage) {
 	fmt.Fprintf(b, "    CGO_ENABLED=0 GOTOOLCHAIN=local GOFLAGS=-trimpath go install golang.org/x/tools/gopls@%s && /go/bin/gopls version\n", GoplsVersion)
 }
 
-// lspFinal — to'plamga: til serverlari (yo'llari — goplsPath, kotlinLSPath).
+// lspFinal — tóplamga: til serverlari (yóllari — goplsPath, kotlinLSPath).
 func lspFinal(b *strings.Builder, langs []IDELanguage) {
 	if hasStack(langs, StackGo) {
 		b.WriteString("COPY --from=lens-gopls /go/bin/gopls /bin/gopls\n")

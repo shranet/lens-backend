@@ -2,7 +2,7 @@ package agent
 
 // Prod bazani faqat óqiş (ruvex-lens deployagent/db.go dan). Server — backend dan (admin biriktirgan), ruxsat etilgan
 // bazalar — admin qóllagan db-read.conf matnidan (git dagi emas). Ulaniş maʼlumoti — serverdan (cmd_readonly_session:
-// har safar yangi parol, PostgreSQL da 10 daqiqa amal qiladi, agentda faqat RAM da 9 daqiqa), serverga — ssh -L tunnel. Sórov READ ONLY tranzaksiyada, bitta statement, vaqt va hajm cheklangan. Maxfiy
+// har safar yangi parol, PostgreSQL da 10 daqiqa amal qiladi, agentda faqat RAM da 9 daqiqa), serverga — ssh -L tunnel. Sórov READ ONLY tranzaksiyada, bitta statement, vaqt va hajm çeklangan. Maxfiy
 // ustunlarni bazaning ózi yaşiradi (deploy_readonly ga faqat ruxsat etilgan ustunlarga GRANT).
 // Bu yerdagi SQL — begona (proyekt) bazasiga katalog sórovlari, sqlc ga tegişli emas.
 
@@ -135,7 +135,7 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 	if req.Kind == agentapi.DBKindQuery {
 		sql := strings.TrimSpace(req.SQL)
 		if sql == "" || len(sql) > dbMaxSQL || !utf8.ValidString(sql) || strings.ContainsRune(sql, 0) {
-			return agentapi.DBResult{}, failure(agentapi.CodeRejected, "SQL bo'sh yoki juda uzun")
+			return agentapi.DBResult{}, failure(agentapi.CodeRejected, "SQL bóş yoki juda uzun")
 		}
 		if query, err = sqlguard.Prepare(sql, dbMaxRows+1); err != nil {
 			return agentapi.DBResult{}, failure(agentapi.CodeRejected, "rad etildi: "+err.Error())
@@ -203,7 +203,7 @@ func checkAppObjects(ctx context.Context, tx pgx.Tx, n sqlguard.Names) error {
 	return failure(agentapi.CodeRejected, fmt.Sprintf("rad etildi: %s %q — ilova obyekti (egasi huquqi bilan yopiq maʼlumotni qaytarişi mumkin)", kind, name))
 }
 
-// connect — sórangan bazaga; ro'yxat (database bo'sh) — conf dagi bazalardan birinçi mavjudiga (pg_hba faqat
+// connect — sórangan bazaga; róyxat (database bóş) — conf dagi bazalardan birinçi mavjudiga (pg_hba faqat
 // şularga ruxsat beradi).
 func (a *Agent) connect(ctx context.Context, server target, dbs []string, database string) (*pgx.Conn, func(), error) {
 	if database != "" {
@@ -267,7 +267,7 @@ func (a *Agent) vdsConnect(ctx context.Context, server target, database string) 
 	}, nil
 }
 
-// cappedConn — serverdan óqiladigan baytlar chegarasi.
+// cappedConn — serverdan óqiladigan baytlar çegarasi.
 type cappedConn struct {
 	net.Conn
 	left int64
@@ -373,7 +373,7 @@ func pgError(err error) error {
 	return failure(agentapi.CodeInternal, "baza: "+short(err.Error()))
 }
 
-// pgFailure — PostgreSQL xatosi (kod bo'yicha tekşiriş uçun asli içida).
+// pgFailure — PostgreSQL xatosi (kod bóyiça tekşiriş uçun asli içida).
 type pgFailure struct{ pg *pgconn.PgError }
 
 func (e *pgFailure) Error() string { return "PostgreSQL " + e.pg.Code + ": " + e.pg.Message }
@@ -385,7 +385,7 @@ type pgCreds struct {
 	until, serverUntil time.Time
 }
 
-// credCache — server bo'yicha; fetching — server başiga bitta olinayotgan sórov.
+// credCache — server bóyiça; fetching — server başiga bitta olinayotgan sórov.
 type credCache struct {
 	mu       sync.Mutex
 	m        map[string]pgCreds
@@ -432,7 +432,7 @@ func (c *credCache) drop(server string) {
 }
 
 // readonlyCreds — serverdan yangi sessiya paroli (cmd_readonly_session); natija logga tuşmaydi. Keş — server
-// manzili bo'yicha, credTTL (parol serverda 10 daqiqa amal qiladi — tugaşidan oldin yangisi olinadi).
+// manzili bóyiça, credTTL (parol serverda 10 daqiqa amal qiladi — tugaşidan oldin yangisi olinadi).
 func (a *Agent) readonlyCreds(ctx context.Context, srv target) (pgCreds, error) {
 	server := srv.addr()
 	for {
@@ -455,7 +455,7 @@ func (a *Agent) readonlyCreds(ctx context.Context, srv target) (pgCreds, error) 
 	start := time.Now()
 	run, err := a.runRemote(ctx, srv, "readonly_session", libsPG, nil)
 	if err != nil {
-		return pgCreds{}, a.remoteErr("bazaga kiriş parolini olish", err)
+		return pgCreds{}, a.remoteErr("bazaga kiriş parolini oliş", err)
 	}
 	switch run.code {
 	case 0:
@@ -465,17 +465,17 @@ func (a *Agent) readonlyCreds(ctx context.Context, srv target) (pgCreds, error) 
 	case 3:
 		return pgCreds{}, failure(agentapi.CodeServerNoRoot, "Serverga kiriş huquqi yetarli emas — owner ga ayting.")
 	case 4:
-		return pgCreds{}, failure(agentapi.CodePGDown, "Prod PostgreSQL ishlamayapti yoki órnatilmagan — owner ga ayting.")
+		return pgCreds{}, failure(agentapi.CodePGDown, "Prod PostgreSQL işlamayapti yoki órnatilmagan — owner ga ayting.")
 	case 5:
 		return pgCreds{}, failure(agentapi.CodeRoleMissing, "Prod bazada óqiş roli hali sozlanmagan — admin panelda «Qóllaş» ni bossin.")
 	default:
-		return pgCreds{}, a.internal(fmt.Sprintf("bazaga kiriş parolini olish: skript %d kod bilan tugadi", run.code), errors.New(lastOut(run)))
+		return pgCreds{}, a.internal(fmt.Sprintf("bazaga kiriş parolini oliş: skript %d kod bilan tugadi", run.code), errors.New(lastOut(run)))
 	}
 	cr, err := parseSession(run.stdout)
 	if err != nil {
-		return pgCreds{}, a.internal("bazaga kiriş parolini olish", err)
+		return pgCreds{}, a.internal("bazaga kiriş parolini oliş", err)
 	}
-	// Muddat — óz soatimiz bo'yicha (server soati farq qilişi mumkin), serverdagi muddatdan oşmaydi.
+	// Muddat — óz soatimiz bóyiça (server soati farq qilişi mumkin), serverdagi muddatdan oşmaydi.
 	cr.until = start.Add(credTTL)
 	if !cr.serverUntil.IsZero() && cr.serverUntil.Before(time.Now().Add(credTTL)) {
 		a.log.Warn("readonly_session: server muddati qisqa", "server", server, "until", cr.serverUntil)
@@ -484,7 +484,7 @@ func (a *Agent) readonlyCreds(ctx context.Context, srv target) (pgCreds, error) 
 	return cr, nil
 }
 
-// parseSession — cmd_readonly_session chiqişi: PG_READONLY_USER, PG_READONLY_PASSWORD, PG_READONLY_UNTIL (RFC3339).
+// parseSession — cmd_readonly_session çiqişi: PG_READONLY_USER, PG_READONLY_PASSWORD, PG_READONLY_UNTIL (RFC3339).
 func parseSession(out string) (pgCreds, error) {
 	var cr pgCreds
 	for line := range strings.SplitSeq(out, "\n") {
@@ -501,7 +501,7 @@ func parseSession(out string) (pgCreds, error) {
 		}
 	}
 	if cr.user == "" || cr.password == "" {
-		return cr, errors.New("skript chiqişida PG_READONLY_USER yoki PG_READONLY_PASSWORD yóq")
+		return cr, errors.New("skript çiqişida PG_READONLY_USER yoki PG_READONLY_PASSWORD yóq")
 	}
 	return cr, nil
 }

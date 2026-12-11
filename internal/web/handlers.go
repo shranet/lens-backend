@@ -85,7 +85,7 @@ func (s *Server) listKeys(w http.ResponseWriter, r *http.Request, u core.User) e
 	return writeJSON(w, out)
 }
 
-// addKey — bitta OpenSSH ochiq kalit (maxfiy kalit, variant va bir necha qator — rad).
+// addKey — bitta OpenSSH oçiq kalit (maxfiy kalit, variant va bir neça qator — rad).
 func (s *Server) addKey(w http.ResponseWriter, r *http.Request, u core.User) error {
 	var in struct {
 		Key string `json:"key"`
@@ -95,14 +95,14 @@ func (s *Server) addKey(w http.ResponseWriter, r *http.Request, u core.User) err
 	}
 	line := strings.TrimSpace(in.Key)
 	if strings.Contains(line, "PRIVATE KEY") {
-		return bad("Bu maxfiy kalit! Faqat .pub (ochiq kalit) ni qóying.")
+		return bad("Bu maxfiy kalit! Faqat .pub (oçiq kalit) ni qóying.")
 	}
 	if strings.ContainsAny(line, "\r\n") || len(line) > 16384 {
-		return bad("Bitta qator — bitta ochiq kalit.")
+		return bad("Bitta qator — bitta oçiq kalit.")
 	}
 	pub, comment, options, rest, err := ssh.ParseAuthorizedKey([]byte(line))
 	if err != nil || len(options) > 0 || len(rest) > 0 {
-		return bad("Ochiq kalit yaroqsiz (ssh-ed25519 AAAA… kórinişida, variantsiz).")
+		return bad("Oçiq kalit yaroqsiz (ssh-ed25519 AAAA… kórinişida, variantsiz).")
 	}
 	switch pub.Type() {
 	case ssh.KeyAlgoED25519, ssh.KeyAlgoRSA, ssh.KeyAlgoECDSA256, ssh.KeyAlgoECDSA384, ssh.KeyAlgoECDSA521,
@@ -333,7 +333,7 @@ func (s *Server) dbQuery(w http.ResponseWriter, r *http.Request, u core.User) er
 }
 
 // dbApply — admin: proyekt serverida ruxsatlarni órnatiş (şu serverdagi boşqa proyektlarning qóllangan qoidalari
-// bilan birga). sha — admin kórgan git dagi db-read.conf; agent HEAD bilan solişturadi.
+// bilan birga). sha — admin kórgan git dagi db-read.conf; agent HEAD bilan soliştiradi.
 func (s *Server) dbApply(w http.ResponseWriter, r *http.Request, u core.User) error {
 	folder := r.PathValue("folder")
 	var in struct {
@@ -510,7 +510,7 @@ func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request, u core.
 	}
 	in.Login, in.Name = strings.ToLower(strings.TrimSpace(in.Login)), strings.TrimSpace(in.Name)
 	if !loginPattern.MatchString(in.Login) {
-		return bad("Login: kichik lotin harf, raqam va -, 31 belgigaça.")
+		return bad("Login: kiçik lotin harf, raqam va -, 31 belgigaça.")
 	}
 	if !validName(in.Name) {
 		return bad("Ism 1..100 belgi.")

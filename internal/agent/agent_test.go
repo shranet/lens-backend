@@ -21,7 +21,7 @@ func TestSinceGrepSources(t *testing.T) {
 	}
 	for _, in := range []string{"0m", "25h", "1d", "abc"} {
 		if _, ok := SinceSeconds(in); ok {
-			t.Errorf("%q o'tdi", in)
+			t.Errorf("%q ótdi", in)
 		}
 	}
 	for in, want := range map[string]bool{"": true, "request_id=abc": true, "Xato 500": true, "-v": false, "$(id)": false, "a;b": false} {
@@ -33,12 +33,12 @@ func TestSinceGrepSources(t *testing.T) {
 		t.Errorf("sources = %v", s)
 	}
 	if _, ok := normSources([]string{"shell"}); ok {
-		t.Error("nomaʼlum manba o'tdi")
+		t.Error("nomaʼlum manba ótdi")
 	}
 }
 
 func TestParseSections(t *testing.T) {
-	out := "# shop: app,redis\n=== app: ok\nqator 1\nqator 2\n\n=== redis: source_missing\nXATO: redis yo'q\n=== boshqa: ok\nx\n"
+	out := "# shop: app,redis\n=== app: ok\nqator 1\nqator 2\n\n=== redis: source_missing\nXATO: redis yóq\n=== boşqa: ok\nx\n"
 	got := parseSections(out, []string{"app", "redis", "nginx-error"})
 	if len(got) != 3 || got[0].Content != "qator 1\nqator 2" || got[1].Status != "source_missing" || got[2].Status != "error" {
 		t.Fatalf("%+v", got)
@@ -74,11 +74,11 @@ func TestRemoteScript(t *testing.T) {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(s, "QIDIRUV_B64='YSdi'\nasosiy() {\n") || !strings.HasSuffix(s, "}\nasosiy \"$@\"\n") {
-		t.Fatalf("skript boshi/oxiri: %.80q … %q", s, s[len(s)-30:])
+		t.Fatalf("skript boşi/oxiri: %.80q … %q", s, s[len(s)-30:])
 	}
 	for _, fn := range []string{"log_tozala()", "pg_readonly_grants()", "redis_holati()", "root_kerak()"} {
 		if !strings.Contains(s, fn) {
-			t.Errorf("%s yo'q", fn)
+			t.Errorf("%s yóq", fn)
 		}
 	}
 	for _, c := range []string{"logs_read", "readonly_session", "readonly_set", "readonly_grants", "server_check"} {
@@ -190,7 +190,7 @@ func TestLoadProject(t *testing.T) {
 	}
 	i = p.info
 	if i.DocsRepo != "smsdocs" || !slices.Equal(i.Repos, []string{".", "smsdocs", "smsworker"}) {
-		t.Fatalf("ichki repolar: %+v", i)
+		t.Fatalf("içki repolar: %+v", i)
 	}
 	if i.DBConf.Path != "smsdocs/db-read.conf" || i.DBConf.Error != "" || !slices.Equal(i.DBs, []string{"sms"}) || i.LogConf.Present {
 		t.Fatalf("ildizdagi conf: %+v", i)
@@ -203,11 +203,11 @@ func TestLoadProject(t *testing.T) {
 	}
 
 	if _, err := a.loadProject(context.Background(), "../etc"); err == nil {
-		t.Fatal("yaroqsiz papka o'tdi")
+		t.Fatal("yaroqsiz papka ótdi")
 	}
 	var f *agentapi.Failure
 	if _, err := a.loadProject(context.Background(), "yoq-papka"); err == nil || !asFailure(err, &f) || f.Code != agentapi.CodeNotConfigured {
-		t.Fatalf("yo'q papka: %v", err)
+		t.Fatalf("yóq papka: %v", err)
 	}
 }
 

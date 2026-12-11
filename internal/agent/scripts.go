@@ -1,6 +1,6 @@
 package agent
 
-// Skriptlar papkasi (owner nazoratida) va agentdagi namuna (remoteFS) solişturuvi: «Tizim holati» sahifasi va health.
+// Skriptlar papkasi (owner nazoratida) va agentdagi namuna (remoteFS) soliştiruvi: «Tizim holati» sahifasi va health.
 
 import (
 	"bytes"
@@ -43,7 +43,7 @@ var scriptRoles = map[string]string{
 }
 
 // scripts — har fayl holati: namunada bor, papkada yóq — missing; farq — differs (diff bilan); papkada ortiqça —
-// extra. Tartib — nom bo'yicha.
+// extra. Tartib — nom bóyiça.
 func (a *Agent) scripts(ctx context.Context) agentapi.Scripts {
 	res := agentapi.Scripts{Dir: a.cfg.ScriptsDir, Files: []agentapi.ScriptFile{}}
 	embedded, _ := fs.Glob(remoteFS, "remote/*")

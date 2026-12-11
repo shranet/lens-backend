@@ -1,11 +1,11 @@
-// Package devspec — dev konteyner config i (lens-docs/38-devcontainer.md): qat'iy tuzilma, tekshiruv va undan
-// yaratiladigan build fayllari (Dockerfile, sshd sozlamasi, entrypoint, env). lens (panel saqlashi) va lens dev-runner
-// (lens buzilgan bo'lishi mumkin — qayta tekshiradi) bir xil qoidalarni ishlatadi. Faqat std.
+// Package devspec — dev konteyner config i (lens-docs/38-devcontainer.md): qat'iy tuzilma, tekşiruv va undan
+// yaratiladigan build fayllari (Dockerfile, sshd sozlamasi, entrypoint, env). lens (panel saqlaşi) va lens dev-runner
+// (lens buzilgan bólişi mumkin — qayta tekşiradi) bir xil qoidalarni işlatadi. Faqat std.
 //
-// Erkin Dockerfile yo'q: privileged, capability, qurilma, bind mount, port, host tarmog'i — sxemada umuman yo'q, ularni
-// yozib bo'lmaydi. Asosiy image — ruxsat ro'yxatidagi rasmiy Debian/Ubuntu asosli image, aniq teg (JetBrains backend
-// glibc talab qiladi: alpine/musl — rad). Loyiha servislari (PG, Redis…) — loyihaning o'z compose steki (Compose —
-// fayl yo'li; claude dev steki, lens-docs/38 D4).
+// Erkin Dockerfile yóq: privileged, capability, qurilma, bind mount, port, host tarmoǵi — sxemada umuman yóq, ularni
+// yozib bólmaydi. Asosiy image — ruxsat róyxatidagi rasmiy Debian/Ubuntu asosli image, aniq teg (JetBrains backend
+// glibc talab qiladi: alpine/musl — rad). Loyiha servislari (PG, Redis…) — loyihaning óz compose steki (Compose —
+// fayl yóli; claude dev steki, lens-docs/38 D4).
 package devspec
 
 import (
@@ -27,45 +27,45 @@ const (
 	// PortBase — loyiha porti: PortBase + indeks (0..MaxPortIndex).
 	PortBase     = 22100
 	MaxPortIndex = 99
-	// IDEPortBase — brauzer IDE (code-server) porti: IDEPortBase + o'sha indeks (SSH porti bilan juft).
+	// IDEPortBase — brauzer IDE (code-server) porti: IDEPortBase + óşa indeks (SSH porti bilan juft).
 	IDEPortBase = 23100
-	// IDEContainerPort — code-server konteyner ichida tinglaydigan port.
+	// IDEContainerPort — code-server konteyner içida tinglaydigan port.
 	IDEContainerPort = 8080
 	// CodeServerImage — code-server manbasi (rasmiy image, aniq teg): /usr/lib/code-server COPY --from bilan olinadi,
-	// o'z Node i bilan (glibc 2.28+, hamma ruxsat etilgan asosiy image larda ishlaydi).
+	// óz Node i bilan (glibc 2.28+, hamma ruxsat etilgan asosiy image larda işlaydi).
 	CodeServerImage = "codercom/code-server:4.145.0"
 	// MaxConfigBytes — config JSON i (baza CHECK bilan bir xil).
 	MaxConfigBytes = 64 << 10
 	MaxApt         = 64
 	MaxEnv         = 50
 	MaxEnvValue    = 1024
-	// DevMemoryMB, DevCPUs, DevPids — dev konteynerning o'z chegaralari (owner qarori 2026-11-16).
+	// DevMemoryMB, DevCPUs, DevPids — dev konteynerning óz çegaralari (owner qarori 2026-11-16).
 	DevMemoryMB = 4096
 	// DevMemoryJVMMB — brauzer IDE li Java/Kotlin stekli konteyner (jdtls + kotlin-language-server ~1,4 GB; owner qarori
 	// 2026-11-29, lens-docs/38 24-qaror) — DevMemory.
 	DevMemoryJVMMB = 6144
 	DevCPUs        = 2.0
 	DevPids        = 4096
-	// renderVersion — build fayllari shakli; o'zgarsa Hash ham o'zgaradi (eski image lar qayta quriladi).
+	// renderVersion — build fayllari şakli; ózgarsa Hash ham ózgaradi (eski image lar qayta quriladi).
 	renderVersion = "1"
 )
 
-// Fayl nomlari (build konteksti) — dev-runner shu nomlar bilan yozadi.
+// Fayl nomlari (build konteksti) — dev-runner şu nomlar bilan yozadi.
 const (
 	FileDockerfile  = "Dockerfile"
 	FileSSHD        = "lens-sshd.conf"
 	FileEntrypoint  = "lens-entrypoint.sh"
 	FileProfile     = "lens-profile.sh"
 	FileEnvironment = "lens-environment"
-	// AuthorizedKeysDir — dev-runner papkasi (bind, faqat o'qish; papka — fayl emas: dev-runner faylni almashtirsa
-	// konteyner yangisini ko'radi, o'chirilgan kalit ishlamay qoladi); /root volume i uni almashtira olmaydi.
+	// AuthorizedKeysDir — dev-runner papkasi (bind, faqat óqiş; papka — fayl emas: dev-runner faylni almaştirsa
+	// konteyner yangisini kóradi, óçirilgan kalit işlamay qoladi); /root volume i uni almaştira olmaydi.
 	AuthorizedKeysDir  = "/etc/ssh/lens_keys"
 	AuthorizedKeysPath = AuthorizedKeysDir + "/authorized_keys"
-	// HostKeysDir — sshd host kaliti (volume: qayta qurishda "host key changed" bo'lmasin).
+	// HostKeysDir — sshd host kaliti (volume: qayta qurişda "host key changed" bólmasin).
 	HostKeysDir = "/etc/ssh/hostkeys"
 	// WorkspaceDir — loyiha papkasi.
 	WorkspaceDir = "/workspace"
-	// HomeDir — root uyi (volume: JetBrains backend, keshlar, tarix).
+	// HomeDir — root uyi (volume: JetBrains backend, keşlar, tarix).
 	HomeDir = "/root"
 )
 
@@ -75,27 +75,27 @@ var ReservedVolumes = []string{"home", "hostkeys"}
 // DevService — compose dagi dev konteyner servisi nomi.
 const DevService = "dev"
 
-// Config — loyihaning dev konteyner config i (bazada jsonb; panel va AI taklifi shu ko'rinishda).
+// Config — loyihaning dev konteyner config i (bazada jsonb; panel va AI taklifi şu kórinişda).
 type Config struct {
 	// Base — asosiy image: "<repo>:<teg>[@sha256:…]" (BaseRepos dan, aniq teg).
 	Base string `json:"base"`
-	// Go, Node — qo'shimcha toolchain versiyasi ("" — yo'q): rasmiy image dan COPY --from.
+	// Go, Node — qóşimça toolchain versiyasi ("" — yóq): rasmiy image dan COPY --from.
 	Go   string `json:"go"`
 	Node string `json:"node"`
-	// Apt — qo'shimcha Debian paketlari (faqat nomlar).
+	// Apt — qóşimça Debian paketlari (faqat nomlar).
 	Apt []string `json:"apt"`
-	// Env — dev konteyner muhiti (statik, sir emas — bazada ochiq).
+	// Env — dev konteyner muhiti (statik, sir emas — bazada oçiq).
 	Env map[string]string `json:"env"`
-	// Compose — loyiha compose fayli, loyiha papkasiga nisbatan ("lens-backend/compose.yaml"); "" — yo'q. Dev konteyner
-	// shu stekning <nom>_default tarmog'iga qo'shiladi (postgres:5432 ishlaydi).
+	// Compose — loyiha compose fayli, loyiha papkasiga nisbatan ("lens-backend/compose.yaml"); "" — yóq. Dev konteyner
+	// şu stekning <nom>_default tarmoǵiga qóşiladi (postgres:5432 işlaydi).
 	Compose string `json:"compose"`
-	// IDE — brauzer IDE (code-server, owner qarori 2026-11-22): telefon yoki planshetdan Tailscale orqali
-	// http://<Tailscale IP>:<IDEPort> — parolsiz (Tailscale tarmog'i faqat owner niki). omitempty: eski config lar
-	// hash i o'zgarmasin (image lar qayta qurilmasin).
+	// IDE — brauzer IDE (code-server, owner qarori 2026-11-22): telefon yoki planşetdan Tailscale orqali
+	// http://<Tailscale IP>:<IDEPort> — parolsiz (Tailscale tarmoǵi faqat owner niki). omitempty: eski config lar
+	// hash i ózgarmasin (image lar qayta qurilmasin).
 	IDE bool `json:"ide,omitempty"`
 }
 
-// BaseRepos — asosiy image uchun ruxsat etilgan rasmiy (Docker Hub library) image lar: hammasi Debian yoki Ubuntu asosli.
+// BaseRepos — asosiy image uçun ruxsat etilgan rasmiy (Docker Hub library) image lar: hammasi Debian yoki Ubuntu asosli.
 var BaseRepos = []string{"debian", "ubuntu", "buildpack-deps", "golang", "node", "python", "php", "ruby", "rust", "eclipse-temurin"}
 
 var (
@@ -105,22 +105,22 @@ var (
 	nodePattern    = regexp.MustCompile(`^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$`)
 	aptPattern     = regexp.MustCompile(`^[a-z0-9][a-z0-9+.-]{0,62}$`)
 	envKeyPattern  = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}$`)
-	// composePattern — loyiha papkasi ichidagi nisbiy yo'l: oddiy qismlar, .yaml/.yml, ".." va yashirin qismlar yo'q.
+	// composePattern — loyiha papkasi içidagi nisbiy yól: oddiy qismlar, .yaml/.yml, ".." va yaşirin qismlar yóq.
 	composePattern = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}(/[A-Za-z0-9_][A-Za-z0-9._-]{0,99}){0,3}\.ya?ml$`)
 	digitPattern   = regexp.MustCompile(`[0-9]`)
-	// deniedEnvKeys, deniedEnvPrefixes, deniedEnvSuffixes — interpretator, shell, git, ssh va toolchain ni boshqa kod
-	// bajarishga majburlaydigan o'zgaruvchilar (LD_PRELOAD, BASH_ENV, GIT_SSH_COMMAND, NODE_OPTIONS, GOFLAGS=-toolexec…):
-	// config (AI taklifi ham) owner ning shell va IDE sessiyalariga kod qo'sha olmasin.
+	// deniedEnvKeys, deniedEnvPrefixes, deniedEnvSuffixes — interpretator, shell, git, ssh va toolchain ni boşqa kod
+	// bajarişga majburlaydigan ózgaruvçilar (LD_PRELOAD, BASH_ENV, GIT_SSH_COMMAND, NODE_OPTIONS, GOFLAGS=-toolexec…):
+	// config (AI taklifi ham) owner ning shell va IDE sessiyalariga kod qóşa olmasin.
 	deniedEnvKeys = []string{"PATH", "HOME", "SHELL", "USER", "LOGNAME", "TERM", "MAIL", "ENV", "BASH_ENV", "PROMPT_COMMAND",
 		"PS1", "PS2", "PS4", "IFS", "CDPATH", "GLOBIGNORE", "SHELLOPTS", "BASHOPTS", "HISTFILE", "INPUTRC", "EDITOR", "VISUAL", "PAGER",
 		"LESSOPEN", "LESSCLOSE", "MANPAGER", "BROWSER", "GCONV_PATH", "HOSTALIASES", "LOCALDOMAIN", "RES_OPTIONS", "TMPDIR",
 		"RUBYOPT", "RUBYLIB", "JAVA_TOOL_OPTIONS", "GOFLAGS", "GOTOOLCHAIN", "GOENV", "CC", "CXX", "LDFLAGS", "CFLAGS", "CGO_CFLAGS",
 		"CGO_LDFLAGS", "MAKEFLAGS", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_CACHE_HOME", "XDG_RUNTIME_DIR",
-		// Tarmoq va ishonch: modul/paket manbasi, proksi, sertifikatlar (review 2026-11-16) — dev konteynerdagi build
-		// boshqa (zararli) manbadan yoki MITM proksi orqali paket olmasin.
+		// Tarmoq va işonç: modul/paket manbasi, proksi, sertifikatlar (review 2026-11-16) — dev konteynerdagi build
+		// boşqa (zararli) manbadan yoki MITM proksi orqali paket olmasin.
 		"GOPROXY", "GOSUMDB", "GONOSUMDB", "GONOPROXY", "GOINSECURE", "GOPRIVATE", "GOVCS", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY",
 		"NO_PROXY", "FTP_PROXY", "CURL_CA_BUNDLE", "REQUESTS_CA_BUNDLE", "PKG_CONFIG_PATH", "WGETRC", "CURL_HOME",
-		// Kutubxona/interpretator sozlamasi va toolchain yo'llari (review 2026-11-16).
+		// Kutubxona/interpretator sozlamasi va toolchain yóllari (review 2026-11-16).
 		"OPENSSL_CONF", "OPENSSL_MODULES", "PHPRC", "PHP_INI_SCAN_DIR", "CLASSPATH", "GLIBC_TUNABLES", "MALLOC_CONF", "GOROOT", "GOPATH",
 		"GOMODCACHE", "GOCACHE", "GOBIN", "CONFIG_SITE", "TERMINFO", "LOCPATH", "NLSPATH", "TZDIR"}
 	deniedEnvPrefixes = []string{"LD_", "DYLD_", "BASH_FUNC", "GIT_", "SSH_", "PYTHON", "PERL", "NODE_", "NPM_CONFIG_", "YARN_",
@@ -129,7 +129,7 @@ var (
 	deniedEnvSuffixes = []string{"_OPTIONS", "_OPTS", "_FLAGS"}
 )
 
-// EnvKeyDenied — kalit ruxsat etilmagan ro'yxatda (prefiks/qo'shimcha bilan).
+// EnvKeyDenied — kalit ruxsat etilmagan róyxatda (prefiks/qóşimça bilan).
 func EnvKeyDenied(k string) bool {
 	if slices.Contains(deniedEnvKeys, k) {
 		return true
@@ -161,8 +161,8 @@ const (
 	CodeReserved = "reserved"
 	CodeSize     = "size"
 	CodeCompose  = "compose"
-	// CodeAptUnknown — paket nomi shu asosiy image relizida yo'q (ma'lum xato nomlar — packages.go): parametrlar
-	// package (yozilgan) va suggest (to'g'ri nom).
+	// CodeAptUnknown — paket nomi şu asosiy image relizida yóq (ma'lum xato nomlar — packages.go): parametrlar
+	// package (yozilgan) va suggest (tóǵri nom).
 	CodeAptUnknown = "apt_unknown"
 )
 
@@ -170,13 +170,13 @@ const (
 var FieldCodes = []string{CodeBase, CodeAlpine, CodeTag, CodeVersion, CodeApt, CodeEnvKey, CodeEnvValue, CodeTooMany, CodeDup,
 	CodeReserved, CodeSize, CodeCompose, CodeAptUnknown}
 
-// Issue — maydon xatosi: kod va (bo'lsa) parametrlar (masalan apt_unknown: package, suggest).
+// Issue — maydon xatosi: kod va (bólsa) parametrlar (masalan apt_unknown: package, suggest).
 type Issue struct {
 	Code   string
 	Params map[string]any
 }
 
-// Errors — maydon ("config.base", "config.env") → xato. Birinchi xato maydon bo'yicha saqlanadi.
+// Errors — maydon ("config.base", "config.env") → xato. Birinçi xato maydon bóyiça saqlanadi.
 type Errors map[string]Issue
 
 func (e Errors) Error() string {
@@ -203,11 +203,11 @@ func (e Errors) addIssue(field string, is Issue) {
 	}
 }
 
-// ErrDecode — JSON o'qilmadi (noma'lum maydon, tur, hajm).
+// ErrDecode — JSON óqilmadi (noma'lum maydon, tur, hajm).
 var ErrDecode = errors.New("devspec: config JSON yaroqsiz")
 
-// Decode — qat'iy o'qish: noma'lum maydon (privileged, ports, volumes, services…), ortiqcha ma'lumot va MaxConfigBytes
-// dan katta — xato. Natija Normalize qilingan, lekin tekshirilmagan (Validate alohida).
+// Decode — qat'iy óqiş: noma'lum maydon (privileged, ports, volumes, services…), ortiqça ma'lumot va MaxConfigBytes
+// dan katta — xato. Natija Normalize qilingan, lekin tekşirilmagan (Validate alohida).
 func Decode(raw []byte) (Config, error) {
 	if len(raw) > MaxConfigBytes {
 		return Config{}, ErrDecode
@@ -225,7 +225,7 @@ func Decode(raw []byte) (Config, error) {
 	return c, nil
 }
 
-// Normalize — bo'sh joylar olib tashlanadi, nil ro'yxat va map lar bo'sh, apt tartiblanadi (bir xil config — bir xil
+// Normalize — bóş joylar olib taşlanadi, nil róyxat va map lar bóş, apt tartiblanadi (bir xil config — bir xil
 // hash).
 func Normalize(c *Config) {
 	c.Base, c.Go, c.Node, c.Compose = strings.TrimSpace(c.Base), strings.TrimSpace(c.Go), strings.TrimSpace(c.Node),
@@ -243,7 +243,7 @@ func Normalize(c *Config) {
 	}
 }
 
-// Validate — hamma qoidalar; xato bo'lsa Errors (maydon → kod).
+// Validate — hamma qoidalar; xato bólsa Errors (maydon → kod).
 func Validate(c Config) error {
 	e := Errors{}
 	if code := checkBase(c.Base); code != "" {
@@ -285,7 +285,7 @@ func Validate(c Config) error {
 	return nil
 }
 
-// checkBase — "" yoki kod: repo ruxsat ro'yxatida, teg aniq (raqamli, latest emas), alpine/musl emas.
+// checkBase — "" yoki kod: repo ruxsat róyxatida, teg aniq (raqamli, latest emas), alpine/musl emas.
 func checkBase(ref string) string {
 	ref, digest, hasDigest := strings.Cut(ref, "@")
 	if hasDigest && !digestPattern.MatchString(digest) {
@@ -298,7 +298,7 @@ func checkBase(ref string) string {
 	return checkTag(tag)
 }
 
-// checkTag — aniq versiya: raqam bor, "latest" emas; musl (alpine) varianti — JetBrains backend ishlamaydi.
+// checkTag — aniq versiya: raqam bor, "latest" emas; musl (alpine) varianti — JetBrains backend işlamaydi.
 func checkTag(tag string) string {
 	lower := strings.ToLower(tag)
 	switch {
@@ -310,8 +310,8 @@ func checkTag(tag string) string {
 	return ""
 }
 
-// checkEnv — kalit: katta harf/raqam/"_" va ruxsat etilmagan ro'yxatda emas (EnvKeyDenied); qiymat: chop etiladigan ASCII, qo'shtirnoq, apostrof, "\",
-// "$", "`" siz (shell profili, /etc/environment va compose — hammasida qochirishsiz xavfsiz).
+// checkEnv — kalit: katta harf/raqam/"_" va ruxsat etilmagan róyxatda emas (EnvKeyDenied); qiymat: çop etiladigan ASCII, qóştirnoq, apostrof, "\",
+// "$", "`" siz (shell profili, /etc/environment va compose — hammasida qoçirişsiz xavfsiz).
 func checkEnv(e Errors, field string, env map[string]string) {
 	if len(env) > MaxEnv {
 		e.add(field, CodeTooMany)
@@ -341,12 +341,12 @@ func safeValue(v string) bool {
 	return true
 }
 
-// ideImageVersion — dev image dagi IDE qismi shakli (code-server havolasi, entrypoint dagi start sikli, port). IDE ning
-// o'zi (code-server, kengaytmalar, til serverlari) — versiyali to'plamda (IDEBundleVersion): u image hash iga kirmaydi —
+// ideImageVersion — dev image dagi IDE qismi şakli (code-server havolasi, entrypoint dagi start sikli, port). IDE ning
+// ózi (code-server, kengaytmalar, til serverlari) — versiyali tóplamda (IDEBundleVersion): u image hash iga kirmaydi —
 // IDE yangilansa image qayta qurilmaydi va konteyner qayta yaratilmaydi.
 const ideImageVersion = "bundle1"
 
-// DevMemory — dev konteyner xotira chegarasi (MB): IDE li JVM stekida DevMemoryJVMMB, qolganlarida DevMemoryMB.
+// DevMemory — dev konteyner xotira çegarasi (MB): IDE li JVM stekida DevMemoryJVMMB, qolganlarida DevMemoryMB.
 func DevMemory(c Config) int {
 	if c.IDE && slices.Contains(Stacks(c), StackJVM) {
 		return DevMemoryJVMMB
@@ -354,7 +354,7 @@ func DevMemory(c Config) int {
 	return DevMemoryMB
 }
 
-// Hash — config va build fayllari shakli bo'yicha 12 belgili hex (dev image tegi): bir xil config — qayta qurilmaydi.
+// Hash — config va build fayllari şakli bóyiça 12 belgili hex (dev image tegi): bir xil config — qayta qurilmaydi.
 func Hash(c Config) string {
 	Normalize(&c)
 	raw, _ := json.Marshal(c) // map kalitlari tartiblangan — deterministik
@@ -366,18 +366,18 @@ func Hash(c Config) string {
 	return hex.EncodeToString(sum[:])[:12]
 }
 
-// Port — indeks bo'yicha port.
+// Port — indeks bóyiça port.
 func Port(index int) int { return PortBase + index }
 
 // ValidPort — agent: lens bergan port diapazonda.
 func ValidPort(p int) bool { return p >= PortBase && p <= PortBase+MaxPortIndex }
 
-// IDEPort — SSH portiga juft brauzer IDE porti (port indeksi bir xil; ish kontrakti o'zgarmaydi).
+// IDEPort — SSH portiga juft brauzer IDE porti (port indeksi bir xil; iş kontrakti ózgarmaydi).
 func IDEPort(sshPort int) int { return sshPort - PortBase + IDEPortBase }
 
-// ProjectRepo — loyiha papkasining o'zi (owner 2026-11-19: bir nechta repo li loyiha — bitta umumiy dev konteyner):
-// /workspace = butun loyiha papkasi. "_" repo qolipiga tushmaydi (haqiqiy repo bilan to'qnashmaydi) va URL yo'lida
-// o'zgarmaydi ("." yo'l segmenti sifatida normallashib yo'qolardi). Baza CHECK lari ham shu qiymatni qabul qiladi.
+// ProjectRepo — loyiha papkasining ózi (owner 2026-11-19: bir neçta repo li loyiha — bitta umumiy dev konteyner):
+// /workspace = butun loyiha papkasi. "_" repo qolipiga tuşmaydi (haqiqiy repo bilan tóqnaşmaydi) va URL yólida
+// ózgarmaydi ("." yól segmenti sifatida normallaşib yóqolardi). Baza CHECK lari ham şu qiymatni qabul qiladi.
 const ProjectRepo = "_"
 
 // repoPattern — repo nomi (runner qoidasi: loyiha papkasidagi git repo; baza CHECK bilan bir xil).
@@ -389,11 +389,11 @@ func ValidRepo(name string) bool { return name == ProjectRepo || repoPattern.Mat
 // GitRepo — haqiqiy repo nomi (ProjectRepo emas).
 func GitRepo(name string) bool { return repoPattern.MatchString(name) }
 
-// hostNamePattern — havolalardagi host nomi (owner 2026-11-26: "ubuntupc" — PC ning Tailscale nomi, hosts da): kichik
-// harf, raqam, "-" va "."; har bo'lak harf yoki raqamdan boshlanib tugaydi.
+// hostNamePattern — havolalardagi host nomi (owner 2026-11-26: "ubuntupc" — PC ning Tailscale nomi, hosts da): kiçik
+// harf, raqam, "-" va "."; har bólak harf yoki raqamdan boşlanib tugaydi.
 var hostNamePattern = regexp.MustCompile(`^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$`)
 
-// ValidHostName — dev-runner sozlamasi (DEVRUNNER_PUBLIC_HOST) va hisoboti: bo'sh emas, ko'pi bilan 253 belgi, IP emas
+// ValidHostName — dev-runner sozlamasi (DEVRUNNER_PUBLIC_HOST) va hisoboti: bóş emas, kópi bilan 253 belgi, IP emas
 // (manzil — hostIp da).
 func ValidHostName(s string) bool {
 	if s == "" || len(s) > 253 || !hostNamePattern.MatchString(s) {

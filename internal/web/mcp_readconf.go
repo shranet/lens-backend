@@ -78,7 +78,7 @@ func (t tools) readConfCheck(ctx context.Context, req *mcp.CallToolRequest, in r
 		}
 		return c, text, true
 	}
-	// applied — admin qóllagan sha bilan solişturiş.
+	// applied — admin qóllagan sha bilan soliştiriş.
 	applied := func(c *confCheck, text, sha string, err error) error {
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):

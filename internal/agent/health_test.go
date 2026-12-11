@@ -33,7 +33,7 @@ func TestHealth(t *testing.T) {
 	}
 	_ = os.Remove(filepath.Join(home, ".ssh", "id_ed25519"))
 	if _, err := sshKey(); err == nil {
-		t.Fatal("kalitsiz o'tdi")
+		t.Fatal("kalitsiz ótdi")
 	}
 }
 

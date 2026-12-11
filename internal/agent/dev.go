@@ -1,6 +1,6 @@
 package agent
 
-// Dev konteynerlar: har (user, proyekt) — alohida konteyner va volume lar (ish nusxasi, /root, sshd host kaliti).
+// Dev konteynerlar: har (user, proyekt) — alohida konteyner va volume lar (iş nusxasi, /root, sshd host kaliti).
 // Image va IDE tóplami — ruvex-lens devspec (devbox.sh bilan bir xil), devbox.json dan. Konteyner "docker run -d --rm":
 // tóxtasa óçadi, hamma holat volume larda qoladi. Portlar faqat DevHostIP da (Tailscale); IDE parolsiz.
 
@@ -60,7 +60,7 @@ type devState struct {
 	Error         string    `json:"error,omitempty"`
 }
 
-// devOp — davom etayotgan ish (build, klon, ishga tuşiriş).
+// devOp — davom etayotgan iş (build, klon, işga tuşiriş).
 type devOp struct {
 	mu      sync.Mutex
 	running bool
@@ -86,7 +86,7 @@ func (o *devOp) tail() string {
 	return s
 }
 
-// devs — xotiradagi holat: oplar va qulf (bitta nom — bitta ish).
+// devs — xotiradagi holat: oplar va qulf (bitta nom — bitta iş).
 type devs struct {
 	mu    sync.Mutex
 	ops   map[string]*devOp
@@ -167,7 +167,7 @@ func (a *Agent) op(name string) *devOp {
 	return o
 }
 
-// claim — nom bo'yicha ish boşlanadi (boşqasi ketayotgan bólsa — band).
+// claim — nom bóyiça iş boşlanadi (boşqasi ketayotgan bólsa — band).
 func (a *Agent) claim(name string) (*devOp, error) {
 	o := a.op(name)
 	o.mu.Lock()
@@ -257,7 +257,7 @@ func (a *Agent) devList(ctx context.Context) agentapi.DevList {
 	return out
 }
 
-// running — hozir ishlayotgan dev konteynerlar soni.
+// running — hozir işlayotgan dev konteynerlar soni.
 func (a *Agent) runningCount(ctx context.Context) int {
 	out, err := a.dockerOut(ctx, "ps", "-q", "--filter", "label="+devLabel)
 	if err != nil || out == "" {
@@ -310,7 +310,7 @@ func (a *Agent) devStart(ctx context.Context, req agentapi.DevRequest) (agentapi
 		return agentapi.DevStatus{}, failure(agentapi.CodeBusy, fmt.Sprintf("Bir vaqtda kópi bilan %d ta dev konteyner — keyinroq urinib kóring.", a.cfg.DevMaxRunning))
 	}
 	if mem := devspec.DevMemory(p.devbox); memAvailableMB() < mem {
-		return agentapi.DevStatus{}, failure(agentapi.CodeBusy, fmt.Sprintf("Kompyuterda bo'ş xotira yetarli emas (%d MB kerak).", mem))
+		return agentapi.DevStatus{}, failure(agentapi.CodeBusy, fmt.Sprintf("Kompyuterda bóş xotira yetarli emas (%d MB kerak).", mem))
 	}
 	o, err := a.claim(name)
 	if err != nil {
@@ -409,11 +409,11 @@ func (a *Agent) devUp(ctx context.Context, o *devOp, p *project, name string, ke
 			return nil
 		}
 		if !strings.Contains(out.String(), "already allocated") && !strings.Contains(out.String(), "address already in use") {
-			return fmt.Errorf("konteyner ishga tuşmadi: %w", err)
+			return fmt.Errorf("konteyner işga tuşmadi: %w", err)
 		}
 		o.logf("port band — boşqasi tanlanadi")
 	}
-	return errors.New("bo'ş port topilmadi")
+	return errors.New("bóş port topilmadi")
 }
 
 func cutLen(s string, n int) string {
@@ -466,7 +466,7 @@ func (a *Agent) ensureImage(ctx context.Context, o *devOp, c devspec.Config, ima
 		return err
 	}
 	defer os.RemoveAll(dir)
-	o.logf("== dev image quriladi: %s (bir necha daqiqa)", image)
+	o.logf("== dev image quriladi: %s (bir neça daqiqa)", image)
 	if err := a.docker(ctx, o, "build", "--progress=plain", "-t", image, "--label", devLabel+".image=1", dir); err != nil {
 		return fmt.Errorf("dev image qurilmadi: %w", err)
 	}
@@ -491,7 +491,7 @@ func (a *Agent) ensureBundle(ctx context.Context, o *devOp, c devspec.Config, ve
 	defer os.RemoveAll(dir)
 	tmp := dst + ".tmp"
 	_ = os.RemoveAll(tmp)
-	o.logf("== IDE tóplami quriladi: %s (bir necha daqiqa)", ver)
+	o.logf("== IDE tóplami quriladi: %s (bir neça daqiqa)", ver)
 	if err := a.docker(ctx, o, "build", "--progress=plain", "--output", "type=local,dest="+tmp, dir); err != nil {
 		_ = os.RemoveAll(tmp)
 		return fmt.Errorf("IDE tóplami qurilmadi: %w", err)
@@ -520,7 +520,7 @@ func writeContext(parent, prefix string, files map[string]string) (string, error
 	return dir, nil
 }
 
-// cloneWorkspace — proyekt papkasidagi har repo ish nusxasi volume iga (manba faqat óqiş, tarmoqsiz). origin —
+// cloneWorkspace — proyekt papkasidagi har repo iş nusxasi volume iga (manba faqat óqiş, tarmoqsiz). origin —
 // reponing óz remote i; papkaning ózi ózgarmaydi.
 func (a *Agent) cloneWorkspace(ctx context.Context, o *devOp, p *project, name, image string) error {
 	var script strings.Builder
@@ -537,7 +537,7 @@ func (a *Agent) cloneWorkspace(ctx context.Context, o *devOp, p *project, name, 
 		}
 		script.WriteString("; fi\n")
 	}
-	o.logf("== ish nusxasi: %d ta repo", len(p.info.Repos))
+	o.logf("== iş nusxasi: %d ta repo", len(p.info.Repos))
 	err := a.docker(ctx, o, "run", "--rm", "--network", "none", "--entrypoint", "sh",
 		"--label", devLabel+".clone=1",
 		"--mount", "type=volume,src="+name+"_ws,dst="+devspec.WorkspaceDir,
@@ -590,7 +590,7 @@ func (a *Agent) removeContainer(ctx context.Context, o *devOp, name string) erro
 	return errors.New("konteyner óçmadi")
 }
 
-// devReset — konteyner, uning volume lari (ish nusxasi ham) va holati óçadi.
+// devReset — konteyner, uning volume lari (iş nusxasi ham) va holati óçadi.
 func (a *Agent) devReset(ctx context.Context, req agentapi.DevRequest) (agentapi.DevStatus, error) {
 	name := devName(req.User, req.Folder)
 	o, err := a.claim(name)
@@ -619,7 +619,7 @@ func (a *Agent) devReset(ctx context.Context, req agentapi.DevRequest) (agentapi
 }
 
 // devWatch — har devCheckEvery: SSH/IDE ulanişi bólsa last_active yangilanadi; DevIdle dan kóp ulanişsiz yoki
-// DevMaxUptime dan kóp ishlagan konteyner tóxtatiladi (volume lar qoladi).
+// DevMaxUptime dan kóp işlagan konteyner tóxtatiladi (volume lar qoladi).
 func (a *Agent) devWatch(ctx context.Context) {
 	t := time.NewTicker(devCheckEvery)
 	defer t.Stop()
@@ -664,7 +664,7 @@ func (a *Agent) stopAt(st devState) *time.Time {
 	return &t
 }
 
-// devActive — konteynerning 22 yoki 8080 portida tashqaridan ESTABLISHED ulaniş bormi.
+// devActive — konteynerning 22 yoki 8080 portida taşqaridan ESTABLISHED ulaniş bormi.
 func (a *Agent) devActive(ctx context.Context, name string) bool {
 	out, err := a.dockerOut(ctx, "exec", name, "cat", "/proc/net/tcp", "/proc/net/tcp6")
 	if err != nil {

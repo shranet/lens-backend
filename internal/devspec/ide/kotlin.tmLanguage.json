@@ -114,7 +114,7 @@
                     "include": "#string-multiline"
                 },
                 {
-                    "include": "#character"
+                    "include": "#çaracter"
                 },
                 {
                     "include": "#lambda-arrow"
@@ -454,7 +454,7 @@
             "patterns": [
                 {
                     "match": "\\\\.",
-                    "name": "constant.character.escape.kotlin"
+                    "name": "constant.çaracter.escape.kotlin"
                 },
                 {
                     "include": "#string-escape-simple"
@@ -471,7 +471,7 @@
             "patterns": [
                 {
                     "match": "\\\\.",
-                    "name": "constant.character.escape.kotlin"
+                    "name": "constant.çaracter.escape.kotlin"
                 },
                 {
                     "include": "#string-escape-simple"
@@ -505,14 +505,14 @@
                 }
             ]
         },
-        "character": {
+        "çaracter": {
             "begin": "'",
             "end": "'",
             "name": "string.quoted.single.kotlin",
             "patterns": [
                 {
                     "match": "\\\\.",
-                    "name": "constant.character.escape.kotlin"
+                    "name": "constant.çaracter.escape.kotlin"
                 }
             ]
         },

@@ -1,11 +1,11 @@
 // lens semantik tokenlari — til serverlaridan ustun (lens-docs/38 24-qaror). Dev konteynerda stekka qarab til serveri
-// ham bo'ladi (gopls, basedpyright, jdtls, kotlin-language-server); ular ham semantik token beradi, lekin faqat diskdagi
+// ham bóladi (gopls, basedpyright, jdtls, kotlin-language-server); ular ham semantik token beradi, lekin faqat diskdagi
 // faylga (file: sxemasi) — diff ning HEAD tomoni (git: sxemasi) lens nikida qolardi va ikki tomon har xil ranglanardi.
-// VS Code bitta hujjatga bir nechta provayderdan faqat bittasini oladi: `exclusive` selektor (proposed API
-// documentFiltersExclusive — package.json enabledApiProposals; lens kengaytmasi builtin) shu tildagi boshqa semantik
-// provayderlarni o'chiradi — muharrir ham, diff ning ikki tomoni ham til serverisiz bo'lgandagidek ranglanadi. Proposed API
-// ishlamasa (code-server yangilanib nomi o'zgarsa) — oddiy selektor: ranglar baribir keladi, faqat til serveri bor
-// fayllarda serverniki ustun bo'lishi mumkin.
+// VS Code bitta hujjatga bir neçta provayderdan faqat bittasini oladi: `exclusive` selektor (proposed API
+// documentFiltersExclusive — package.json enabledApiProposals; lens kengaytmasi builtin) şu tildagi boşqa semantik
+// provayderlarni óçiradi — muharrir ham, diff ning ikki tomoni ham til serverisiz bólgandagidek ranglanadi. Proposed API
+// işlamasa (code-server yangilanib nomi ózgarsa) — oddiy selektor: ranglar baribir keladi, faqat til serveri bor
+// fayllarda serverniki ustun bólişi mumkin.
 'use strict';
 
 function registerExclusive(vscode, languages, provider, legend) {

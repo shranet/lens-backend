@@ -259,7 +259,7 @@ func TestAuthAndAccess(t *testing.T) {
 	if len(scan) != 2 {
 		t.Fatalf("scan = %v", scan)
 	}
-	if code, _ := admin.do("POST", "/api/admin/projects", map[string]any{"folders": []string{"boshqa"}}); code != 400 {
+	if code, _ := admin.do("POST", "/api/admin/projects", map[string]any{"folders": []string{"boşqa"}}); code != 400 {
 		t.Fatalf("yóq papka qóşildi: %d", code)
 	}
 	admin.json("POST", "/api/admin/projects", map[string]any{"folders": []string{"ruvex-shop", "ruvex-blog"}}, nil)
@@ -320,7 +320,7 @@ func TestAuthAndAccess(t *testing.T) {
 	if code, _ := ali.do("POST", "/api/projects/ruvex-shop/logs", map[string]any{"sources": []string{"app"}, "full_pii": true}); code != 403 {
 		t.Fatalf("full_pii user uçun: %d", code)
 	}
-	// log-read.conf qóllanmaguncha loglar yopiq; qóllaş — faqat admin, kórilgan sha bilan.
+	// log-read.conf qóllanmagunça loglar yopiq; qóllaş — faqat admin, kórilgan sha bilan.
 	if code, body := admin.do("POST", "/api/projects/ruvex-shop/logs", map[string]any{"sources": []string{"app"}}); code != 409 || !strings.Contains(body, "not_applied") {
 		t.Fatalf("qóllanmagan loglar: %d %s", code, body)
 	}
@@ -361,7 +361,7 @@ func TestAuthAndAccess(t *testing.T) {
 		t.Fatalf("audit da db_query yóq: %v", audit)
 	}
 
-	// Bloklangan user sessiyasi ishlamaydi.
+	// Bloklangan user sessiyasi işlamaydi.
 	admin.json("PATCH", "/api/admin/users/"+itoa(aliID), map[string]any{"blocked": true}, nil)
 	if code, _ := ali.do("GET", "/api/me", nil); code != 401 {
 		t.Fatalf("bloklangan user: %d", code)
@@ -630,7 +630,7 @@ func TestServers(t *testing.T) {
 	if len(scan.Keys) != 1 || scan.Keys[0]["type"] != "ssh-ed25519" || scan.Keys[0]["fingerprint"] != e.agent.hostKey.Fingerprint || scan.Keys[0]["key"] != "" {
 		t.Fatalf("scan: %+v", scan)
 	}
-	if code, body := admin.do("POST", "/api/admin/servers/"+sa+"/trust", map[string]any{"fingerprints": []string{"SHA256:boshqa"}}); code != 409 || !strings.Contains(body, "changed") {
+	if code, body := admin.do("POST", "/api/admin/servers/"+sa+"/trust", map[string]any{"fingerprints": []string{"SHA256:boşqa"}}); code != 409 || !strings.Contains(body, "changed") {
 		t.Fatalf("boşqa barmoq izi: %d %s", code, body)
 	}
 	admin.json("POST", "/api/admin/servers/"+sa+"/trust", map[string]any{"fingerprints": []string{e.agent.hostKey.Fingerprint}}, &a)

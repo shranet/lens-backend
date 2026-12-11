@@ -79,7 +79,7 @@ type serverIn struct {
 	Note string `json:"note"`
 }
 
-// readServer — nom (kichik lotin, raqam, -; 40 belgi), IPv4, port (0 — 22), izoh (500 belgi, bir qator).
+// readServer — nom (kiçik lotin, raqam, -; 40 belgi), IPv4, port (0 — 22), izoh (500 belgi, bir qator).
 func readServer(r *http.Request) (serverIn, error) {
 	var in serverIn
 	if err := readJSON(r, &in); err != nil {
@@ -92,7 +92,7 @@ func readServer(r *http.Request) (serverIn, error) {
 	ip := net.ParseIP(in.Host)
 	switch {
 	case !serverNamePattern.MatchString(in.Name) || len(in.Name) > 40:
-		return in, bad("Nom: kichik lotin harf, raqam va -, 40 belgigaça.")
+		return in, bad("Nom: kiçik lotin harf, raqam va -, 40 belgigaça.")
 	case ip == nil || ip.To4() == nil || strings.Contains(in.Host, ":"):
 		return in, bad("Manzil — IPv4 (masalan 203.0.113.7).")
 	case in.Port < 1 || in.Port > 65535:
@@ -208,7 +208,7 @@ func (s *Server) scanServer(r *http.Request, id int64) (agentapi.ScanResult, err
 	return s.core.Agent.Scan(r.Context(), agentapi.ScanRequest{Host: x.Host, Port: int(x.Port)})
 }
 
-// adminScanServer — serverning hozirgi host kalitlari (admin barmoq izini serverdagi `ssh-keygen -lf` bilan solişturadi).
+// adminScanServer — serverning hozirgi host kalitlari (admin barmoq izini serverdagi `ssh-keygen -lf` bilan soliştiradi).
 func (s *Server) adminScanServer(w http.ResponseWriter, r *http.Request, u core.User) error {
 	id, err := pathID(r)
 	if err != nil {
@@ -254,7 +254,7 @@ func (s *Server) adminTrustServer(w http.ResponseWriter, r *http.Request, u core
 	}
 	if len(lines) == 0 {
 		_ = s.core.Audit(r.Context(), u, "", "server_trust", false, map[string]any{"id": id, "fingerprints": in.Fingerprints})
-		return &core.Error{Status: http.StatusConflict, Code: "changed", Message: "Serverning host kaliti orada ózgardi — qayta «Tekşiriş» qiling va barmoq izini solişturing."}
+		return &core.Error{Status: http.StatusConflict, Code: "changed", Message: "Serverning host kaliti orada ózgardi — qayta «Tekşiriş» qiling va barmoq izini soliştiring."}
 	}
 	if err := s.core.Q.SetServerHostKey(r.Context(), db.SetServerHostKeyParams{ID: id, HostKey: strings.Join(lines, "\n")}); err != nil {
 		return err
@@ -336,7 +336,7 @@ func (s *Server) adminSetProjectServer(w http.ResponseWriter, r *http.Request, u
 	return writeJSON(w, map[string]bool{"ok": true})
 }
 
-// projectServers — papka → {id, name} (ro'yxatlar uçun).
+// projectServers — papka → {id, name} (róyxatlar uçun).
 func (s *Server) projectServers(r *http.Request) (map[string]map[string]any, error) {
 	rows, err := s.core.Q.ListProjectServers(r.Context())
 	if err != nil {
@@ -378,7 +378,7 @@ func (s *Server) adminScripts(w http.ResponseWriter, r *http.Request, u core.Use
 
 var scriptNameRE = regexp.MustCompile(`^[a-z0-9_]+\.sh$`)
 
-// adminScript — bitta fayl: órnatilgan, namuna va farq (agent obyekti óz holicha).
+// adminScript — bitta fayl: órnatilgan, namuna va farq (agent obyekti óz holiça).
 func (s *Server) adminScript(w http.ResponseWriter, r *http.Request, u core.User) error {
 	name := r.PathValue("name")
 	if !scriptNameRE.MatchString(name) {

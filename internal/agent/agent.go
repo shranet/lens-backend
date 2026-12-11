@@ -1,6 +1,6 @@
 // Package agent — serverga (SSH root), docker socket va proyektlar papkasiga kira oladigan yagona jarayon. Backend
 // bilan faqat unix socket orqali (agentapi); tarmoq porti yóq. Har sórovni ózi tekşiradi: backend buzilsa ham
-// serverda ixtiyoriy buyruq bajarib, ixtiyoriy faylni óqib yoki ixtiyoriy konteyner ishga tuşirib bólmaydi.
+// serverda ixtiyoriy buyruq bajarib, ixtiyoriy faylni óqib yoki ixtiyoriy konteyner işga tuşirib bólmaydi.
 package agent
 
 import (
@@ -24,7 +24,7 @@ import (
 	"github.com/shranet/lens-backend/internal/agentapi"
 )
 
-// Config — muhit ózgaruvchilaridan (cmd/lens-agent).
+// Config — muhit ózgaruvçilaridan (cmd/lens-agent).
 type Config struct {
 	Socket        string
 	ProjectsDir   string
@@ -68,7 +68,7 @@ func setGroup(cmd *exec.Cmd) {
 
 const maxRequest = 256 << 10
 
-// Run — socket da tinglaydi, ctx tugaguncha.
+// Run — socket da tinglaydi, ctx tugagunça.
 func (a *Agent) Run(ctx context.Context) error {
 	a.baseCtx = ctx
 	_ = os.Remove(a.cfg.Socket)
@@ -225,7 +225,7 @@ func writeJSON(w http.ResponseWriter, v any) {
 
 var ipv4RE = regexp.MustCompile(`\b\d{1,3}(\.\d{1,3}){3}\b`)
 
-// internal — kutilmagan xato: logga tóliq (id bilan), javobga qisqa sabab (IP lar yashirilgan, 200 belgi) va óşa id.
+// internal — kutilmagan xato: logga tóliq (id bilan), javobga qisqa sabab (IP lar yaşirilgan, 200 belgi) va óşa id.
 // Owner panelda kórgan id bilan `docker compose logs agent | grep <id>` qila oladi.
 func (a *Agent) internal(op string, err error) *agentapi.Failure {
 	b := make([]byte, 3)

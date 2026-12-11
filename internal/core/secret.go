@@ -36,7 +36,7 @@ func HashPassword(pw string) (string, error) {
 // dummyHash — yóq login uçun ham bir xil vaqt.
 var dummyHash, _ = HashPassword("slens-dummy-password-1")
 
-// CheckPassword — hash bilan solişţiriş (doimiy vaqt).
+// CheckPassword — hash bilan soliştiriş (doimiy vaqt).
 func CheckPassword(hash, pw string) bool {
 	parts := strings.Split(hash, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" {

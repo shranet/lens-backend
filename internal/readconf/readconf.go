@@ -13,7 +13,7 @@ import (
 	"strings"
 )
 
-// Fayllarning docs repodagi yóli va hajm chegarasi.
+// Fayllarning docs repodagi yóli va hajm çegarasi.
 const (
 	DBPath  = "deploy/db-read.conf"
 	LogPath = "deploy/log-read.conf"
@@ -32,7 +32,7 @@ var (
 	projectName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 )
 
-// SHA — matnning sha256 (hex); qóllangan holat bilan solişturiş uçun.
+// SHA — matnning sha256 (hex); qóllangan holat bilan soliştiriş uçun.
 func SHA(text string) string {
 	h := sha256.Sum256([]byte(text))
 	return hex.EncodeToString(h[:])
@@ -130,7 +130,7 @@ func ParseDB(text string) (DB, error) {
 			continue
 		}
 		if !slices.Contains(c.DBs, p.db) {
-			return c, fmt.Errorf("%s qatoridagi baza db ro'yxatida yóq: %s", p.kind, p.db)
+			return c, fmt.Errorf("%s qatoridagi baza db róyxatida yóq: %s", p.kind, p.db)
 		}
 		c.Rules = append(c.Rules, p.kind+" "+p.db+" "+p.rest)
 	}
@@ -206,7 +206,7 @@ func CheckDB(text string) Report {
 		}
 	}
 	if len(r.Hidden) == 0 {
-		r.Warnings = append(r.Warnings, "birorta hide yóq: jadvallardagi barcha ustunlar óqiladi — parol hash, token, sessiya, OTP, API kalit kabi ustunlar yopilganini tekşiring")
+		r.Warnings = append(r.Warnings, "birorta hide yóq: jadvallardagi barça ustunlar óqiladi — parol hash, token, sessiya, OTP, API kalit kabi ustunlar yopilganini tekşiring")
 	} else if !slices.ContainsFunc(r.Hidden, func(h string) bool {
 		return slices.ContainsFunc(secretHints, func(s string) bool { return strings.Contains(strings.ToLower(h), s) })
 	}) {
@@ -216,7 +216,7 @@ func CheckDB(text string) Report {
 		r.Warnings = append(r.Warnings, o+" oçiladi: u manba jadvallarni egasining huquqi bilan óqiydi — taʼrifini (manba ustunlarini) tekşiring va yopiq ustunni boşqa nom bilan çiqarsa, uni ham hide qiling")
 	}
 	if c.Bypass {
-		r.Warnings = append(r.Warnings, "bypass_rls: deploy_readonly RLS siyosatlarini çetlab óǵtadi; rol server başiga bitta — şu serverdagi boşqa proyektlarga ham taʼsir qiladi. Faqat egasi rozi bólsa")
+		r.Warnings = append(r.Warnings, "bypass_rls: deploy_readonly RLS siyosatlarini çetlab ótadi; rol server başiga bitta — şu serverdagi boşqa proyektlarga ham taʼsir qiladi. Faqat egasi rozi bólsa")
 	}
 	return r
 }

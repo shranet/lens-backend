@@ -1,6 +1,6 @@
 package agent
 
-// ssh -L Unix socket tunnel (server bo'yicha bitta, qayta ishlatiladi) — ruvex-lens deployagent/tunnel.go dan.
+// ssh -L Unix socket tunnel (server bóyiça bitta, qayta işlatiladi) — ruvex-lens deployagent/tunnel.go dan.
 
 import (
 	"context"
@@ -27,13 +27,13 @@ const (
 
 var errStopping = errors.New("agent tóxtamoqda")
 
-// tunnel — ssh -L <0700 papka>/pg.sock → serverdagi 127.0.0.1:5432. TCP port emas: PC dagi boshqa user (claude)
+// tunnel — ssh -L <0700 papka>/pg.sock → serverdagi 127.0.0.1:5432. TCP port emas: PC dagi boşqa user (claude)
 // tunnel orqali prod bazaga ulana olmaydi va portni oldindan egallab, soxta server bilan parolni ololmaydi.
 type tunnel struct {
 	dir, sock string
 	cancel    context.CancelFunc
 	exited    chan struct{}
-	// waitErr — ssh qanday chiqdi (exited yopilgandan keyin o'qiladi).
+	// waitErr — ssh qanday çiqdi (exited yopilgandan keyin óqiladi).
 	waitErr error
 	users   int
 	idle    *time.Timer
@@ -48,15 +48,15 @@ func (t *tunnel) alive() bool {
 	}
 }
 
-// close — ssh jarayon guruhi o'ldiriladi, papka (socket bilan) o'chiriladi.
+// close — ssh jarayon guruhi óldiriladi, papka (socket bilan) óçiriladi.
 func (t *tunnel) close() {
 	t.cancel()
 	<-t.exited
 	_ = os.RemoveAll(t.dir)
 }
 
-// tunnelPool — server bo'yicha bitta tunnel; tunnelIdle davomida ishlatilmasa yopiladi (har so'rovga yangi ssh
-// handshake bo'lmasin). Tunnel qulfdan tashqarida ochiladi (opening): sekin server boshqa serverlarni kutdirmaydi.
+// tunnelPool — server bóyiça bitta tunnel; tunnelIdle davomida işlatilmasa yopiladi (har sórovga yangi ssh
+// handshake bólmasin). Tunnel qulfdan taşqarida oçiladi (opening): sekin server boşqa serverlarni kutdirmaydi.
 type tunnelPool struct {
 	mu      sync.Mutex
 	m       map[string]*tunnel
@@ -83,8 +83,8 @@ func (p *tunnelPool) acquire(ctx context.Context, a *Agent, srv target) (*tunnel
 	}
 }
 
-// take — tirik tunnel (users++) yoki boshqasi ochayotgan bo'lsa — kutish kanali; ikkalasi ham nil — ochish navbati
-// shu chaqiruvchiniki (opening ga yozilgan).
+// take — tirik tunnel (users++) yoki boşqasi oçayotgan bólsa — kutiş kanali; ikkalasi ham nil — oçiş navbati
+// şu çaqiruvçiniki (opening ga yozilgan).
 func (p *tunnelPool) take(server string) (*tunnel, chan struct{}, error) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -158,7 +158,7 @@ func (p *tunnelPool) release(server string, t *tunnel) {
 	t.idle = time.AfterFunc(tunnelIdle, func() {
 		p.mu.Lock()
 		defer p.mu.Unlock()
-		// Taymer to'xtatilguncha ishga tushgan bo'lishi mumkin — tunnel yana ishlatilayotgan bo'lsa yopilmaydi.
+		// Taymer tóxtatilgunça işga tuşgan bólişi mumkin — tunnel yana işlatilayotgan bólsa yopilmaydi.
 		if p.m[server] == t && t.users == 0 {
 			delete(p.m, server)
 			t.close()
@@ -166,7 +166,7 @@ func (p *tunnelPool) release(server string, t *tunnel) {
 	})
 }
 
-// closeAll — agent to'xtaganda: hamma ssh jarayonlari o'ldiriladi (yetim tunnel qolmasin).
+// closeAll — agent tóxtaganda: hamma ssh jarayonlari óldiriladi (yetim tunnel qolmasin).
 func (p *tunnelPool) closeAll() {
 	p.mu.Lock()
 	defer p.mu.Unlock()

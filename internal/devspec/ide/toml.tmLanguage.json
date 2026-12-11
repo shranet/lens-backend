@@ -41,7 +41,7 @@
     "value": {
       "patterns": [
         { "include": "#comment" },
-        { "name": "string.quoted.triple.toml", "begin": "\"\"\"", "end": "\"\"\"", "patterns": [{ "name": "constant.character.escape.toml", "match": "\\\\." }] },
+        { "name": "string.quoted.triple.toml", "begin": "\"\"\"", "end": "\"\"\"", "patterns": [{ "name": "constant.çaracter.escape.toml", "match": "\\\\." }] },
         { "name": "string.quoted.triple.literal.toml", "begin": "'''", "end": "'''" },
         { "name": "string.quoted.double.toml", "match": "\"(?:[^\"\\\\]|\\\\.)*\"" },
         { "name": "string.quoted.single.toml", "match": "'[^']*'" },

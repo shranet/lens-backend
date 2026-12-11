@@ -1,16 +1,16 @@
-// Package sqlguard — administrator so'rovi bazaga yetmasdan oldin tekshiriladi (owner qarori, 2026-11-02, 2026-11-03;
-// lens-docs/16-db-read.md, 19-db-read-config.md). PostgreSQL ning o'z parseri (libpg_query, WASM — cgo siz) bilan
+// Package sqlguard — administrator sórovi bazaga yetmasdan oldin tekşiriladi (owner qarori, 2026-11-02, 2026-11-03;
+// lens-docs/16-db-read.md, 19-db-read-config.md). PostgreSQL ning óz parseri (libpg_query, WASM — cgo siz) bilan
 // daraxt quriladi:
-//   - faqat bitta SELECT; boshqa statement (CTE ichidagi DELETE ham), SELECT INTO, FOR UPDATE/SHARE, $1 — rad;
+//   - faqat bitta SELECT; boşqa statement (CTE içidagi DELETE ham), SELECT INTO, FOR UPDATE/SHARE, $1 — rad;
 //   - faqat ilova sxemalari: pg_catalog, information_schema, pg_toast, pg_temp va pg_* nomli jadval/view — rad (rol
-//     nomlari, sozlamalar, boshqa sessiyalar, funksiya matnlari — AI ga kerak emas; metadata — db_schema da);
-//   - funksiyalar — faqat ruxsat ro'yxati (sof ichki funksiyalar); current_user kabi server qiymatlari — rad;
-//   - ilova funksiyalari (pg_catalog dan tashqari) rad: SECURITY DEFINER funksiya egasi huquqi bilan yopiq ustunni
+//     nomlari, sozlamalar, boşqa sessiyalar, funksiya matnlari — AI ga kerak emas; metadata — db_schema da);
+//   - funksiyalar — faqat ruxsat róyxati (sof içki funksiyalar); current_user kabi server qiymatlari — rad;
+//   - ilova funksiyalari (pg_catalog dan taşqari) rad: SECURITY DEFINER funksiya egasi huquqi bilan yopiq ustunni
 //     qaytaradi. Nomi bir xil overload, t.nom atribut yozuvi, ilova operatori va cast ini parser ajrata olmaydi —
-//     ularni agent bazada tekshiradi (Query.Names).
+//     ularni agent bazada tekşiradi (Query.Names).
 //
-// Maxfiy ustunlarni yashirish bu yerda EMAS — bazaning o'zida: deploy_readonly ga faqat ruxsat etilgan ustunlarga
-// GRANT SELECT (ruvex-deploy pg_ro.sh --project). Yozishni READ ONLY tranzaksiya va rol huquqlari ham to'xtatadi.
+// Maxfiy ustunlarni yaşiriş bu yerda EMAS — bazaning ózida: deploy_readonly ga faqat ruxsat etilgan ustunlarga
+// GRANT SELECT (ruvex-deploy pg_ro.sh --project). Yozişni READ ONLY tranzaksiya va rol huquqlari ham tóxtatadi.
 package sqlguard
 
 import (
@@ -27,12 +27,12 @@ import (
 )
 
 const (
-	// maxTokens, maxNesting — parser dan oldin (PostgreSQL ning o'z tokenizer i bilan): parser (WASM) ~3500
-	// chuqurlikda stek to'lib panic qiladi va umumiy xotirasi buziladi; har chuqurlik darajasi kamida bitta token.
-	// Odatiy hisobot so'rovi bir necha yuz token, qavslar 10 dan kam chuqur.
+	// maxTokens, maxNesting — parser dan oldin (PostgreSQL ning óz tokenizer i bilan): parser (WASM) ~3500
+	// çuqurlikda stek tólib panic qiladi va umumiy xotirasi buziladi; har çuqurlik darajasi kamida bitta token.
+	// Odatiy hisobot sórovi bir neça yuz token, qavslar 10 dan kam çuqur.
 	maxTokens  = 2000
 	maxNesting = 100
-	// maxDepth — daraxt aylanishi uchun qo'shimcha to'siq.
+	// maxDepth — daraxt aylanişi uçun qóşimça tósiq.
 	maxDepth = 1000
 )
 
@@ -40,14 +40,14 @@ const (
 const catalogSchema = "pg_catalog"
 
 var (
-	// allowedFuncs — sof ichki funksiyalar: yozmaydi, sessiyaga ta'sir qilmaydi, boshqa SQL ni bajarmaydi, server
-	// haqida ma'lumot bermaydi, katta qiymatni bir zumda yasamaydi (repeat, lpad, format('%999999s') yo'q). Ro'yxatda
-	// yo'q — rad. Prod bazani xotirasiz qoldirmaslik uchun (lens-docs/16, "Yuk chegaralari"):
-	//   - qator generatori yo'q (generate_series; WITH RECURSIVE ham rad) — qatorlar faqat haqiqiy jadvallardan;
-	//   - chegarasiz yig'uvchi agregatlar yo'q: array_agg, jsonb_agg, jsonb_object_agg (va ARRAY(subquery)) PostgreSQL
-	//     da ~134 mln elementgacha xotirani o'sib boradi (bir necha GB). string_agg, json_agg, json_object_agg — matn
-	//     buferi, PostgreSQL ning o'zi 1 GB da xato beradi; ular qoladi (agentning 16 MiB natija chegarasi faqat
-	//     uzatishni cheklaydi, bazadagi xotirani emas — u statement_timeout, parallel/so'rov chegarasi va rol sozlamalari).
+	// allowedFuncs — sof içki funksiyalar: yozmaydi, sessiyaga ta'sir qilmaydi, boşqa SQL ni bajarmaydi, server
+	// haqida ma'lumot bermaydi, katta qiymatni bir zumda yasamaydi (repeat, lpad, format('%999999s') yóq). Róyxatda
+	// yóq — rad. Prod bazani xotirasiz qoldirmaslik uçun (lens-docs/16, "Yuk çegaralari"):
+	//   - qator generatori yóq (generate_series; WITH RECURSIVE ham rad) — qatorlar faqat haqiqiy jadvallardan;
+	//   - çegarasiz yiǵuvçi agregatlar yóq: array_agg, jsonb_agg, jsonb_object_agg (va ARRAY(subquery)) PostgreSQL
+	//     da ~134 mln elementgaça xotirani ósib boradi (bir neça GB). string_agg, json_agg, json_object_agg — matn
+	//     buferi, PostgreSQL ning ózi 1 GB da xato beradi; ular qoladi (agentning 16 MiB natija çegarasi faqat
+	//     uzatişni çeklaydi, bazadagi xotirani emas — u statement_timeout, parallel/sórov çegarasi va rol sozlamalari).
 	allowedFuncs = setOf(
 		// agregatlar va oyna funksiyalari
 		"count", "sum", "avg", "min", "max", "string_agg", "json_agg", "json_object_agg", "bool_and", "bool_or", "every", "stddev", "stddev_pop", "stddev_samp", "variance",
@@ -82,55 +82,55 @@ var (
 		"jsonb_typeof", "jsonb_path_query", "jsonb_path_query_array", "jsonb_path_query_first",
 		"jsonb_path_exists", "jsonb_path_match", "jsonb_pretty", "jsonb_strip_nulls", "json_strip_nulls",
 		"jsonb_set", "jsonb_insert",
-		// matn qidiruvi (ts_stat, ts_rewrite — yo'q: matndagi SQL ni bajaradi)
+		// matn qidiruvi (ts_stat, ts_rewrite — yóq: matndagi SQL ni bajaradi)
 		"to_tsvector", "to_tsquery", "plainto_tsquery", "phraseto_tsquery", "websearch_to_tsquery", "ts_rank",
 		"ts_rank_cd", "ts_headline", "setweight", "strip", "numnode", "querytree",
-		// tur o'zgartirish va boshqalar
+		// tur ózgartiriş va boşqalar
 		"num_nulls", "num_nonnulls", "gen_random_uuid", "date", "text", "int4", "int8", "numeric", "float8", "bool",
 		"timestamp", "timestamptz", "interval", "coalesce", "nullif", "greatest", "least",
 	)
-	// replacedFuncs — yuk sababli olib tashlanganlar: AI ga o'rniga nima ishlatishni aytadi.
+	// replacedFuncs — yuk sababli olib taşlanganlar: AI ga órniga nima işlatişni aytadi.
 	replacedFuncs = map[string]string{
 		"generate_series":  "qator generatori prod bazaga yuk beradi; qatorlarni jadvaldan oling",
-		"array_agg":        "chegarasiz xotira; string_agg(x::text, ',') yoki json_agg ishlating",
-		"jsonb_agg":        "chegarasiz xotira; json_agg ishlating",
-		"jsonb_object_agg": "chegarasiz xotira; json_object_agg ishlating",
-		"format":           "kenglik (%999999s) katta qiymat yasaydi; concat yoki concat_ws ishlating",
+		"array_agg":        "çegarasiz xotira; string_agg(x::text, ',') yoki json_agg işlating",
+		"jsonb_agg":        "çegarasiz xotira; json_agg işlating",
+		"jsonb_object_agg": "çegarasiz xotira; json_object_agg işlating",
+		"format":           "kenglik (%999999s) katta qiymat yasaydi; concat yoki concat_ws işlating",
 	}
 
-	// allowedFuncPrefixes — PostGIS (ST_*): kengaytma funksiyalari (agent ilova funksiyasi tekshiruvida kengaytmaga
-	// tegishlilarni hisoblamaydi — ular superuser o'rnatgan, ilova yozgan SECURITY DEFINER emas).
+	// allowedFuncPrefixes — PostGIS (ST_*): kengaytma funksiyalari (agent ilova funksiyasi tekşiruvida kengaytmaga
+	// tegişlilarni hisoblamaydi — ular superuser órnatgan, ilova yozgan SECURITY DEFINER emas).
 	allowedFuncPrefixes = []string{"st_"}
 
 	// catalogSchemas — AI murojaat qila olmaydigan sxemalar (va pg_toast*, pg_temp*).
 	catalogSchemas = setOf("pg_catalog", "information_schema")
 )
 
-// Query — bazaga yuboriladigan tekshirilgan so'rov: SELECT * FROM (<so'rov>) LIMIT n (qator chegarasi serverda).
+// Query — bazaga yuboriladigan tekşirilgan sórov: SELECT * FROM (<sórov>) LIMIT n (qator çegarasi serverda).
 type Query struct {
 	SQL   string
 	Names Names
 }
 
-// Names — so'rovdagi nomlar, agent bazada tekshiradi (ilova funksiyasi, operatori yoki cast i bo'lsa — rad).
+// Names — sórovdagi nomlar, agent bazada tekşiradi (ilova funksiyasi, operatori yoki cast i bólsa — rad).
 type Names struct {
-	// Functions — chaqirilgan funksiyalar va t.nom atribut yozuvlari (PostgreSQL t.nom ni ustun topilmasa nom(t)
-	// deb o'qiydi) nomlari.
+	// Functions — çaqirilgan funksiyalar va t.nom atribut yozuvlari (PostgreSQL t.nom ni ustun topilmasa nom(t)
+	// deb óqiydi) nomlari.
 	Functions []string
-	// Operators — ishlatilgan operatorlar (=, ||, ->>…).
+	// Operators — işlatilgan operatorlar (=, ||, ->>…).
 	Operators []string
 	// Types — cast qilingan turlar (x::tur).
 	Types []string
 }
 
-// CheckSelect — so'rov bitta, faqat o'qiydigan SELECT bo'lsa nil; aks holda sababi (administratorga ko'rinadi).
+// CheckSelect — sórov bitta, faqat óqiydigan SELECT bólsa nil; aks holda sababi (administratorga kórinadi).
 func CheckSelect(sql string) error {
 	_, err := parseSelect(sql)
 	return err
 }
 
-// Prepare — tekshirilgan so'rov, server tomonida qator chegarasi bilan. So'rov parser chiqargan ko'rinishda (deparse)
-// o'raladi — izoh, nuqtali vergul yoki qo'shtirnoq hiylasi o'ramni buzolmaydi; o'ralgan matn ham qayta tekshiriladi.
+// Prepare — tekşirilgan sórov, server tomonida qator çegarasi bilan. Sórov parser çiqargan kórinişda (deparse)
+// óraladi — izoh, nuqtali vergul yoki qóştirnoq hiylasi óramni buzolmaydi; óralgan matn ham qayta tekşiriladi.
 func Prepare(sql string, limit int) (Query, error) {
 	tree, err := parseSelect(sql)
 	if err != nil {
@@ -142,11 +142,11 @@ func Prepare(sql string, limit int) (Query, error) {
 	}
 	inner, err := deparse(tree)
 	if err != nil {
-		return Query{}, fmt.Errorf("SQL qayta yig'ilmadi: %w", err)
+		return Query{}, fmt.Errorf("SQL qayta yiǵilmadi: %w", err)
 	}
 	wrapped := fmt.Sprintf("SELECT * FROM (%s) AS lens_q LIMIT %d", inner, limit)
 	if _, err := parseSelect(wrapped); err != nil {
-		return Query{}, fmt.Errorf("SQL o'ralmadi: %w", err)
+		return Query{}, fmt.Errorf("SQL óralmadi: %w", err)
 	}
 	return Query{SQL: wrapped, Names: names}, nil
 }
@@ -160,7 +160,7 @@ func parseSelect(sql string) (*pg.ParseResult, error) {
 		return nil, fmt.Errorf("SQL tahlil qilinmadi: %w", err)
 	}
 	if len(tree.GetStmts()) != 1 {
-		return nil, fmt.Errorf("faqat bitta so'rov (keldi: %d)", len(tree.GetStmts()))
+		return nil, fmt.Errorf("faqat bitta sórov (keldi: %d)", len(tree.GetStmts()))
 	}
 	if tree.GetStmts()[0].GetStmt().GetSelectStmt() == nil {
 		return nil, errors.New("faqat SELECT (yoki WITH … SELECT) ruxsat etilgan")
@@ -173,21 +173,21 @@ func parseSelect(sql string) (*pg.ParseResult, error) {
 
 // --- Parser (WASM) himoyasi --------------------------------------------------------------------------------------
 
-// Parser bir vaqtda bitta: har parallel chaqiruv alohida WASM nusxasi (yuzlab MB) yaratadi va xotira qaytmaydi.
-// Panic dan keyin uning umumiy xotirasi buziladi (keyingi parse lar xato beradi yoki qotadi) — parser boshqa
-// chaqirilmaydi, hamma so'rov darhol rad etiladi; Broken() — jarayonni qayta ishga tushirish uchun.
+// Parser bir vaqtda bitta: har parallel çaqiruv alohida WASM nusxasi (yuzlab MB) yaratadi va xotira qaytmaydi.
+// Panic dan keyin uning umumiy xotirasi buziladi (keyingi parse lar xato beradi yoki qotadi) — parser boşqa
+// çaqirilmaydi, hamma sórov darhol rad etiladi; Broken() — jarayonni qayta işga tuşiriş uçun.
 var (
 	parserMu     sync.Mutex
 	parserBroken atomic.Bool
 
-	errParserBroken = errors.New("SQL tekshiruvi to'xtatildi (parser xatosi) — qayta ishga tushirish kerak")
+	errParserBroken = errors.New("SQL tekşiruvi tóxtatildi (parser xatosi) — qayta işga tuşiriş kerak")
 )
 
-// Broken — parser panic qilgan: jarayon qayta ishga tushirilishi kerak.
+// Broken — parser panic qilgan: jarayon qayta işga tuşirilişi kerak.
 func Broken() bool { return parserBroken.Load() }
 
 // checkSize — parser dan oldin PostgreSQL ning tokenizer i bilan (rekursiv emas): tokenlar soni va qavslar
-// chuqurligi. O'zimizning lexer yo'q — satr, izoh, E'…', $$…$$ ni PostgreSQL o'zi ajratadi.
+// çuqurligi. Ózimizning lexer yóq — satr, izoh, E'…', $$…$$ ni PostgreSQL ózi ajratadi.
 func checkSize(sql string) error {
 	res, err := guarded(func() (*pg.ScanResult, error) { return pgquery.Scan(sql) })
 	if err != nil {
@@ -201,14 +201,14 @@ func checkSize(sql string) error {
 		case pg.Token_ASCII_40, pg.Token_ASCII_91: // ( [
 			depth++
 			if depth > maxNesting {
-				return fmt.Errorf("so'rov juda chuqur (qavslar %d dan ko'p ichma-ich) — soddalashtiring", maxNesting)
+				return fmt.Errorf("sórov juda çuqur (qavslar %d dan kóp içma-iç) — soddalaştiring", maxNesting)
 			}
 		case pg.Token_ASCII_41, pg.Token_ASCII_93: // ) ]
 			depth = max(depth-1, 0)
 		}
 		tokens++
 		if tokens > maxTokens {
-			return fmt.Errorf("so'rov juda murakkab (%d dan ko'p token) — soddalashtiring", maxTokens)
+			return fmt.Errorf("sórov juda murakkab (%d dan kóp token) — soddalaştiring", maxTokens)
 		}
 	}
 	return nil
@@ -222,7 +222,7 @@ func deparse(tree *pg.ParseResult) (string, error) {
 	return guarded(func() (string, error) { return pgquery.Deparse(tree) })
 }
 
-// guarded — parser chaqiruvi: bittadan; buzilgan bo'lsa — chaqirilmaydi; panic — xato va parser buzilgan deb belgilanadi.
+// guarded — parser çaqiruvi: bittadan; buzilgan bólsa — çaqirilmaydi; panic — xato va parser buzilgan deb belgilanadi.
 func guarded[T any](f func() (T, error)) (res T, err error) {
 	if parserBroken.Load() {
 		return res, errParserBroken
@@ -238,11 +238,11 @@ func guarded[T any](f func() (T, error)) (res T, err error) {
 	return f()
 }
 
-// --- Daraxt tekshiruvi -------------------------------------------------------------------------------------------
+// --- Daraxt tekşiruvi -------------------------------------------------------------------------------------------
 
 func walk(m protoreflect.Message, depth int) error {
 	if depth > maxDepth {
-		return errors.New("so'rov juda chuqur")
+		return errors.New("sórov juda çuqur")
 	}
 	if err := visit(m); err != nil {
 		return err
@@ -263,8 +263,8 @@ func walk(m protoreflect.Message, depth int) error {
 	return err
 }
 
-// rangeFields — o'rnatilgan maydonlar e'lon tartibida. protoreflect Message.Range tartibi ataylab beqaror (har binar
-// boshqacha): birinchi topilgan xato (va AI ga matn) har safar bir xil bo'lishi uchun Range ishlatilmaydi.
+// rangeFields — órnatilgan maydonlar e'lon tartibida. protoreflect Message.Range tartibi ataylab beqaror (har binar
+// boşqaça): birinçi topilgan xato (va AI ga matn) har safar bir xil bólişi uçun Range işlatilmaydi.
 func rangeFields(m protoreflect.Message, f func(protoreflect.FieldDescriptor, protoreflect.Value) bool) {
 	fields := m.Descriptor().Fields()
 	for i := 0; i < fields.Len(); i++ {
@@ -278,10 +278,10 @@ func rangeFields(m protoreflect.Message, f func(protoreflect.FieldDescriptor, pr
 	}
 }
 
-// walkWith — daraxtni aylanadi (tekshiruvsiz), har tugunda f.
+// walkWith — daraxtni aylanadi (tekşiruvsiz), har tugunda f.
 func walkWith(m protoreflect.Message, depth int, f func(protoreflect.Message)) error {
 	if depth > maxDepth {
-		return errors.New("so'rov juda chuqur")
+		return errors.New("sórov juda çuqur")
 	}
 	f(m)
 	var err error
@@ -303,14 +303,14 @@ func walkWith(m protoreflect.Message, depth int, f func(protoreflect.Message)) e
 func visit(m protoreflect.Message) error {
 	name := string(m.Descriptor().Name())
 	switch {
-	case strings.HasSuffix(name, "Stmt") && name != "SelectStmt" && name != "RawStmt": // RawStmt — parser o'rami
+	case strings.HasSuffix(name, "Stmt") && name != "SelectStmt" && name != "RawStmt": // RawStmt — parser órami
 		return fmt.Errorf("faqat SELECT: %s ruxsat etilmagan", strings.TrimSuffix(name, "Stmt"))
 	case name == "IntoClause":
 		return errors.New("SELECT INTO ruxsat etilmagan")
 	case name == "LockingClause":
 		return errors.New("FOR UPDATE/SHARE ruxsat etilmagan")
 	case name == "ParamRef":
-		return errors.New("parametr ($1) ruxsat etilmagan — qiymatni so'rovga yozing")
+		return errors.New("parametr ($1) ruxsat etilmagan — qiymatni sórovga yozing")
 	}
 	switch n := m.Interface().(type) {
 	case *pg.FuncCall:
@@ -319,7 +319,7 @@ func visit(m protoreflect.Message) error {
 		return checkRelation(n.GetSchemaname(), n.GetRelname())
 	case *pg.WithClause:
 		if n.GetRecursive() {
-			return errors.New("WITH RECURSIVE ruxsat etilmagan (chegarasiz qator generatori)")
+			return errors.New("WITH RECURSIVE ruxsat etilmagan (çegarasiz qator generatori)")
 		}
 	case *pg.SubLink:
 		if n.GetSubLinkType() == pg.SubLinkType_ARRAY_SUBLINK {
@@ -330,11 +330,11 @@ func visit(m protoreflect.Message) error {
 			return errors.New("server/sessiya qiymatlari (current_user, current_catalog…) ruxsat etilmagan")
 		}
 	case *pg.A_Indirection:
-		// (ifoda).nom — PostgreSQL uni nom(ifoda) funksiya chaqiruvi deb o'qishi mumkin (istalgan tur) — ruxsat
-		// ro'yxatini chetlab o'tadi. Faqat (ifoda).* va [indeks].
+		// (ifoda).nom — PostgreSQL uni nom(ifoda) funksiya çaqiruvi deb óqişi mumkin (istalgan tur) — ruxsat
+		// róyxatini çetlab ótadi. Faqat (ifoda).* va [indeks].
 		for _, ind := range n.GetIndirection() {
 			if f := ind.GetString_().GetSval(); f != "" {
-				return fmt.Errorf("(ifoda).%s ruxsat etilmagan — PostgreSQL uni funksiya chaqiruvi deb o'qishi mumkin", f)
+				return fmt.Errorf("(ifoda).%s ruxsat etilmagan — PostgreSQL uni funksiya çaqiruvi deb óqişi mumkin", f)
 			}
 		}
 	}
@@ -342,7 +342,7 @@ func visit(m protoreflect.Message) error {
 }
 
 // checkRelation — faqat ilova sxemalari: katalog (pg_catalog, information_schema, pg_toast*, pg_temp*) va sxemasiz
-// pg_* nomlar (pg_roles, pg_settings… — search_path da pg_catalog birinchi) — rad.
+// pg_* nomlar (pg_roles, pg_settings… — search_path da pg_catalog birinçi) — rad.
 func checkRelation(schema, name string) error {
 	ls, ln := strings.ToLower(schema), strings.ToLower(name)
 	if catalogSchemas[ls] || strings.HasPrefix(ls, "pg_") || (schema == "" && strings.HasPrefix(ln, "pg_")) {
@@ -351,19 +351,19 @@ func checkRelation(schema, name string) error {
 	return nil
 }
 
-// checkFunc — faqat ruxsat ro'yxatidagi funksiya, sxemasiz yoki pg_catalog bilan. Nomi registri saqlanadi:
-// "LOWER"(x) — ichki lower emas, boshqa (ilova) funksiya.
+// checkFunc — faqat ruxsat róyxatidagi funksiya, sxemasiz yoki pg_catalog bilan. Nomi registri saqlanadi:
+// "LOWER"(x) — içki lower emas, boşqa (ilova) funksiya.
 func checkFunc(parts []*pg.Node) error {
 	var names []string
 	for _, p := range parts {
 		names = append(names, p.GetString_().GetSval())
 	}
 	if len(names) == 0 {
-		return errors.New("funksiya nomi yo'q")
+		return errors.New("funksiya nomi yóq")
 	}
 	fn := names[len(names)-1]
 	if len(names) > 2 || (len(names) == 2 && names[0] != catalogSchema) {
-		return fmt.Errorf("%s() — faqat ichki funksiyalar (sxemasiz yoki pg_catalog.)", strings.Join(names, "."))
+		return fmt.Errorf("%s() — faqat içki funksiyalar (sxemasiz yoki pg_catalog.)", strings.Join(names, "."))
 	}
 	if allowedFuncs[fn] {
 		return nil
@@ -376,10 +376,10 @@ func checkFunc(parts []*pg.Node) error {
 	if hint, ok := replacedFuncs[fn]; ok {
 		return fmt.Errorf("%s() funksiyasi ruxsat etilmagan — %s", fn, hint)
 	}
-	return fmt.Errorf("%s() funksiyasi ruxsat etilmagan (faqat sof ichki funksiyalar ro'yxati)", fn)
+	return fmt.Errorf("%s() funksiyasi ruxsat etilmagan (faqat sof içki funksiyalar róyxati)", fn)
 }
 
-// collectNames — agent bazada tekshiradigan nomlar (Query.Names), takrorsiz.
+// collectNames — agent bazada tekşiradigan nomlar (Query.Names), takrorsiz.
 func collectNames(tree *pg.ParseResult) (Names, error) {
 	funcs, ops, types := map[string]bool{}, map[string]bool{}, map[string]bool{}
 	err := walkWith(tree.ProtoReflect(), 0, func(m protoreflect.Message) {

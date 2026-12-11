@@ -4,16 +4,16 @@ set -euo pipefail
 loyiha=$1; manbalar=$2; SONIYA=$3; QATORLAR=$4; LOG_PII=$5; APP=${6:-}
 QIDIRUV=$(b64_och QIDIRUV)
 root_kerak
-loyiha_bormi || { echo "XATO: $loyiha shu serverga deploy qilinmagan"; exit 6; }
-manba_kerak() { "$1_bormi" || { echo "XATO: $1 yo'q yoki ishlamayapti"; exit 4; }; }
+loyiha_bormi || { echo "XATO: $loyiha şu serverga deploy qilinmagan"; exit 6; }
+manba_kerak() { "$1_bormi" || { echo "XATO: $1 yóq yoki işlamayapti"; exit 4; }; }
 
-# bolim MANBA: bitta manba (alohida jarayonda; exit 4 — manba yo'q, 7 — app topilmadi).
+# bolim MANBA: bitta manba (alohida jarayonda; exit 4 — manba yóq, 7 — app topilmadi).
 bolim() {
   local domenlar bazalar
   case "$1" in
     overview) umumiy_holat | log_tozala ;;
     app)
-      # grep -q emas: erta chiqsa pipefail bilan "topilmadi" bo'lib qolardi.
+      # grep -q emas: erta çiqsa pipefail bilan "topilmadi" bólib qolardi.
       if [ -n "$APP" ] && [ -z "$(loyiha_konteynerlari "$APP")" ] \
           && [[ " $(host_ilovalari 2>/dev/null | cut -d' ' -f1 | tr '\n' ' ') " != *" $APP "* ]]; then
         echo "XATO: app topilmadi: $APP (bor: $(app_nomlari))"
@@ -45,15 +45,15 @@ bolim() {
 }
 
 echo "# $loyiha: $manbalar, oxirgi ${SONIYA}s$([ -n "$APP" ] && echo ", app $APP")$([ -n "$QIDIRUV" ] && echo ", qidiruv bor")"
-# Manbalar bir vaqtda, har biri o'z jarayonida; natija pipe orqali (diskka yozilmaydi), chiqish so'ralgan tartibda.
-# Har bo'lim oxirida "@@KOD N" — bo'lim holati; biri yiqilsa qolganlari baribir qaytadi.
-# Har bo'lim BOLIM_MAX soniyada tugamasa — butun jarayon guruhi bilan to'xtatiladi (osilgan docker/psql/DNS butun
-# javobni kutdirmasin; boshqa bo'limlar baribir qaytadi). set -m — bo'lim o'z guruhida (bolalari bilan o'ldiriladi);
-# stdin /dev/null: job control da fon jarayoni stdin ni (bash -s skripti) o'qib qo'ymasin.
+# Manbalar bir vaqtda, har biri óz jarayonida; natija pipe orqali (diskka yozilmaydi), çiqiş sóralgan tartibda.
+# Har bólim oxirida "@@KOD N" — bólim holati; biri yiqilsa qolganlari baribir qaytadi.
+# Har bólim BOLIM_MAX soniyada tugamasa — butun jarayon guruhi bilan tóxtatiladi (osilgan docker/psql/DNS butun
+# javobni kutdirmasin; boşqa bólimlar baribir qaytadi). set -m — bólim óz guruhida (bolalari bilan óldiriladi);
+# stdin /dev/null: job control da fon jarayoni stdin ni (bash -s skripti) óqib qóymasin.
 BOLIM_MAX=45
 oqimlar=""
 for m in ${manbalar//,/ }; do
-  # "&" + wait: "||" ichidagi subshell da set -e o'chib qolardi (bo'lim xatosi "ok" bo'lib ketardi).
+  # "&" + wait: "||" içidagi subshell da set -e óçib qolardi (bólim xatosi "ok" bólib ketardi).
   exec {fd}< <( k=0
     set -m
     ( bolim "$m" ) </dev/null 2>&1 & p=$!
@@ -61,7 +61,7 @@ for m in ${manbalar//,/ }; do
     set +m
     wait "$p" || k=$?
     if kill -0 -- "-$q" 2>/dev/null; then kill -TERM -- "-$q" 2>/dev/null || true
-    else echo "(bo'lim ${BOLIM_MAX} s ichida tugamadi — to'xtatildi)"; k=124; fi
+    else echo "(bólim ${BOLIM_MAX} s içida tugamadi — tóxtatildi)"; k=124; fi
     printf '\n@@KOD %s\n' "$k" )
   oqimlar="$oqimlar $m:$fd"
 done
@@ -83,7 +83,7 @@ for juft in $oqimlar; do
   [ -z "$matn" ] || printf '%s\n' "$matn"
   soni=$((soni + 1)) oxirgi=$kod
 done
-# Bitta manba so'ralgan bo'lsa — uning kodi (log_ro.sh 22/25 ga aylantiradi); bir nechta — har bo'lim o'z holati bilan, 0.
+# Bitta manba sóralgan bólsa — uning kodi (log_ro.sh 22/25 ga aylantiradi); bir neçta — har bólim óz holati bilan, 0.
 if [ "$soni" = 1 ] && [ "$oxirgi" != 0 ]; then
   case "$oxirgi" in 4|7) exit "$oxirgi" ;; *) exit 1 ;; esac
 fi

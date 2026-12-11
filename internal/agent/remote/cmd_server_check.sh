@@ -1,5 +1,5 @@
 # Server: qisqa holat, faqat óqiş (admin «Serverlar» → «Tekşiriş»): OS, root, PostgreSQL (host yoki docker), docker,
-# Redis, deploy_readonly. Hech narsa ózgartirilmaydi; topilmagan narsa — xato emas.
+# Redis, deploy_readonly. Heç narsa ózgartirilmaydi; topilmagan narsa — xato emas.
 set -uo pipefail
 echo "host: $(hostname 2>/dev/null || echo '?')"
 echo "os: $(os_malumot PRETTY_NAME) ($(uname -r))"

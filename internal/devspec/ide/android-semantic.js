@@ -1,19 +1,19 @@
 // Java va Kotlin hamda Android XML: Android Studio dagi semantik ranglarning matndan topiladigan qismi —
-// til serveri (jdtls, kotlin-language-server — 24-qaror) semantik tokenlari ishlatilmaydi (semantic-exclusive.js), TextMate grammatikasi esa bularni ajrata olmaydi:
+// til serveri (jdtls, kotlin-language-server — 24-qaror) semantik tokenlari işlatilmaydi (semantic-exclusive.js), TextMate grammatikasi esa bularni ajrata olmaydi:
 //   - maydon / xossa (`items`, `this.name`, `it.id`, `items.size`) — "property" (#C77DBB), statik/top-level — kursiv;
-//     Kotlin `var` — tagiga chiziq (KOTLIN_MUTABLE_VARIABLE);
-//   - statik metod chaqiruvi (`Log.d(`, `String.format(`) — "method.static" (kursiv, matn rangi);
-//   - `R.layout.activity_main` va `Kind.ADMIN` — statik konstanta (kursiv binafsha);
+//     Kotlin `var` — tagiga çiziq (KOTLIN_MUTABLE_VARIABLE);
+//   - statik metod çaqiruvi (`Log.d(`, `String.format(`) — "method.static" (kursiv, matn rangi);
+//   - `R.layout.activity_main` va `Kind.ADMIN` — statik konstanta (kursiv binafşa);
 //   - tip parametri (`T`) — "typeParameter" (#16BAAC);
 //   - Kotlin: nomli argument (`Item(id = 1)`) — #56C1D6, label (`loop@`, `break@loop`) — #32B8AF, stdlib kengaytma
-//     funksiyalari (`firstOrNull`, `until`) — kursiv ko'k, top-level funksiyalar (`mutableListOf`) — kursiv, satr
-//     shablonidagi `$name` va `${...}` ichidagi kod;
+//     funksiyalari (`firstOrNull`, `until`) — kursiv kók, top-level funksiyalar (`mutableListOf`) — kursiv, satr
+//     şablonidagi `$name` va `${...}` içidagi kod;
 //   - Javadoc/KDoc teg qiymati (`@param item`, `@see Activity`) — "commentReference";
 //   - XML: `xmlns:android` dagi prefiks — "namespace" (#C77DBB), `xmlns` — matn rangi;
-//   - .properties: qiymat — satr rangi (ini grammatikasi `a=b=c` ni noto'g'ri ajratadi).
-// Hammasi matn bo'yicha, fayl ichida — diff ning HEAD tomoni ham bir xil ranglanadi. Cheklovlar: boshqa fayldagi
-// e'lonlar (meros qilingan maydon, boshqa klassning statik metodi) ko'rinmaydi; bir xil nomli mahalliy o'zgaruvchi
-// e'lon qilinmagan joyda maydon rangida chiqishi mumkin.
+//   - .properties: qiymat — satr rangi (ini grammatikasi `a=b=c` ni notóǵri ajratadi).
+// Hammasi matn bóyiça, fayl içida — diff ning HEAD tomoni ham bir xil ranglanadi. Çeklovlar: boşqa fayldagi
+// e'lonlar (meros qilingan maydon, boşqa klassning statik metodi) kórinmaydi; bir xil nomli mahalliy ózgaruvçi
+// e'lon qilinmagan joyda maydon rangida çiqişi mumkin.
 'use strict';
 
 const TYPES = ['property', 'method', 'function', 'typeParameter', 'namedArgument', 'label', 'variable', 'namespace', 'commentReference', 'string'];
@@ -28,7 +28,7 @@ const KOTLIN_KEYWORDS = new Set(('as break class continue do else false for fun 
   'true try typealias typeof val var when while by catch constructor delegate dynamic field file finally get import init param property ' +
   'receiver set setparam where actual abstract annotation companion const crossinline data enum expect external final infix inline inner ' +
   'internal lateinit noinline open operator out override private protected public reified sealed suspend tailrec vararg it').split(' '));
-// Kotlin standart kutubxonasining kengaytma funksiyalari (Android Studio da KOTLIN_EXTENSION_FUNCTION_CALL — kursiv ko'k).
+// Kotlin standart kutubxonasining kengaytma funksiyalari (Android Studio da KOTLIN_EXTENSION_FUNCTION_CALL — kursiv kók).
 const KOTLIN_EXTENSIONS = new Set(('let also apply run takeIf takeUnless use repeat until downTo step to map mapNotNull mapIndexed flatMap ' +
   'filter filterNot filterIsInstance filterNotNull forEach forEachIndexed onEach first firstOrNull last lastOrNull single singleOrNull find ' +
   'findLast any all none count sum sumOf maxOf minOf maxOrNull minOrNull maxByOrNull minByOrNull sorted sortedBy sortedByDescending ' +
@@ -51,8 +51,8 @@ const isIdent = (c) => /\w/.test(c);
 const isUpper = (s) => /^[A-Z]/.test(s);
 const isConstName = (s) => /^[A-Z][A-Z0-9_]*$/.test(s) && (s.length > 1 || s === 'R');
 
-// scan — kod tokenlari (identifikator, belgi), satr va izohlar o'tkazib yuboriladi. Kotlin satr shablonlari (`$x`,
-// `${...}`) ichidagi kod ham tokenlarga qo'shiladi (template: true). Javadoc teglari qiymati — docRefs.
+// scan — kod tokenlari (identifikator, belgi), satr va izohlar ótkazib yuboriladi. Kotlin satr şablonlari (`$x`,
+// `${...}`) içidagi kod ham tokenlarga qóşiladi (template: true). Javadoc teglari qiymati — docRefs.
 function scan(text, kotlin) {
   const toks = [];
   const docRefs = [];
@@ -71,7 +71,7 @@ function scan(text, kotlin) {
     while (i < text.length && isIdent(text[i])) step();
     toks.push({ kind: 'id', word: text.slice(start, i), offset: start, line: l, col: c, template });
   };
-  // stringBody — satr ichida; Kotlin da `$x` va `${ ... }` kod sifatida.
+  // stringBody — satr içida; Kotlin da `$x` va `${ ... }` kod sifatida.
   const stringBody = (quote) => {
     while (i < text.length) {
       if (text.startsWith(quote, i)) { skipTo(i + quote.length); return; }
@@ -126,7 +126,7 @@ function scan(text, kotlin) {
       step();
     }
   }
-  // offset → (line, col) docRefs uchun
+  // offset → (line, col) docRefs uçun
   return { toks, docRefs };
 }
 
@@ -137,7 +137,7 @@ function posOf(text, offset) {
   return { line, col: offset - last - 1 };
 }
 
-// annotate — tokenlarga qo'shni belgilar va qavs konteksti (blok turi: class | block | paren) qo'shadi.
+// annotate — tokenlarga qóşni belgilar va qavs konteksti (blok turi: class | block | paren) qóşadi.
 function annotate(toks, kotlin) {
   const stack = [{ type: 'top', start: 0 }];
   let stmtStart = 0;
@@ -147,7 +147,7 @@ function annotate(toks, kotlin) {
     t.next = toks[k + 1];
     t.depthType = stack[stack.length - 1].type;
     t.scope = stack[stack.length - 1];
-    // Kotlin: yangi qator — yangi ifoda (oldingi qator operator bilan tugamagan va bu qator `.` bilan boshlanmagan bo'lsa)
+    // Kotlin: yangi qator — yangi ifoda (oldingi qator operator bilan tugamagan va bu qator `.` bilan boşlanmagan bólsa)
     if (kotlin && k > 0 && t.line !== toks[k - 1].line && !t.template && !(toks[k - 1].kind === 'sym' && /[.,(=+\-*\/&|?:]/.test(toks[k - 1].c)) &&
       !(t.kind === 'sym' && /[.?:]/.test(t.c))) stmtStart = k;
     t.stmtStart = stmtStart;
@@ -174,7 +174,7 @@ function annotate(toks, kotlin) {
   return toks;
 }
 
-// funScope — eng yaqin funksiya tanasi (mahalliy nomlar shu yerda saqlanadi).
+// funScope — eng yaqin funksiya tanasi (mahalliy nomlar şu yerda saqlanadi).
 function funScope(scope) {
   for (let s = scope; s; s = s.parent) if (s.type === 'block' && s.fun) return s;
   for (let s = scope; s; s = s.parent) if (s.type === 'block') return s;
@@ -186,7 +186,7 @@ function shadowed(t, name) {
   return false;
 }
 
-// genericCall — `f<Item>(` : `<` dan juft `>` gacha faqat tip tokenlari va undan keyin `(`.
+// genericCall — `f<Item>(` : `<` dan juft `>` gaça faqat tip tokenlari va undan keyin `(`.
 function genericCall(toks, k) {
   let depth = 0;
   for (let j = k; j < toks.length && j < k + 40; j++) {
@@ -227,7 +227,7 @@ function semanticTokens(text, lang, fileName) {
   if (lang === 'properties') return /\.properties$/.test(fileName || '') ? propertiesTokens(text) : [];
   const kotlin = lang === 'kotlin';
   // Gradle .kts: Android Studio Kotlin semantikasini faqat Gradle sync dan keyin beradi (sync siz — leksik ranglar);
-  // DSL xossalarini (namespace, isMinifyEnabled) matndan ishonchli ajratib bo'lmaydi — semantik tokenlar berilmaydi.
+  // DSL xossalarini (namespace, isMinifyEnabled) matndan işonçli ajratib bólmaydi — semantik tokenlar berilmaydi.
   if (kotlin && /\.kts$/.test(fileName || '')) return [];
   const { toks, docRefs } = scan(text, kotlin);
   annotate(toks, kotlin);
@@ -286,7 +286,7 @@ function semanticTokens(text, lang, fileName) {
       if (isSym(t.next, ':') && t.scope.type === 'paren' && (isSym(t.prev, '(') || isSym(t.prev, ','))) {
         const owner = toks.slice(t.stmtStart, toks.indexOf(t)).some((x) => x.kind === 'id' && x.word === 'fun');
         if (owner) {
-          // funksiya tanasi keyin ochiladi — parametr nomini keyingi blokka yozamiz
+          // funksiya tanasi keyin oçiladi — parametr nomini keyingi blokka yozamiz
           t.param = true;
         }
       }
@@ -312,10 +312,10 @@ function semanticTokens(text, lang, fileName) {
       if (t.depthType === 'class' && isSym(t.next, '(') && head.includes('static')) staticMethods.add(t.word);
     }
   }
-  // Parametrlar: sarlavhadagi nomlar shu funksiya tanasining mahalliy nomlari.
+  // Parametrlar: sarlavhadagi nomlar şu funksiya tanasining mahalliy nomlari.
   for (const t of ids) {
     if (!t.param) continue;
-    // sarlavha qavsidan keyingi birinchi '{' — tana
+    // sarlavha qavsidan keyingi birinçi '{' — tana
     let k = toks.indexOf(t);
     let depth = 0;
     for (; k < toks.length; k++) {
@@ -325,7 +325,7 @@ function semanticTokens(text, lang, fileName) {
     for (; k < toks.length; k++) {
       if (isSym(toks[k], '{')) { const body = toks[k + 1] && toks[k + 1].scope; if (body) body.locals.add(t.word); break; }
       if (isSym(toks[k], ';') || (kotlin && isSym(toks[k], '='))) {
-        // ifoda tanali funksiya: `= ...` — keyingi tokenlar shu sarlavha scope ida (top/class), mahalliy deb belgilaymiz
+        // ifoda tanali funksiya: `= ...` — keyingi tokenlar şu sarlavha scope ida (top/class), mahalliy deb belgilaymiz
         t.exprParam = true;
         break;
       }
@@ -388,7 +388,7 @@ function semanticTokens(text, lang, fileName) {
 
     if (call) {
       if (!afterDot && t.decl) continue;
-      // Java metod e'loni (`static String describe(`) — TextMate rangi (ko'k)
+      // Java metod e'loni (`static String describe(`) — TextMate rangi (kók)
       if (!kotlin && !afterDot && prev && (prev.kind === 'id' && !KW.has(prev.word) || isSym(prev, '>') || isSym(prev, ']') ||
         (prev.kind === 'id' && /^(void|int|long|short|byte|char|float|double|boolean)$/.test(prev.word)))) {
         if (staticMethods.has(w)) push(t, 'method', M.static | M.declaration);
@@ -397,7 +397,7 @@ function semanticTokens(text, lang, fileName) {
       if (kotlin) {
         const prevWord = prev && prev.kind === 'id' ? prev.word : '';
         if (prevWord === 'fun') continue;
-        // `fun String.shout()` — e'lon (qabul qiluvchi tipi bilan)
+        // `fun String.shout()` — e'lon (qabul qiluvçi tipi bilan)
         if (afterDot && qualifier && qualifier.prev && qualifier.prev.kind === 'id' && qualifier.prev.word === 'fun') continue;
         if ((afterDot && (KOTLIN_EXTENSIONS.has(w) || fileExtensions.has(w))) || (!afterDot && fileExtensions.has(w) && isSym(next, '('))) {
           push(t, 'function', M.extension);
@@ -437,7 +437,7 @@ function semanticTokens(text, lang, fileName) {
       }
       continue;
     }
-    // oddiy nom: maydon/xossa (mahalliy nom bilan yopilmagan bo'lsa)
+    // oddiy nom: maydon/xossa (mahalliy nom bilan yopilmagan bólsa)
     const p = props.get(w);
     const local = shadowed(t, w) || exprParams.some((e) => e.name === w && k > e.from && k < e.from + 200);
     if (p && (t.decl === 'property' || !local)) {
@@ -458,7 +458,7 @@ function semanticTokens(text, lang, fileName) {
     out.push({ line: p.line, col: p.col, length: r.length, type: T.commentReference, modifiers: 0 });
   }
   out.sort((a, b) => a.line - b.line || a.col - b.col);
-  // bir joyda ikki token bo'lmasin
+  // bir joyda ikki token bólmasin
   return out.filter((t, i) => i === 0 || !(out[i - 1].line === t.line && out[i - 1].col + out[i - 1].length > t.col));
 }
 
@@ -474,7 +474,7 @@ function xmlTokens(text) {
 }
 
 // propertiesTokens — gradle.properties, local.properties: qiymat satr rangida (Android Studio PROPERTIES), kalit —
-// TextMate (ini) grammatikasidan. ini grammatikasi qiymatdagi `=` dan keyingisini ham kalit deb oladi — qiymat butunligicha.
+// TextMate (ini) grammatikasidan. ini grammatikasi qiymatdagi `=` dan keyingisini ham kalit deb oladi — qiymat butunligiça.
 function propertiesTokens(text) {
   const out = [];
   text.split('\n').forEach((ln, line) => {

@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { isTestPath } = require('../test-paths');
 
-test('test fayllar tillar bo\'yicha aniqlanadi', () => {
+test('test fayllar tillar bo\'yiça aniqlanadi', () => {
   for (const p of [
     'internal/board/service_test.go',
     'internal/proto/testdata/model.json',

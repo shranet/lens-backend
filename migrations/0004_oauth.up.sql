@@ -15,7 +15,7 @@ ALTER TABLE mcp_tokens
     ADD COLUMN resource   text,
     ADD COLUMN expires_at timestamptz,
     ADD CONSTRAINT mcp_tokens_oauth_check CHECK ((client_id IS NULL) = (expires_at IS NULL));
--- ON DELETE CASCADE (oauth_clients) va işlatilmagan mijozlarni tozalaş (NOT EXISTS) client_id bo'yicha qidiradi.
+-- ON DELETE CASCADE (oauth_clients) va işlatilmagan mijozlarni tozalaş (NOT EXISTS) client_id bóyiça qidiradi.
 CREATE INDEX mcp_tokens_client_idx ON mcp_tokens (client_id) WHERE client_id IS NOT NULL;
 
 -- Bir martalik kod (60 s). Işlatilgan kod qayta kelsa — undan berilgan ruxsat (token_id) bekor qilinadi, şu sababli

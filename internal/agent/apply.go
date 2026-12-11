@@ -1,6 +1,6 @@
 package agent
 
-// «Qóllaş»: serverda deploy_readonly rol va ruxsatlar (ruvex-deploy pg_ro.sh --project mantiği). Rol server başiga
+// «Qóllaş»: serverda deploy_readonly rol va ruxsatlar (ruvex-deploy pg_ro.sh --project mantiǵi). Rol server başiga
 // bitta, şuning uçun şu serverdagi boşqa proyektlarning qóllangan qoidalari ham birlaştiriladi; ulardan birortasida
 // bypass_rls bólsa — rol BYPASSRLS. Proyektning óz db-read.conf i — git HEAD dan, admin kórgan sha bilan bir xil
 // bólişi şart.

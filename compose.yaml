@@ -30,7 +30,7 @@ services:
     mem_limit: 256m
     restart: unless-stopped
 
-  # Serverlar (SSH root, shranet kaliti), docker (dev konteynerlar) va proyektlar papkasi — faqat shu yerda.
+  # Serverlar (SSH root, shranet kaliti), docker (dev konteynerlar) va proyektlar papkasi — faqat şu yerda.
   # Serverda bajariladigan skriptlar — faqat owner kóçirgan ~/.config/slens/scripts dan (ro; panel «Tizim holati»).
   agent:
     image: ${SLENS_REGISTRY:-127.0.0.1:5001}/slens/agent:${SLENS_TAG:?.env da SLENS_TAG}
@@ -53,7 +53,7 @@ services:
       - ${HOME}/.config/slens/scripts:/scripts:ro
       # Dev konteynerga klon uçun bind manbasi — host dagi yól bilan bir xil bólişi şart.
       # Rootless docker da shranet ning qóşimça guruhlari (claude-projects) yóq — /srv/data/claude/projects óqilmaydi.
-      # Şuning uçun bindfs ko'zgusi ~/projects (hamma fayl shranet niki bólib kórinadi), yól ham óşa.
+      # Şuning uçun bindfs kózgusi ~/projects (hamma fayl shranet niki bólib kórinadi), yól ham óşa.
       - ${SLENS_PROJECTS:-/home/shranet/projects}:${SLENS_PROJECTS:-/home/shranet/projects}:ro
       - ${XDG_RUNTIME_DIR:-/run/user/1000}/docker.sock:/var/run/docker.sock
     mem_limit: 512m

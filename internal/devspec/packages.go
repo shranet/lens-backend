@@ -1,9 +1,9 @@
 package devspec
 
-// Asosiy image relizlari va ulardagi paket nomlari (lens-docs/38 "AI taklifi"): AI taklifi uchun aniq faktlar va
-// deterministik tekshiruv — ma'lum xato nomlar (masalan trixie da openjdk-17, "python" o'rniga "python3") maydon xatosi
-// bilan rad etiladi va to'g'ri nom taklif qilinadi (2026-11-16 hodisasi: adbus-client2 — openjdk-17-jdk-headless
-// debian:13.2 da yo'q, build_failed). Jadvalni BaseRepos bilan birga yangilang (yangi Debian/Ubuntu relizi chiqqanda).
+// Asosiy image relizlari va ulardagi paket nomlari (lens-docs/38 "AI taklifi"): AI taklifi uçun aniq faktlar va
+// deterministik tekşiruv — ma'lum xato nomlar (masalan trixie da openjdk-17, "python" órniga "python3") maydon xatosi
+// bilan rad etiladi va tóǵri nom taklif qilinadi (2026-11-16 hodisasi: adbus-client2 — openjdk-17-jdk-headless
+// debian:13.2 da yóq, build_failed). Jadvalni BaseRepos bilan birga yangilang (yangi Debian/Ubuntu relizi çiqqanda).
 
 import (
 	"fmt"
@@ -12,19 +12,19 @@ import (
 	"strings"
 )
 
-// Release — Debian/Ubuntu relizi va unda borligi tekshirilgan paket nomlari.
+// Release — Debian/Ubuntu relizi va unda borligi tekşirilgan paket nomlari.
 type Release struct {
-	// Name — kod nomi (trixie); Distro — o'qiladigan nom (Debian 13).
+	// Name — kod nomi (trixie); Distro — óqiladigan nom (Debian 13).
 	Name   string
 	Distro string
-	// JDK — openjdk-<N>-jdk-headless (birinchisi — tavsiya).
+	// JDK — openjdk-<N>-jdk-headless (birinçisi — tavsiya).
 	JDK []string
-	// Python, Build — tez-tez kerak bo'ladigan paketlar (bor nomlar).
+	// Python, Build — tez-tez kerak bóladigan paketlar (bor nomlar).
 	Python []string
 	Build  []string
 }
 
-// releases — qo'llab-quvvatlanadigan relizlar (BaseRepos image lari shulardan biriga asoslangan).
+// releases — qóllab-quvvatlanadigan relizlar (BaseRepos image lari şulardan biriga asoslangan).
 var releases = []Release{
 	{Name: "trixie", Distro: "Debian 13", JDK: []string{"openjdk-21-jdk-headless", "openjdk-25-jdk-headless"},
 		Python: []string{"python3", "python3-venv", "python3-pip", "python3-dev"}, Build: []string{"build-essential", "pkg-config", "libssl-dev"}},
@@ -36,13 +36,13 @@ var releases = []Release{
 		Python: []string{"python3", "python3-venv", "python3-pip", "python3-dev"}, Build: []string{"build-essential", "pkg-config", "libssl-dev"}},
 }
 
-// versionReleases — teg versiyasi bo'yicha (debian:13.2 → trixie, ubuntu:24.04 → noble).
+// versionReleases — teg versiyasi bóyiça (debian:13.2 → trixie, ubuntu:24.04 → noble).
 var versionReleases = map[string]map[string]string{
 	"debian": {"13": "trixie", "12": "bookworm"},
 	"ubuntu": {"24.04": "noble", "22.04": "jammy"},
 }
 
-// BaseRelease — asosiy image relizi: teg ichidagi kod nomi (golang:1.26.10-trixie, eclipse-temurin:21-jdk-noble) yoki
+// BaseRelease — asosiy image relizi: teg içidagi kod nomi (golang:1.26.10-trixie, eclipse-temurin:21-jdk-noble) yoki
 // debian/ubuntu versiyasi. Aniqlanmasa — false (masalan golang:1.26.10 — variantsiz teg).
 func BaseRelease(base string) (Release, bool) {
 	ref, _, _ := strings.Cut(base, "@")
@@ -70,7 +70,7 @@ func releaseByName(name string) Release {
 	return releases[i]
 }
 
-// globalRenames — hamma relizlarda yo'q (eski yoki boshqa distributiv) nomlar → to'g'risi.
+// globalRenames — hamma relizlarda yóq (eski yoki boşqa distributiv) nomlar → tóǵrisi.
 var globalRenames = map[string]string{
 	"python":             "python3",
 	"python-pip":         "python3-pip",
@@ -89,8 +89,8 @@ var globalRenames = map[string]string{
 // jdkPattern — openjdk-<N>-(jdk|jre)[-headless].
 var jdkPattern = regexp.MustCompile(`^openjdk-([0-9]+)-(jdk|jre)(-headless)?$`)
 
-// AptSuggestion — paket nomi asosiy image relizida ma'lum xato bo'lsa — to'g'ri nom. Reliz aniqlanmasa — faqat
-// hamma relizlarda xato nomlar tekshiriladi.
+// AptSuggestion — paket nomi asosiy image relizida ma'lum xato bólsa — tóǵri nom. Reliz aniqlanmasa — faqat
+// hamma relizlarda xato nomlar tekşiriladi.
 func AptSuggestion(base, pkg string) (string, bool) {
 	rel, known := BaseRelease(base)
 	if s, ok := globalRenames[pkg]; ok {
@@ -105,15 +105,15 @@ func AptSuggestion(base, pkg string) (string, bool) {
 	}
 	for _, j := range rel.JDK {
 		if strings.HasPrefix(j, "openjdk-"+m[1]+"-") {
-			return "", false // bu reliz da shu JDK bor
+			return "", false // bu reliz da şu JDK bor
 		}
 	}
-	// Shu turdagi (jdk/jre, headless) eng mos nom.
+	// Şu turdagi (jdk/jre, headless) eng mos nom.
 	suggest := strings.Replace(rel.JDK[0], "-jdk-headless", "-"+m[2]+m[3], 1)
 	return suggest, true
 }
 
-// FactsText — AI taklifi uchun relizlar va paket nomlari (prompt ichida; kod bilan bir manba).
+// FactsText — AI taklifi uçun relizlar va paket nomlari (prompt içida; kod bilan bir manba).
 func FactsText() string {
 	var b strings.Builder
 	b.WriteString("Base image releases and apt package names that EXIST there (use only these JDK/Python names):\n")

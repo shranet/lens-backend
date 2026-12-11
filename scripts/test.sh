@@ -1,7 +1,7 @@
 #!/bin/sh
 # go vet + go test -race haqiqiy postgres:18.6 bilan (vaqtinçalik konteyner va tarmoq, oxirida óçadi).
 # Argument berilsa — go test ga (masalan: scripts/test.sh -run TestAuth ./internal/web).
-# USB modemda: modul keşi tóliq bólsa ishlaydi (GOPROXY=off emas — keşda bólmasa yuklaydi).
+# USB modemda: modul keşi tóliq bólsa işlaydi (GOPROXY=off emas — keşda bólmasa yuklaydi).
 set -eu
 cd "$(dirname "$0")/.."
 name=slens-test-$$

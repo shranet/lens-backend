@@ -155,7 +155,7 @@ func readConf(ctx context.Context, repo, rel, file string) agentapi.Conf {
 	return agentapi.Conf{Present: true, Path: path.Join(rel, file), Text: text, SHA: readconf.SHA(text)}
 }
 
-// project — info va qoidalar (agent ichida).
+// project — info va qoidalar (agent içida).
 type project struct {
 	info    agentapi.ProjectInfo
 	dir     string
@@ -208,7 +208,7 @@ func (a *Agent) loadProject(ctx context.Context, folder string) (*project, error
 	return p, nil
 }
 
-// loadDevbox — devbox.json: avval *-docs repolar (alifbo bo'yicha), keyin papka ózi repo bólsa uning ildizi.
+// loadDevbox — devbox.json: avval *-docs repolar (alifbo bóyiça), keyin papka ózi repo bólsa uning ildizi.
 func (a *Agent) loadDevbox(ctx context.Context, p *project) {
 	for _, r := range docsCandidates(p.info.Repos) {
 		repo := filepath.Join(p.dir, r)

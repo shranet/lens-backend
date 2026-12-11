@@ -1,45 +1,45 @@
 # shellcheck shell=bash disable=SC2034,SC2154
 # Server tomoni: PostgreSQL — faqat deploy_readonly roli, pg_hba bloki va GRANT lar (lens uçun kerakli qismi).
-# PostgreSQL ga qanday ulanishni nishon kutubxonasi beradi (pg_host.sh yoki pg_konteyner.sh):
-#   pg_tayyorligi        — PostgreSQL bormi (yo'q bo'lsa XATO bilan chiqadi)
-#   psql_root [BAZA]     — superuser psql, SQL stdin dan (parol argv da ko'rinmasin)
-#   pg_parol_ishlaydimi USER PAROL — shu parol bilan TCP orqali $db ga ulanish (parol argv da emas)
-#   pg_hba_oqi FAYL / pg_hba_yoz FAYL — pg_hba.conf ni o'qish / stdin dan yozish (FAYL — "SHOW hba_file" yo'li)
-#   pg_ro_mijoz_manzili  — deploy_readonly ulanadigan manzil pg_hba uchun (VDS: 127.0.0.1/32 — ssh tunnel)
-#   pg_ro_ulanadimi USER PAROL — o'sha yo'l bilan (agent ulanadigan) $db ga ulanish
+# PostgreSQL ga qanday ulanişni nişon kutubxonasi beradi (pg_host.sh yoki pg_konteyner.sh):
+#   pg_tayyorligi        — PostgreSQL bormi (yóq bólsa XATO bilan çiqadi)
+#   psql_root [BAZA]     — superuser psql, SQL stdin dan (parol argv da kórinmasin)
+#   pg_parol_ishlaydimi USER PAROL — şu parol bilan TCP orqali $db ga ulaniş (parol argv da emas)
+#   pg_hba_oqi FAYL / pg_hba_yoz FAYL — pg_hba.conf ni óqiş / stdin dan yoziş (FAYL — "SHOW hba_file" yóli)
+#   pg_ro_mijoz_manzili  — deploy_readonly ulanadigan manzil pg_hba uçun (VDS: 127.0.0.1/32 — ssh tunnel)
+#   pg_ro_ulanadimi USER PAROL — óşa yól bilan (agent ulanadigan) $db ga ulaniş
 
 # --- Rol egasi (loyiha) ---
 # Deploy yaratgan har rol (egasi, rollar, guruhlar) izohida loyiha belgisi: "deploy: project <loyiha>". Rol nomlari
-# loyiha nomidan "-" -> "_" bilan yasaladi, shuning uchun ikki loyiha bir xil nom berishi mumkin (adbus + v2_main =
-# adbus-v2 + main -> adbus_v2_main). Begona rolga tegilmaydi — aks holda parolini almashtirib yoki guruh qilib
-# a'zo bo'lib boshqa loyiha bazasini egallash mumkin edi.
+# loyiha nomidan "-" -> "_" bilan yasaladi, şuning uçun ikki loyiha bir xil nom berişi mumkin (adbus + v2_main =
+# adbus-v2 + main -> adbus_v2_main). Begona rolga tegilmaydi — aks holda parolini almaştirib yoki guruh qilib
+# a'zo bólib boşqa loyiha bazasini egallaş mumkin edi.
 pg_loyiha_izohi() { printf 'deploy: project %s' "$1"; }
 
-# --- Faqat o'qish uchun rol (pg_ro.sh: tahlil, lens db-agent) ---
-# Server darajasida bitta rol deploy_readonly: o'zi hech narsani o'qiy olmaydi (pg_read_all_data/pg_monitor yo'q,
-# NOBYPASSRLS; config da bypass_rls bo'lsa BYPASSRLS). Nima o'qilishi — pg_readonly_grants (loyiha config i,
-# pg_ro.sh --project): pg_hba da faqat ro'yxatdagi bazalar va 127.0.0.1, ularda ustun darajasidagi SELECT.
+# --- Faqat óqiş uçun rol (pg_ro.sh: tahlil, lens db-agent) ---
+# Server darajasida bitta rol deploy_readonly: ózi heç narsani óqiy olmaydi (pg_read_all_data/pg_monitor yóq,
+# NOBYPASSRLS; config da bypass_rls bólsa BYPASSRLS). Nima óqilişi — pg_readonly_grants (loyiha config i,
+# pg_ro.sh --project): pg_hba da faqat róyxatdagi bazalar va 127.0.0.1, ularda ustun darajasidagi SELECT.
 # Doimiy parol yóq (lens): rol parolsiz, har sessiyaga yangi parol 10 daqiqaga (cmd_readonly_session, VALID UNTIL).
 PG_RO_USER=deploy_readonly
 PG_RO_IZOH='deploy: readonly (pg_ro.sh)'
-# Rol sozlamalari (ALTER ROLE SET): prodni og'ir so'rovlardan himoya.
+# Rol sozlamalari (ALTER ROLE SET): prodni oǵir sórovlardan himoya.
 PG_RO_SOZLAMALAR='default_transaction_read_only=on idle_in_transaction_session_timeout=60s lock_timeout=5s statement_timeout=60s temp_file_limit=1GB work_mem=32MB'
-# pg_hba.conf boshidagi boshqariladigan blok chegaralari.
+# pg_hba.conf boşidagi boşqariladigan blok çegaralari.
 PG_RO_HBA_BOSHI="# BEGIN $PG_RO_USER (pg_ro.sh)"
 PG_RO_HBA_OXIRI="# END $PG_RO_USER (pg_ro.sh)"
 
 # pg_ro_bormi: rol bormi?
 pg_ro_bormi() { [ "$(printf "SELECT 1 FROM pg_roles WHERE rolname = '%s';\n" "$PG_RO_USER" | psql_root)" = 1 ]; }
 
-# pg_ro_begonami: shu nomli rol bor, lekin uni deploy yaratmagan (izoh belgisi yo'q)?
+# pg_ro_begonami: şu nomli rol bor, lekin uni deploy yaratmagan (izoh belgisi yóq)?
 pg_ro_begonami() {
   pg_ro_bormi && [ "$(printf "SELECT coalesce(shobj_description(oid, 'pg_authid'), '') FROM pg_roles WHERE rolname = '%s';\n" "$PG_RO_USER" | psql_root)" != "$PG_RO_IZOH" ]
 }
 
-# pg_ro_hba_fayli: pg_hba.conf yo'li (host PG; konteynerda — konteyner ichidagi yo'l).
+# pg_ro_hba_fayli: pg_hba.conf yóli (host PG; konteynerda — konteyner içidagi yól).
 pg_ro_hba_fayli() { printf 'SHOW hba_file;\n' | psql_root; }
 
-# pg_ro_muddat DAQIQA: PostgreSQL soati bo'yicha hozir + DAQIQA, UTC, RFC3339 (VALID UNTIL va agent uçun).
+# pg_ro_muddat DAQIQA: PostgreSQL soati bóyiça hozir + DAQIQA, UTC, RFC3339 (VALID UNTIL va agent uçun).
 pg_ro_muddat() {
   printf "SELECT to_char((now() + interval '%s minutes') AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"');\n" "$1" | psql_root
 }
@@ -52,9 +52,9 @@ pg_ro_parol_qoy() {
 }
 
 # pg_readonly_set [BYPASSRLS]: rolni yaratadi (LOGIN PASSWORD NULL) yoki holatini tiklaydi; mavjud rolning paroliga
-# tegmaydi (faqat SCRAM bólmagan eski parol olib taşlanadi). BYPASSRLS=1 — rol RLS siyosatlarini chetlab o'tadi
-# (db-read config da bypass_rls: tenant o'rnatmaydi, aks holda RLS li jadvallarda 0 qator), 0 — NOBYPASSRLS. Natija
-# qatori bilan chiqadi. Ruxsatlarga (pg_hba, GRANT) tegmaydi — ular pg_readonly_grants da (ulaniş sinovi ham ósha yerda).
+# tegmaydi (faqat SCRAM bólmagan eski parol olib taşlanadi). BYPASSRLS=1 — rol RLS siyosatlarini çetlab ótadi
+# (db-read config da bypass_rls: tenant órnatmaydi, aks holda RLS li jadvallarda 0 qator), 0 — NOBYPASSRLS. Natija
+# qatori bilan çiqadi. Ruxsatlarga (pg_hba, GRANT) tegmaydi — ular pg_readonly_grants da (ulaniş sinovi ham óşa yerda).
 pg_readonly_set() {
   local bypass=${1:-0} holat kutilgan s rls
   pg_tayyorligi
@@ -64,7 +64,7 @@ pg_readonly_set() {
     echo "XATO: $PG_RO_USER roli bor, lekin uni deploy yaratmagan — tegilmadi"
     exit 5
   fi
-  # Holat: atributlar (LOGIN, qolganlari yo'q), limit, sozlamalar, parol (yóq yoki SCRAM), a'zoliklar (bo'lmasligi kerak).
+  # Holat: atributlar (LOGIN, qolganlari yóq), limit, sozlamalar, parol (yóq yoki SCRAM), a'zoliklar (bólmasligi kerak).
   holat="SELECT concat_ws(':', concat(rolcanlogin::int, rolsuper::int, rolcreatedb::int, rolcreaterole::int, rolreplication::int, rolbypassrls::int), rolconnlimit, (SELECT string_agg(c, ' ' ORDER BY c) FROM unnest(rolconfig) c), (SELECT CASE WHEN rolpassword IS NULL OR rolpassword LIKE 'SCRAM-SHA-256\$%' THEN 'parol' ELSE 'eski_parol' END FROM pg_authid WHERE oid = r.oid), (SELECT string_agg(g.rolname, ' ' ORDER BY g.rolname) FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid WHERE m.member = r.oid)) FROM pg_roles r WHERE rolname = '$PG_RO_USER';"
   kutilgan="10000$bypass:3:$PG_RO_SOZLAMALAR:parol"
   rls=NOBYPASSRLS
@@ -91,18 +91,18 @@ pg_readonly_set() {
     printf 'ALTER ROLE %s RESET ALL;\n' "$PG_RO_USER"
     for s in $PG_RO_SOZLAMALAR; do printf "ALTER ROLE %s SET %s = '%s';\n" "$PG_RO_USER" "${s%%=*}" "${s#*=}"; done
   } | psql_root >/dev/null
-  # Hamma a'zoliklar olib tashlanadi (pg_read_all_data, pg_monitor — eski versiyadan — va boshqalar).
+  # Hamma a'zoliklar olib taşlanadi (pg_read_all_data, pg_monitor — eski versiyadan — va boşqalar).
   for s in $(printf "SELECT g.rolname FROM pg_auth_members m JOIN pg_roles g ON g.oid = m.roleid JOIN pg_roles u ON u.oid = m.member WHERE u.rolname = '%s';\n" "$PG_RO_USER" | psql_root); do
     printf 'REVOKE %s FROM %s;\n' "$s" "$PG_RO_USER" | psql_root
-    echo "readonly: a'zolik olib tashlandi: $s"
+    echo "readonly: a'zolik olib taşlandi: $s"
   done
 
-  [ "$(printf '%s\n' "$holat" | psql_root)" = "$kutilgan" ] || { echo "XATO: $PG_RO_USER sozlamalari qo'llanmadi"; exit 5; }
+  [ "$(printf '%s\n' "$holat" | psql_root)" = "$kutilgan" ] || { echo "XATO: $PG_RO_USER sozlamalari qóllanmadi"; exit 5; }
   echo "readonly rol tayyor: $PG_RO_USER, $rls (ruxsatlar: pg_ro.sh --project)"
   echo "NATIJA=ozgartirildi"
 }
 
-# pg_ro_massiv QIYMAT...: SQL text[] literal (qiymatlar tekshirilgan: [A-Za-z0-9_*|]).
+# pg_ro_massiv QIYMAT...: SQL text[] literal (qiymatlar tekşirilgan: [A-Za-z0-9_*|]).
 pg_ro_massiv() {
   if [ $# = 0 ]; then printf "'{}'::text[]"; return; fi
   printf "ARRAY['%s'" "$1"; shift
@@ -110,10 +110,10 @@ pg_ro_massiv() {
   printf ']::text[]'
 }
 
-# pg_ro_sync_sql QOLLASH ROYXATDA YASHIRIN OCHIQ: bitta bazada rol ruxsatlarini solishtiradi (QOLLASH=true — tuzatadi).
-# YASHIRIN — 'sxema|jadval|ustun' (sxema/jadval * bo'lishi mumkin), OCHIQ — 'turi|sxema|nom' (v, m, f) massivlari.
-# Chiqish qatorlari: "ozgardi X", "sxema X", "ochiq_qoldi X" (yashirin ustun boshqa yo'l bilan — PUBLIC — o'qiladi),
-# "diqqat ...", "jami ...". QOLLASH da ochiq_qoldi bo'lsa — EXCEPTION (tranzaksiya qaytadi).
+# pg_ro_sync_sql QOLLASH ROYXATDA YASHIRIN OCHIQ: bitta bazada rol ruxsatlarini soliştiradi (QOLLASH=true — tuzatadi).
+# YASHIRIN — 'sxema|jadval|ustun' (sxema/jadval * bólişi mumkin), OCHIQ — 'turi|sxema|nom' (v, m, f) massivlari.
+# Çiqiş qatorlari: "ozgardi X", "sxema X", "ochiq_qoldi X" (yaşirin ustun boşqa yól bilan — PUBLIC — óqiladi),
+# "diqqat ...", "jami ...". QOLLASH da ochiq_qoldi bólsa — EXCEPTION (tranzaksiya qaytadi).
 pg_ro_sync_sql() {
   cat <<'SQL'
 CREATE FUNCTION pg_temp.ro_sync(qollash boolean, royxatda boolean, yashirin text[], ochiq text[]) RETURNS SETOF text
@@ -125,9 +125,9 @@ DECLARE
   ozgarish boolean := false;
   qolgan text[];
 BEGIN
-  IF ro IS NULL THEN RAISE EXCEPTION 'deploy_readonly yo''q'; END IF;
-  -- Kerakli holat: (jadval, ustun) — ota jadval va oddiy jadvallar (partition siz), ro'yxatdagi view/matview/foreign;
-  -- yashirin ustunlarsiz. Ro'yxatda bo'lmagan bazada — bo'sh (hamma ruxsat olinadi).
+  IF ro IS NULL THEN RAISE EXCEPTION 'deploy_readonly yóq'; END IF;
+  -- Kerakli holat: (jadval, ustun) — ota jadval va oddiy jadvallar (partition siz), róyxatdagi view/matview/foreign;
+  -- yaşirin ustunlarsiz. Róyxatda bólmagan bazada — bóş (hamma ruxsat olinadi).
   CREATE TEMP TABLE ro_k ON COMMIT DROP AS
     SELECT c.oid AS rel, a.attname::text AS ustun, a.attnum AS tartib
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute a ON a.attrelid = c.oid
@@ -164,7 +164,7 @@ BEGIN
     END IF;
   END LOOP;
 
-  -- Sxemalar: ochiq jadvali bor sxemaga faqat USAGE.
+  -- Sxemalar: oçiq jadvali bor sxemaga faqat USAGE.
   FOR r IN
     WITH k AS (SELECT DISTINCT c.relnamespace AS nsp, 'USAGE'::text AS p FROM ro_k JOIN pg_class c ON c.oid = ro_k.rel),
          h AS (SELECT n.oid AS nsp, x.privilege_type AS p FROM pg_namespace n, aclexplode(n.nspacl) x
@@ -183,7 +183,7 @@ BEGIN
 
   IF NOT royxatda THEN RETURN; END IF;
 
-  -- Tekshiruv: rol kerakli ustunlardan boshqasini o'qiy oladimi (PUBLIC, boshqa grantor, a'zolik orqali)?
+  -- Tekşiruv: rol kerakli ustunlardan boşqasini óqiy oladimi (PUBLIC, boşqa grantor, a'zolik orqali)?
   IF qollash OR NOT ozgarish THEN
     SELECT array_agg(format('%I.%I.%I', n.nspname, c.relname, a.attname) ORDER BY 1) INTO qolgan
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace JOIN pg_attribute a ON a.attrelid = c.oid
@@ -191,18 +191,18 @@ BEGIN
       AND n.nspname <> 'information_schema' AND n.nspname NOT LIKE 'pg\_%'
       AND has_schema_privilege(ro, n.oid, 'USAGE') AND has_column_privilege(ro, c.oid, a.attnum, 'SELECT')
       AND NOT EXISTS (SELECT 1 FROM ro_k WHERE ro_k.rel = c.oid AND ro_k.ustun = a.attname)
-      -- extension obyektlari (PostGIS geometry_columns, pg_stat_statements...) — PUBLIC ga extension o'zi beradi; ilova
-      -- ma'lumoti emas (metadata). Ilovaning o'z jadval/view lari tekshiriladi.
+      -- extension obyektlari (PostGIS geometry_columns, pg_stat_statements...) — PUBLIC ga extension ózi beradi; ilova
+      -- ma'lumoti emas (metadata). Ilovaning óz jadval/view lari tekşiriladi.
       AND NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_class'::regclass AND d.objid = c.oid AND d.deptype = 'e');
     IF qolgan IS NOT NULL THEN
       IF qollash THEN
-        RAISE EXCEPTION 'ochiq_qoldi: % (PUBLIC yoki boshqa rol bergan ruxsat)', array_to_string(qolgan, ' ');
+        RAISE EXCEPTION 'ochiq_qoldi: % (PUBLIC yoki boşqa rol bergan ruxsat)', array_to_string(qolgan, ' ');
       END IF;
       RETURN QUERY SELECT 'ochiq_qoldi ' || q FROM unnest(qolgan) q;
     END IF;
   END IF;
 
-  -- Ogohlantirishlar: hech narsaga mos kelmagan qoida (xato yozilgan nom = yashirilmagan ustun), maxfiyga o'xshash ochiq ustun.
+  -- Ogohlantirişlar: heç narsaga mos kelmagan qoida (xato yozilgan nom = yaşirilmagan ustun), maxfiyga óxşaş oçiq ustun.
   RETURN QUERY
     SELECT 'diqqat hide topilmadi: ' || replace(h, '|', '.') FROM unnest(yashirin) h
     WHERE h NOT LIKE '%*%' AND NOT EXISTS (
@@ -214,14 +214,14 @@ BEGIN
     WHERE NOT EXISTS (SELECT 1 FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
                       WHERE (c.relkind::text || '|' || n.nspname || '|' || c.relname) = o);
   RETURN QUERY
-    SELECT format('diqqat maxfiyga o''xshaydi (kerak bo''lsa hide): %I.%I.%I', n.nspname, c.relname, k.ustun)
+    SELECT format('diqqat maxfiyga óxşaydi (kerak bólsa hide): %I.%I.%I', n.nspname, c.relname, k.ustun)
     FROM ro_k k JOIN pg_class c ON c.oid = k.rel JOIN pg_namespace n ON n.oid = c.relnamespace
     WHERE k.ustun ~* '(pass|pwd|token|secret|hash|salt|api_?key|private|otp|cvv|card|session|cookie|jwt|credential)'
     ORDER BY 1;
-  -- SECURITY DEFINER funksiya egasi huquqi bilan o'qiydi (yashirin ustunni ham) — EXECUTE PUBLIC da, roldan yopib
-  -- bo'lmaydi; lens ilova funksiyalarini chaqirtirmaydi, bu yerda faqat ogohlantirish.
+  -- SECURITY DEFINER funksiya egasi huquqi bilan óqiydi (yaşirin ustunni ham) — EXECUTE PUBLIC da, roldan yopib
+  -- bólmaydi; lens ilova funksiyalarini çaqirtirmaydi, bu yerda faqat ogohlantiriş.
   RETURN QUERY
-    SELECT format('diqqat security definer (egasi huquqi bilan o''qiydi): %I.%I(%s)', n.nspname, p.proname,
+    SELECT format('diqqat security definer (egasi huquqi bilan óqiydi): %I.%I(%s)', n.nspname, p.proname,
                   pg_get_function_identity_arguments(p.oid))
     FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
     WHERE p.prosecdef AND n.nspname <> 'information_schema' AND n.nspname NOT LIKE 'pg\_%'
@@ -234,29 +234,29 @@ SQL
   printf "SELECT * FROM pg_temp.ro_sync(%s, %s, %s, %s);\n" "$1" "$2" "$3" "$4"
 }
 
-# pg_ro_hba_blok BAZALAR MANZIL: pg_hba.conf dagi (birinchi qoidadan oldin) blok — rol faqat shu bazalarga, faqat
-# MANZIL dan (pg_ro_mijoz_manzili: VDS — 127.0.0.1/32, ssh tunnel), parol SCRAM bilan; qolgan har qanday ulanish
-# (boshqa baza, boshqa manzil, unix socket) — reject.
+# pg_ro_hba_blok BAZALAR MANZIL: pg_hba.conf dagi (birinçi qoidadan oldin) blok — rol faqat şu bazalarga, faqat
+# MANZIL dan (pg_ro_mijoz_manzili: VDS — 127.0.0.1/32, ssh tunnel), parol SCRAM bilan; qolgan har qanday ulaniş
+# (boşqa baza, boşqa manzil, unix socket) — reject.
 pg_ro_hba_blok() {
   local d ruxsat=""
   for d in $1; do ruxsat="${ruxsat:+$ruxsat,}\"$d\""; done
   echo "$PG_RO_HBA_BOSHI"
-  echo "# faqat $PG_RO_USER (lens AI, faqat o'qish): ruxsat ~/.config/lens-deploy-agent/db/*.conf dagi bazalarga. Qo'lda o'zgartirmang."
+  echo "# faqat $PG_RO_USER (lens AI, faqat óqiş): ruxsat ~/.config/lens-deploy-agent/db/*.conf dagi bazalarga. Qólda ózgartirmang."
   [ -n "$ruxsat" ] && printf 'host\t%s\t%s\t%s\tscram-sha-256\n' "$ruxsat" "$PG_RO_USER" "$2"
   printf 'host\tall\t%s\tall\treject\n' "$PG_RO_USER"
   printf 'local\tall\t%s\treject\n' "$PG_RO_USER"
   echo "$PG_RO_HBA_OXIRI"
 }
 
-# pg_ro_hba_set BAZALAR: blokni pg_hba.conf ga — bosh izohlardan keyin, birinchi qoidadan oldin — yozadi (eski blok o'rniga). O'zgarmasa 1 qaytaradi.
-# Yangi faylda pg_hba_file_rules xatosi ko'paysa — eski fayl qaytariladi (XATO).
+# pg_ro_hba_set BAZALAR: blokni pg_hba.conf ga — boş izohlardan keyin, birinçi qoidadan oldin — yozadi (eski blok órniga). Ózgarmasa 1 qaytaradi.
+# Yangi faylda pg_hba_file_rules xatosi kópaysa — eski fayl qaytariladi (XATO).
 pg_ro_hba_set() {
   local fayl eski yangi oldin keyin manzil
   fayl=$(pg_ro_hba_fayli)
   manzil=$(pg_ro_mijoz_manzili) || { echo "XATO: $PG_RO_USER ulanadigan manzil aniqlanmadi"; exit 5; }
   eski=$(pg_hba_oqi "$fayl")
-  # Eski blok (va undan keyingi bo'sh qator) olib tashlanadi; yangisi bosh izohlardan keyin — birinchi qoida qatori
-  # (va uning ustidagi izoh paragrafi) oldiga, bo'sh qatorlar bilan ajratib. Qoidasi yo'q fayl — oxiriga.
+  # Eski blok (va undan keyingi bóş qator) olib taşlanadi; yangisi boş izohlardan keyin — birinçi qoida qatori
+  # (va uning ustidagi izoh paragrafi) oldiga, bóş qatorlar bilan ajratib. Qoidasi yóq fayl — oxiriga.
   yangi=$(printf '%s\n' "$eski" | HBA_BOSHI="$PG_RO_HBA_BOSHI" HBA_OXIRI="$PG_RO_HBA_OXIRI" HBA_BLOK="$(pg_ro_hba_blok "$1" "$manzil")" awk '
     BEGIN { b = ENVIRON["HBA_BOSHI"]; o = ENVIRON["HBA_OXIRI"]; blok = ENVIRON["HBA_BLOK"] }
     $0 == b { s = 1; next }
@@ -282,31 +282,31 @@ pg_ro_hba_set() {
   if [ "$keyin" -gt "$oldin" ]; then
     printf '%s\n' "$eski" | pg_hba_yoz "$fayl"
     printf "SELECT line_number || ': ' || error FROM pg_hba_file_rules WHERE error IS NOT NULL;\n" | psql_root || true
-    echo "XATO: pg_hba.conf xato bo'lib qoldi — eski fayl qaytarildi"
+    echo "XATO: pg_hba.conf xato bólib qoldi — eski fayl qaytarildi"
     exit 5
   fi
   printf 'SELECT pg_reload_conf();\n' | psql_root >/dev/null
   echo "pg_hba: $PG_RO_USER faqat [$1] ga, ${manzil%/32} dan ($fayl)"
 }
 
-# pg_readonly_grants QOIDALAR: rol ruxsatlarini loyiha config i bo'yicha o'rnatadi (pg_ro.sh --project).
-# QOIDALAR qatorlari (tekshirilgan): "db BAZA", "hide BAZA SXEMA JADVAL USTUN", "open BAZA TURI SXEMA NOM" (v|m|f).
-# Natija qatori bilan chiqadi.
+# pg_readonly_grants QOIDALAR: rol ruxsatlarini loyiha config i bóyiça órnatadi (pg_ro.sh --project).
+# QOIDALAR qatorlari (tekşirilgan): "db BAZA", "hide BAZA SXEMA JADVAL USTUN", "open BAZA TURI SXEMA NOM" (v|m|f).
+# Natija qatori bilan çiqadi.
 pg_readonly_grants() {
   local qoidalar=$1 bazalar d royxatda yashirin ochiq natija ozgardi=0 parol sinov
   pg_tayyorligi
-  pg_ro_bormi || { echo "XATO: $PG_RO_USER yo'q (avval postgresql_readonly_set)"; exit 4; }
+  pg_ro_bormi || { echo "XATO: $PG_RO_USER yóq (avval postgresql_readonly_set)"; exit 4; }
   if pg_ro_begonami; then echo "XATO: $PG_RO_USER roli deploy niki emas — tegilmadi"; exit 5; fi
   bazalar=$(printf '%s\n' "$qoidalar" | awk '$1 == "db" { print $2 }' | sort -u | tr '\n' ' ')
   for d in $bazalar; do
     [ "$(printf "SELECT 1 FROM pg_database WHERE datname = '%s' AND NOT datistemplate AND datallowconn;\n" "$d" | psql_root)" = 1 ] \
-      || { echo "XATO: baza yo'q: $d"; exit 4; }
+      || { echo "XATO: baza yóq: $d"; exit 4; }
   done
 
-  # 1. pg_hba: boshqa bazalar va tashqi manzillar yopiq.
+  # 1. pg_hba: boşqa bazalar va taşqi manzillar yopiq.
   if pg_ro_hba_set "$bazalar"; then ozgardi=1; fi
 
-  # 2. CONNECT: ro'yxatdagilarga beriladi, qolganlaridagi (eski versiya bergan) olinadi.
+  # 2. CONNECT: róyxatdagilarga beriladi, qolganlaridagi (eski versiya bergan) olinadi.
   for d in $(printf "SELECT datname FROM pg_database WHERE NOT datistemplate ORDER BY 1;\n" | psql_root); do
     case " $bazalar " in
       *" $d "*)
@@ -322,42 +322,42 @@ pg_readonly_grants() {
     esac
   done
 
-  # 3. Har bazada jadval/ustun ruxsatlari (ro'yxatda yo'q bazada — hammasi olinadi).
+  # 3. Har bazada jadval/ustun ruxsatlari (róyxatda yóq bazada — hammasi olinadi).
   for d in $(printf "SELECT datname FROM pg_database WHERE NOT datistemplate AND datallowconn ORDER BY 1;\n" | psql_root); do
     royxatda=false
     case " $bazalar " in *" $d "*) royxatda=true ;; esac
-    set -f  # "*|users|token" glob bo'lib ochilmasin
-    # shellcheck disable=SC2046  # qiymatlarda bo'sh joy yo'q (tekshirilgan)
+    set -f  # "*|users|token" glob bólib oçilmasin
+    # shellcheck disable=SC2046  # qiymatlarda bóş joy yóq (tekşirilgan)
     yashirin=$(pg_ro_massiv $(printf '%s\n' "$qoidalar" | awk -v d="$d" '$1 == "hide" && $2 == d { print $3 "|" $4 "|" $5 }' | sort -u))
     # shellcheck disable=SC2046
     ochiq=$(pg_ro_massiv $(printf '%s\n' "$qoidalar" | awk -v d="$d" '$1 == "open" && $2 == d { print $3 "|" $4 "|" $5 }' | sort -u))
     set +f
     natija=$(pg_ro_sync_sql false "$royxatda" "$yashirin" "$ochiq" | psql_root "$d" 2>&1) \
-      || { printf '%s\n' "$natija" | tail -n 5; echo "XATO: $d: ruxsatlarni tekshirib bo'lmadi"; exit 5; }
+      || { printf '%s\n' "$natija" | tail -n 5; echo "XATO: $d: ruxsatlarni tekşirib bólmadi"; exit 5; }
     if printf '%s\n' "$natija" | grep -qE '^(ozgardi|sxema) '; then
       natija=$(pg_ro_sync_sql true "$royxatda" "$yashirin" "$ochiq" | psql_root "$d" 2>&1) \
-        || { printf '%s\n' "$natija" | grep -E 'ERROR|ochiq_qoldi' | sed "s/^/$d: /"; echo "XATO: $d: ruxsatlar qo'llanmadi (hech narsa o'zgarmadi)"; exit 5; }
-      printf '%s\n' "$natija" | grep -cE '^(ozgardi|sxema) ' | sed "s/^/$d: o'zgargan obyektlar: /"
+        || { printf '%s\n' "$natija" | grep -E 'ERROR|ochiq_qoldi' | sed "s/^/$d: /"; echo "XATO: $d: ruxsatlar qóllanmadi (heç narsa ózgarmadi)"; exit 5; }
+      printf '%s\n' "$natija" | grep -cE '^(ozgardi|sxema) ' | sed "s/^/$d: ózgargan obyektlar: /"
       ozgardi=1
     fi
     if printf '%s\n' "$natija" | grep -q '^ochiq_qoldi '; then
       printf '%s\n' "$natija" | grep '^ochiq_qoldi ' | sed "s/^/$d: /"
-      echo "XATO: $d: yashirin ustunlar baribir o'qiladi (PUBLIC yoki boshqa rol bergan ruxsat — ilova egasi REVOKE qilsin)"
+      echo "XATO: $d: yaşirin ustunlar baribir óqiladi (PUBLIC yoki boşqa rol bergan ruxsat — ilova egasi REVOKE qilsin)"
       exit 5
     fi
     [ "$royxatda" = true ] && printf '%s\n' "$natija" | grep -E '^(diqqat|jami) ' | sed "s/^/$d: /"
   done
 
-  # 4. Ulanish tekshiruvi: ro'yxatdagi bazaga kiradi, boshqasiga (template1) — yo'q. Reload asinxron. Parol —
+  # 4. Ulaniş tekşiruvi: róyxatdagi bazaga kiradi, boşqasiga (template1) — yóq. Reload asinxron. Parol —
   # vaqtinçalik (2 daqiqa); agent keşidagi sessiya paroli bekor bóladi (agent «Qóllaş» dan keyin yangisini oladi).
   parol=$(openssl rand -hex 24)
   pg_ro_parol_qoy "$parol" "$(pg_ro_muddat 2)"
   db=template1
   for sinov in 1 2 3 4 5; do pg_ro_ulanadimi "$PG_RO_USER" "$parol" || break; sleep 1; done
-  if pg_ro_ulanadimi "$PG_RO_USER" "$parol"; then echo "XATO: $PG_RO_USER ro'yxatda yo'q bazaga ulanmoqda (pg_hba?)"; exit 5; fi
+  if pg_ro_ulanadimi "$PG_RO_USER" "$parol"; then echo "XATO: $PG_RO_USER róyxatda yóq bazaga ulanmoqda (pg_hba?)"; exit 5; fi
   if [ -n "$bazalar" ]; then
     db=${bazalar%% *}
-    pg_ro_ulanadimi "$PG_RO_USER" "$parol" || { echo "XATO: $PG_RO_USER bilan $db ga ulanib bo'lmadi"; exit 5; }
+    pg_ro_ulanadimi "$PG_RO_USER" "$parol" || { echo "XATO: $PG_RO_USER bilan $db ga ulanib bólmadi"; exit 5; }
   fi
 
   echo "readonly ruxsatlar: [${bazalar% }]"

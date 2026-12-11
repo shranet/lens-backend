@@ -16,7 +16,7 @@ import (
 	"github.com/shranet/lens-backend/internal/agentapi"
 )
 
-// testHostKey — haqiqiy ssh-ed25519 ochiq kalit tanasi (base64): uzunlik prefiksli tur, keyin kalit.
+// testHostKey — haqiqiy ssh-ed25519 oçiq kalit tanasi (base64): uzunlik prefiksli tur, keyin kalit.
 func testHostKey(t *testing.T) string {
 	pub, _, err := ed25519.GenerateKey(nil)
 	if err != nil {
@@ -114,7 +114,7 @@ func TestReadonlySession(t *testing.T) {
 	if !strings.Contains(string(script), "pg_ro_parol_qoy \"$parol\" \"$muddat\"") {
 		t.Fatal("cmd_readonly_session yuborilmadi")
 	}
-	// Keşdan (ssh qayta chaqirilmaydi); «Qóllaş» dan keyin drop — yangisi olinadi.
+	// Keşdan (ssh qayta çaqirilmaydi); «Qóllaş» dan keyin drop — yangisi olinadi.
 	_ = os.Remove(filepath.Join(out, "script"))
 	if _, err := a.readonlyCreds(context.Background(), tg); err != nil {
 		t.Fatal(err)
@@ -130,7 +130,7 @@ func TestReadonlySession(t *testing.T) {
 		t.Fatal("drop dan keyin yangi sessiya olinmadi")
 	}
 	if _, err := parseSession("PG_READONLY_USER=x\n"); err == nil {
-		t.Fatal("parolsiz chiqiş o'tdi")
+		t.Fatal("parolsiz çiqiş ótdi")
 	}
 }
 
@@ -142,12 +142,12 @@ func TestScripts(t *testing.T) {
 	}
 	write(t, filepath.Join(dir, "cmd_readonly_set.sh"), "echo ózgargan\n")
 	_ = os.Remove(filepath.Join(dir, "logs.sh"))
-	write(t, filepath.Join(dir, "boshqa.sh"), "x\n")
+	write(t, filepath.Join(dir, "extra.sh"), "x\n")
 	st := map[string]agentapi.ScriptFile{}
 	for _, f := range a.scripts(context.Background()).Files {
 		st[f.Name] = f
 	}
-	if st["base.sh"].Status != agentapi.ScriptOK || st["logs.sh"].Status != agentapi.ScriptMissing || st["boshqa.sh"].Status != agentapi.ScriptExtra {
+	if st["base.sh"].Status != agentapi.ScriptOK || st["logs.sh"].Status != agentapi.ScriptMissing || st["extra.sh"].Status != agentapi.ScriptExtra {
 		t.Fatalf("holatlar: %+v", st)
 	}
 	d := st["cmd_readonly_set.sh"]
@@ -172,7 +172,7 @@ func TestScriptDetail(t *testing.T) {
 	}
 	write(t, filepath.Join(dir, "cmd_readonly_set.sh"), "echo ózgargan\n")
 	_ = os.Remove(filepath.Join(dir, "logs.sh"))
-	write(t, filepath.Join(dir, "boshqa.sh"), "x\n")
+	write(t, filepath.Join(dir, "extra.sh"), "x\n")
 	srv := httptest.NewServer(a.routes())
 	t.Cleanup(srv.Close)
 	get := func(path string, out any) int {
@@ -202,7 +202,7 @@ func TestScriptDetail(t *testing.T) {
 		t.Fatalf("missing: %+v", d)
 	}
 	d = agentapi.ScriptDetail{}
-	if get("/v1/scripts/boshqa.sh", &d); d.Status != agentapi.ScriptExtra || d.Reference != nil || *d.Installed != "x\n" {
+	if get("/v1/scripts/extra.sh", &d); d.Status != agentapi.ScriptExtra || d.Reference != nil || *d.Installed != "x\n" {
 		t.Fatalf("extra: %+v", d)
 	}
 	var sc agentapi.Scripts
@@ -212,7 +212,7 @@ func TestScriptDetail(t *testing.T) {
 			t.Fatalf("list role: %+v", f)
 		}
 	}
-	// Nomaʼlum nom, yól ajratgiç, nuqta — not_found; papka tashqarisidagi fayl óqilmaydi.
+	// Nomaʼlum nom, yól ajratgiç, nuqta — not_found; papka taşqarisidagi fayl óqilmaydi.
 	write(t, filepath.Join(filepath.Dir(dir), "sir.sh"), "secret\n")
 	for _, name := range []string{"yoq.sh", "..%2Fsir.sh", "%2E%2E%2Fsir.sh", "Base.sh", "base.sh.bak", ".sh"} {
 		var f agentapi.Failure

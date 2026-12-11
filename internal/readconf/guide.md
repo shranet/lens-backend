@@ -7,7 +7,7 @@ Docs repo şu tartibda tanlanadi:
 2. nomi `docs` bilan tugaydigan repo (masalan `smsdocs`);
 3. papkaning ózi, agar u git repo bólsa.
 
-Papkaning ózi repo bólib, içida boşqa repolar bólsa (workspace), ichki repolar ham hisobga olinadi.
+Papkaning ózi repo bólib, içida boşqa repolar bólsa (workspace), içki repolar ham hisobga olinadi.
 
 slens faylni git dagi **commit qilingan** holatidan (HEAD) óqiydi. Saqlanmagan yoki commit qilinmagan ózgariş kórinmaydi.
 
@@ -17,11 +17,11 @@ Faylni commit qiliş hali uni yoqmaydi. Admin panelda proyektning **Ma'lumot** b
 
 1. Kod va migratsiyalarni óqing: qaysi bazalar bor, qaysi jadval va ustunlar maxfiy.
 2. Faylni yozing.
-3. `read_conf_check` ni çaqiring. Unga proyekt nomini va yangi matnni (`db_read` va/yoki `log_read`) bering. `ok: true` bólguncha va har bir `warnings` ni kórib çiqquncha tuzating.
+3. `read_conf_check` ni çaqiring. Unga proyekt nomini va yangi matnni (`db_read` va/yoki `log_read`) bering. `ok: true` bólgunça va har bir `warnings` ni kórib çiqqunça tuzating.
 4. Commit qiling va push qiling.
 5. Hisobotda foydalanuvçiga quyidagilarni ayting:
    - faylning diff i;
-   - fayl admin «Qóllaş» ni bosgandan keyin kuçga kiriği. `read_conf_check` matnsiz çaqirilsa, `git` va `applied` maydonlarida holat kórinadi.
+   - fayl admin «Qóllaş» ni bosgandan keyin kuçga kirişi. `read_conf_check` matnsiz çaqirilsa, `git` va `applied` maydonlarida holat kórinadi.
 6. Fayl qóllangandan keyin tekşiring:
    - baza uçun: `db_list` → `db_schema`;
    - loglar uçun: `prod_logs` ni `sources: ["overview"]` bilan çaqiring.
@@ -31,7 +31,7 @@ Faylni commit qiliş hali uni yoqmaydi. Admin panelda proyektning **Ma'lumot** b
 Qoidalar:
 - Bir qator — bitta qoida. Maydonlar bóşliq bilan ajratiladi.
 - `#` dan keyingi matn izoh.
-- Nomlar PostgreSQL dagidek yoziladi: `[A-Za-z_][A-Za-z0-9_]*`. Qoştırnoq işlatilmaydi.
+- Nomlar PostgreSQL dagidek yoziladi: `[A-Za-z_][A-Za-z0-9_]*`. Qóştirnoq işlatilmaydi.
 - Bitta xato qator yoki nomaʼlum kalit sóz butun faylni rad etadi.
 - Faylga sir yozilmaydi, faqat nomlar.
 
@@ -39,10 +39,10 @@ Qoidalar:
 # shop (slens)
 db       shop_main                      # óqiladigan baza: PG dagi aniq nomi, * emas
 db       shop_stat
-hide     *          public.users.password_hash   # * — ro'yxatdagi har bir baza
+hide     *          public.users.password_hash   # * — róyxatdagi har bir baza
 hide     shop_main  public.*.token               # * — har bir jadval (sxema ham * bólişi mumkin)
 hide     shop_main  public.sessions.payload
-view     shop_main  public.v_daily_sales         # view faqat ro'yxatda bólsa oçiq
+view     shop_main  public.v_daily_sales         # view faqat róyxatda bólsa oçiq
 matview  shop_main  public.mv_stats
 foreign  shop_main  public.ext_orders
 # bypass_rls                                     # kamdan-kam: pastga qarang
@@ -50,12 +50,12 @@ foreign  shop_main  public.ext_orders
 
 Kalit sózlar:
 
-| Kalit | Ko'rinişi | Maʼnosi |
+| Kalit | Kórinişi | Maʼnosi |
 |---|---|---|
 | `db` | `db BAZA` | Bazani óqişga oçadi. Kamida bitta bólişi şart. Bazaning jadvallari va partitionlari oçiq, faqat `hide` dagi ustunlar yopiq. |
-| `hide` | `hide BAZA\|* SXEMA\|*.JADVAL\|*.USTUN` | Ustun hech qaçon óqilmaydi. Ustun nomi `*` bólmaydi. Ro'yxatdagi view, matview va foreign jadvallarga ham ta'sir qiladi. |
-| `view` / `matview` / `foreign` | `view BAZA SXEMA.NOM` | View, materialized view yoki foreign jadval. Standart holatda yopiq, faqat şu qator bilan oçiladi. Baza `db` ro'yxatida bólişi kerak. |
-| `bypass_rls` | `bypass_rls` | deploy_readonly rolini RLS siyosatlarini çetlab óǵtadigan qiladi. Rol server başiga bitta, şuning uçun şu serverdagi barcha proyektlarga ta'sir qiladi. Faqat egasi roziligi bilan. |
+| `hide` | `hide BAZA\|* SXEMA\|*.JADVAL\|*.USTUN` | Ustun heç qaçon óqilmaydi. Ustun nomi `*` bólmaydi. Róyxatdagi view, matview va foreign jadvallarga ham ta'sir qiladi. |
+| `view` / `matview` / `foreign` | `view BAZA SXEMA.NOM` | View, materialized view yoki foreign jadval. Standart holatda yopiq, faqat şu qator bilan oçiladi. Baza `db` róyxatida bólişi kerak. |
+| `bypass_rls` | `bypass_rls` | deploy_readonly rolini RLS siyosatlarini çetlab ótadigan qiladi. Rol server başiga bitta, şuning uçun şu serverdagi barça proyektlarga ta'sir qiladi. Faqat egasi roziligi bilan. |
 | `server` | — | Eski format. E'tiborsiz qoladi, olib taşlang: server panelda biriktiriladi. |
 
 ### Nimani yopiş kerak (hide)
@@ -66,7 +66,7 @@ Har doim yopiladi: autentifikatsiya va sirlar.
 - OTP va tasdiqlaş kodlari;
 - API kalitlar, maxfiy kalitlar, webhook sirlari;
 - karta maʼlumoti;
-- faqat server biliği kerak bólgan har qanday maʼlumot.
+- faqat server bilişi kerak bólgan har qanday maʼlumot.
 
 Ularni modellar, migratsiyalar, `$hidden` maydonlari va `password`, `token`, `secret`, `otp`, `key` kabi nomlar orqali qidiring.
 
@@ -78,13 +78,13 @@ View va matview manba jadvallarini **egasining huquqi** bilan óqiydi. Ular yopi
 
 Foreign jadval boşqa serverni saqlangan login va parol bilan óqiydi.
 
-Şuning uçun ularni ro'yxatga qóşişdan oldin:
+Şuning uçun ularni róyxatga qóşişdan oldin:
 - taʼrifini tekşiring (migratsiyadagi `CREATE VIEW`);
 - manba ustunlaridan yopiqlarini `hide` bilan view ning óz ustun nomi orqali yoping.
 
 ### Muhim
 
-- Ruxsatlar «Qóllaş» paytida beriladi. Qóllaşdan keyin yaratilgan yangi jadval yoki ustun yopiq qoladi, toki admin yana «Qóllaş» ni bosmaguncha. Migratsiya qóşsangiz, foydalanuvçiga ayting.
+- Ruxsatlar «Qóllaş» paytida beriladi. Qóllaşdan keyin yaratilgan yangi jadval yoki ustun yopiq qoladi, toki admin yana «Qóllaş» ni bosmagunça. Migratsiya qóşsangiz, foydalanuvçiga ayting.
 - Bitta serverda bir neçta proyekt bólsa, rol ham bitta: slens ularning qóllangan qoidalarini birlaştiradi.
 - Baza nomi PG dagi nom bilan aniq bir xil bólişi kerak, odatda `<deploy.json project.name>_<databases[].id>`. Aniq bilmasangiz, foydalanuvçidan sórang. Notóǵri nom «Qóllaş» paytida xato beradi.
 - `db_query` faqat bitta SELECT bajaradi. Yopiq ustunga murojaat (`SELECT *` ham) `permission denied` beradi.

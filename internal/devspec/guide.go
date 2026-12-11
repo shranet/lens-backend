@@ -15,7 +15,7 @@ var CodeText = map[string]string{
 	CodeVersion:    "versiya formati: go 1.X.Y, node X.Y.Z",
 	CodeApt:        "paket nomi yaroqsiz ([a-z0-9][a-z0-9+.-]*)",
 	CodeEnvKey:     "env nomi yaroqsiz yoki ta'qiqlangan (tizim/toolchain/proksi ózgaruvçisi)",
-	CodeEnvValue:   "env qiymati yaroqsiz (bosma ASCII, qoştırnoq, \\, $ va ` siz, 1024 belgigaça)",
+	CodeEnvValue:   "env qiymati yaroqsiz (bosma ASCII, qóştirnoq, \\, $ va ` siz, 1024 belgigaça)",
 	CodeTooMany:    "juda kóp element (apt ≤ 64, env ≤ 50)",
 	CodeDup:        "takror element",
 	CodeReserved:   "band qilingan nom",

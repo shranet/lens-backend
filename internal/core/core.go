@@ -1,4 +1,4 @@
-// Package core — panel API va MCP uçun umumiy mantiq: kim qaysi proyektni kóradi, cheklovlar, audit, agentga sórov.
+// Package core — panel API va MCP uçun umumiy mantiq: kim qaysi proyektni kóradi, çeklovlar, audit, agentga sórov.
 package core
 
 import (
@@ -122,7 +122,7 @@ func (c *Core) Server(ctx context.Context, p db.Project) (agentapi.Server, error
 	return agentapi.Server{Name: s.Name, Host: s.Host, Port: int(s.Port), HostKey: s.HostKey}, nil
 }
 
-// DB — prod bazaga sórov: aʼzolik, server, qóllangan db-read.conf, cheklovlar, audit, agent.
+// DB — prod bazaga sórov: aʼzolik, server, qóllangan db-read.conf, çeklovlar, audit, agent.
 func (c *Core) DB(ctx context.Context, u User, folder string, req agentapi.DBRequest) (agentapi.DBResult, error) {
 	p, err := c.Project(ctx, u, folder)
 	if err != nil {
@@ -203,7 +203,7 @@ func (c *Core) Logs(ctx context.Context, u User, folder string, req agentapi.Log
 	return c.Agent.Logs(actx, req)
 }
 
-// window — kalit bo'yicha sirpanuvçi oyna.
+// window — kalit bóyiça sirpanuvçi oyna.
 type window struct {
 	mu  sync.Mutex
 	n   int
@@ -228,7 +228,7 @@ func (w *window) allow(key string) bool {
 	return true
 }
 
-// counter — bir vaqtdagi ishlar soni (kalit başiga chegara).
+// counter — bir vaqtdagi işlar soni (kalit başiga çegara).
 type counter struct {
 	mu sync.Mutex
 	m  map[string]int
@@ -258,7 +258,7 @@ func (c *counter) take(limits map[string]int) (func(), error) {
 	}, nil
 }
 
-// Allow — login urinişlari kabi boşqa cheklovlar uçun.
+// Allow — login urinişlari kabi boşqa çeklovlar uçun.
 type Limiter = window
 
 func NewLimiter(n int, per time.Duration) *Limiter { return newWindow(n, per) }

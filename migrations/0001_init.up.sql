@@ -22,7 +22,7 @@ CREATE TABLE project_members (
     created_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (project_id, user_id)
 );
--- ON DELETE CASCADE (users) va "mening proyektlarim" sórovi user_id bo'yicha qidiradi.
+-- ON DELETE CASCADE (users) va "mening proyektlarim" sórovi user_id bóyiça qidiradi.
 CREATE INDEX project_members_user_idx ON project_members (user_id);
 
 CREATE TABLE web_sessions (
@@ -65,7 +65,7 @@ CREATE TABLE db_applied (
     PRIMARY KEY (project_id, target)
 );
 
--- Audit: kim, qachon, qaysi proyektda nima qildi (DB sórov — SQL bilan, loglar — parametrlar, log matnisiz).
+-- Audit: kim, qaçon, qaysi proyektda nima qildi (DB sórov — SQL bilan, loglar — parametrlar, log matnisiz).
 CREATE TABLE audit_log (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     at         timestamptz NOT NULL DEFAULT now(),

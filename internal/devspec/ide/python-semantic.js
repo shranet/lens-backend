@@ -1,9 +1,9 @@
-// Python: PyCharm (Islands Dark) dagi ichki nomlar rangining matndan topiladigan qismi (lens-docs/38 23-qaror) —
-// til serveri (basedpyright, 24-qaror) semantik tokenlari ishlatilmaydi (semantic-exclusive.js), MagicPython grammatikasi ichki nomni faqat chaqiruvda (`len(x)`) ajratadi:
-//   - ichki nom tip sifatida (`list[str]`, `-> dict[str, int]`) — "function.defaultLibrary" (PY.BUILTIN_NAME, #8888C6);
-//   - faylda e'lon qilingan bir xil nomli maydon/o'zgaruvchi (`id: int` klass ichida, `def f(id)`) — ichki nom emas,
-//     matn rangi (PyCharm uni e'longa bog'laydi).
-// Cheklov: nom boshqa modulda e'lon qilingan bo'lsa (import qilinmagan) — ichki nom deb chiqadi.
+// Python: PyCharm (Islands Dark) dagi içki nomlar rangining matndan topiladigan qismi (lens-docs/38 23-qaror) —
+// til serveri (basedpyright, 24-qaror) semantik tokenlari işlatilmaydi (semantic-exclusive.js), MagicPython grammatikasi içki nomni faqat çaqiruvda (`len(x)`) ajratadi:
+//   - içki nom tip sifatida (`list[str]`, `-> dict[str, int]`) — "function.defaultLibrary" (PY.BUILTIN_NAME, #8888C6);
+//   - faylda e'lon qilingan bir xil nomli maydon/ózgaruvçi (`id: int` klass içida, `def f(id)`) — içki nom emas,
+//     matn rangi (PyCharm uni e'longa boǵlaydi).
+// Çeklov: nom boşqa modulda e'lon qilingan bólsa (import qilinmagan) — içki nom deb çiqadi.
 'use strict';
 
 const TYPES = ['function', 'variable'];
@@ -18,7 +18,7 @@ const BUILTINS = new Set(('abs aiter all anext any ascii bin bool breakpoint byt
   'ValueError ZeroDivisionError FileNotFoundError PermissionError TimeoutError ConnectionError UnicodeDecodeError ' +
   'UnicodeEncodeError DeprecationWarning UserWarning Warning NotImplemented Ellipsis').split(' '));
 
-// scan — identifikatorlar (oldidan nuqta bor-yo'qligi, keyingi belgi), satr va izohlar o'tkazib yuboriladi.
+// scan — identifikatorlar (oldidan nuqta bor-yóqligi, keyingi belgi), satr va izohlar ótkazib yuboriladi.
 function scan(text) {
   const out = [];
   let line = 0;
@@ -67,7 +67,7 @@ function scan(text) {
 
 function semanticTokens(text) {
   const ids = scan(text);
-  // e'lonlar: def/class nomi, parametrlar, `x = ` / `x: T` (qator boshida), for/as/import nomlari
+  // e'lonlar: def/class nomi, parametrlar, `x = ` / `x: T` (qator boşida), for/as/import nomlari
   const declared = new Set();
   for (let k = 0; k < ids.length; k++) {
     const t = ids[k];

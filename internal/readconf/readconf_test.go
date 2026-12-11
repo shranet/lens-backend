@@ -33,7 +33,7 @@ bypass_rls
 	bad := map[string]string{
 		"":                        "birorta db",
 		"db x\nfoo y":             "nomaʼlum",
-		"db x\nhide y public.t.c": "ro'yxatida yóq",
+		"db x\nhide y public.t.c": "róyxatida yóq",
 		"db x\nhide x public.t":   "notóǵri hide",
 		"db x;drop":               "notóǵri db",
 		"db x\nview x public.v.w": "notóǵri view",
@@ -56,10 +56,10 @@ func TestParseLog(t *testing.T) {
 		t.Fatalf("%q %v", p, err)
 	}
 	if _, err := ParseLog("server 1.2.3.4\n"); err == nil {
-		t.Fatal("project siz o'tdi")
+		t.Fatal("project siz ótdi")
 	}
 	if _, err := ParseLog("project ../x\n"); err == nil {
-		t.Fatal("yaroqsiz project o'tdi")
+		t.Fatal("yaroqsiz project ótdi")
 	}
 }
 
@@ -93,6 +93,6 @@ func TestCheck(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 	if r = CheckDB(strings.Repeat("#", MaxSize+1)); r.OK {
-		t.Fatal("katta fayl óǵdi")
+		t.Fatal("katta fayl ótdi")
 	}
 }

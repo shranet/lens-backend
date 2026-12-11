@@ -84,8 +84,8 @@ func TestValidate(t *testing.T) {
 	}
 }
 
-// Sxemada bo'lmagan har maydon (privileged, cap_add, devices, network_mode, ports, bind mount, services…) — Decode rad
-// etadi: ularni config orqali yozib bo'lmaydi.
+// Sxemada bólmagan har maydon (privileged, cap_add, devices, network_mode, ports, bind mount, services…) — Decode rad
+// etadi: ularni config orqali yozib bólmaydi.
 func TestDecodeRejectsUnknown(t *testing.T) {
 	for _, raw := range []string{
 		`{"base":"debian:13.2","privileged":true}`,
@@ -112,17 +112,17 @@ func TestDecodeRejectsUnknown(t *testing.T) {
 }
 
 // Brauzer IDE ning JetBrains uslubi: kengaytmalar aniq versiya va sha256 bilan, lens kengaytmasi builtin papkada;
-// IDE siz config ga ta'sir yo'q.
+// IDE siz config ga ta'sir yóq.
 func TestIDEExtensions(t *testing.T) {
 	plain := valid()
 	if f := BuildFiles(plain); len(f) != 5 || strings.Contains(f[FileDockerfile], "lens-ide") {
-		t.Fatalf("IDE siz config da IDE fayllari bo'lmasin: %d", len(f))
+		t.Fatalf("IDE siz config da IDE fayllari bólmasin: %d", len(f))
 	}
 	norm := plain
 	Normalize(&norm)
 	raw, _ := json.Marshal(norm)
 	if sum := sha256.Sum256(append([]byte(renderVersion+"\n"), raw...)); Hash(plain) != hex.EncodeToString(sum[:])[:12] {
-		t.Fatal("IDE siz config hash i o'zgarmasin (image lar qayta qurilmasin)")
+		t.Fatal("IDE siz config hash i ózgarmasin (image lar qayta qurilmasin)")
 	}
 	ide := valid()
 	ide.IDE = true
@@ -135,13 +135,13 @@ func TestIDEExtensions(t *testing.T) {
 		}
 		check := "echo '" + e.SHA256 + "  /cache/" + e.ID + "-" + e.Version + ".vsix' | sha256sum -c -;"
 		if !strings.Contains(d, check) || !strings.Contains(d, "'"+e.URL()+"'") {
-			t.Errorf("%s: sha256 tekshiruvi yoki manzil yo'q", e.ID)
+			t.Errorf("%s: sha256 tekşiruvi yoki manzil yóq", e.ID)
 		}
 	}
 	before, imageBefore := IDEBundleVersion(ide), Hash(ide)
 	idePackage += " "
 	if IDEBundleVersion(ide) == before || Hash(ide) != imageBefore {
-		t.Error("lens kengaytmasi o'zgarsa IDE to'plami versiyasi o'zgarsin, dev image hash i esa o'zgarmasin")
+		t.Error("lens kengaytmasi ózgarsa IDE tóplami versiyasi ózgarsin, dev image hash i esa ózgarmasin")
 	}
 	idePackage = strings.TrimSuffix(idePackage, " ")
 	if u := IDEExtensions[0].URL(); u != "https://open-vsx.org/api/k--kato/intellij-idea-keybindings/1.7.8/file/k--kato.intellij-idea-keybindings-1.7.8.vsix" {
@@ -156,7 +156,7 @@ func TestIDEExtensions(t *testing.T) {
 		"COPY --chmod=644 " + FileIDEDiffColors + " /opt/lens-ide-ext/lens.lens-ide/diff-colors.js\n",
 	} {
 		if !strings.Contains(d, want) {
-			t.Errorf("Dockerfile da %q yo'q", want)
+			t.Errorf("Dockerfile da %q yóq", want)
 		}
 	}
 	var pkg struct {
@@ -183,8 +183,8 @@ func TestIDEExtensions(t *testing.T) {
 		pkg.Contributes.ViewsContainers.Activitybar[0].Icon != "commit.svg" || f[FileIDEExtension] == "" || f[FileIDEIcon] == "" {
 		t.Fatalf("lens kengaytmasi: %+v", pkg)
 	}
-	// Ikonkalar — o'rnatiladigan kengaytmadagi nom (mavzu — TestIDEJetBrainsLook); webview li kengaytma yo'q (http — secure
-	// context yo'q).
+	// Ikonkalar — órnatiladigan kengaytmadagi nom (mavzu — TestIDEJetBrainsLook); webview li kengaytma yóq (http — secure
+	// context yóq).
 	if defaults["workbench.iconTheme"] != "vscode-jetbrains-icon-theme-2023-dark" ||
 		strings.Contains(d, "git-graph") || strings.Contains(d, "gitlens") {
 		t.Fatalf("standart sozlamalar: %v", defaults)
@@ -192,7 +192,7 @@ func TestIDEExtensions(t *testing.T) {
 }
 
 // Code review JetBrains dagidek (owner 2026-11-26, lens-docs/38 21-qaror): standart mavzu — lens kengaytmasidagi
-// JetBrains Islands Dark (yo'llari build kontekstida bor, JSON to'g'ri), JetBrains Mono 13 — image ichida, sha256 bilan,
+// JetBrains Islands Dark (yóllari build kontekstida bor, JSON tóǵri), JetBrains Mono 13 — image içida, sha256 bilan,
 // sahifaga ulanadi; Jinja2 fayllari jinja-html.
 func TestIDEJetBrainsLook(t *testing.T) {
 	ide := valid()
@@ -229,17 +229,17 @@ func TestIDEJetBrainsLook(t *testing.T) {
 		}
 		ctx, ok := copied[th.Path]
 		if !ok || th.UITheme != "vs-dark" {
-			t.Fatalf("mavzu fayli image ga tushmaydi: %+v", th)
+			t.Fatalf("mavzu fayli image ga tuşmaydi: %+v", th)
 		}
 		if err := json.Unmarshal([]byte(f[ctx]), &theme); err != nil || theme.Name != th.Label || theme.Colors["editor.background"] == "" {
 			t.Fatalf("%s: %v %+v", th.Path, err, theme.Name)
 		}
 		if theme.Include != "" {
 			if _, ok := copied[theme.Include]; !ok {
-				t.Errorf("%s: include %s image da yo'q", th.Path, theme.Include)
+				t.Errorf("%s: include %s image da yóq", th.Path, theme.Include)
 			}
 		} else if len(theme.TokenColors) == 0 {
-			t.Errorf("%s: tokenColors yo'q", th.Path)
+			t.Errorf("%s: tokenColors yóq", th.Path)
 		}
 	}
 	if theme := defaults["workbench.colorTheme"]; theme != "JetBrains Islands Dark" || !labels["JetBrains Dark"] || !labels[theme.(string)] {
@@ -247,30 +247,30 @@ func TestIDEJetBrainsLook(t *testing.T) {
 	}
 	if !strings.HasPrefix(defaults["editor.fontFamily"].(string), "'JetBrains Mono'") || defaults["editor.fontSize"] != 13.0 ||
 		defaults["editor.lineHeight"] != 1.7 || defaults["editor.letterSpacing"] != 0.2 || defaults["editor.fontLigatures"] != false {
-		t.Errorf("shrift: %v %v %v %v %v", defaults["editor.fontFamily"], defaults["editor.fontSize"], defaults["editor.lineHeight"],
+		t.Errorf("şrift: %v %v %v %v %v", defaults["editor.fontFamily"], defaults["editor.fontSize"], defaults["editor.lineHeight"],
 			defaults["editor.letterSpacing"], defaults["editor.fontLigatures"])
 	}
 	if assoc, _ := defaults["files.associations"].(map[string]any); assoc["*.j2"] != "jinja-html" || assoc["**/templates/**/*.html"] != "jinja-html" {
 		t.Errorf("jinja: %v", assoc)
 	}
 	if !slices.ContainsFunc(IDEExtensions, func(e IDEExtension) bool { return e.ID == "samuelcolvin.jinjahtml" }) {
-		t.Error("Jinja kengaytmasi yo'q")
+		t.Error("Jinja kengaytmasi yóq")
 	}
 	hexSum := regexp.MustCompile(`^[0-9a-f]{64}$`)
 	for _, font := range IDEFonts {
 		c := "/cache/" + ideFontVersion + "-" + font.File
 		if !hexSum.MatchString(font.SHA256) || !strings.Contains(d, "echo '"+font.SHA256+"  "+c+"' | sha256sum -c -;") ||
 			!strings.Contains(d, "'"+font.URL()+"'") || !strings.Contains(f[FileIDEFontsCSS], "url('"+font.File+"')") {
-			t.Errorf("shrift %s: tekshiruv, manzil yoki CSS yo'q", font.File)
+			t.Errorf("şrift %s: tekşiruv, manzil yoki CSS yóq", font.File)
 		}
 	}
 	for _, want := range []string{"lens-fonts/fonts.css\">#' " + ideWorkbenchHTML, "grep -q 'lens-fonts/fonts.css' " + ideWorkbenchHTML,
 		"COPY --chmod=644 " + FileIDEFontsCSS + " " + IDEFontsDir + "/fonts.css\n"} {
 		if !strings.Contains(d, want) {
-			t.Errorf("Dockerfile da %q yo'q", want)
+			t.Errorf("Dockerfile da %q yóq", want)
 		}
 	}
-	// GoLand Islands Dark ga moslik (lens-docs/38, 21-qaror): o'ng chegara 120, rang kvadratchalari yo'q (ustunlar
+	// GoLand Islands Dark ga moslik (lens-docs/38, 21-qaror): óng çegara 120, rang kvadratçalari yóq (ustunlar
 	// siljimaydi), Go semantik tokenlari va GoLand diff ranglari.
 	if r, _ := defaults["editor.rulers"].([]any); len(r) != 1 || r[0] != 120.0 || defaults["editor.colorDecorators"] != false {
 		t.Errorf("rulers/colorDecorators: %v %v", defaults["editor.rulers"], defaults["editor.colorDecorators"])
@@ -303,7 +303,7 @@ func TestIDEJetBrainsLook(t *testing.T) {
 	}
 	for _, k := range []string{"namespace:go", "variable.readonly:go", "parameter.receiver:go", "commentReference:go"} {
 		if dark.Semantic[k] == nil {
-			t.Errorf("mavzuda %s yo'q", k)
+			t.Errorf("mavzuda %s yóq", k)
 		}
 	}
 	if dark.Colors["diffEditor.insertedLineBackground"] != "#00000000" || dark.Colors["diffEditor.removedLineBackground"] != "#484A4A" ||
@@ -316,13 +316,13 @@ func TestIDEJetBrainsLook(t *testing.T) {
 	before := IDEBundleVersion(ide)
 	ideThemeDark += " "
 	if IDEBundleVersion(ide) == before {
-		t.Error("mavzu o'zgarsa IDE to'plami versiyasi ham o'zgarsin")
+		t.Error("mavzu ózgarsa IDE tóplami versiyasi ham ózgarsin")
 	}
 	ideThemeDark = strings.TrimSuffix(ideThemeDark, " ")
 }
 
 // Android Studio dagidek (owner 2026-11-27, lens-docs/38 23-qaror): Kotlin/TOML/ProGuard grammatikalari lens
-// kengaytmasida (Kotlin — fwcd.kotlin dan, MIT matni bilan), Explorer dagi "Android" ko'rinishi (TreeView, webview emas),
+// kengaytmasida (Kotlin — fwcd.kotlin dan, MIT matni bilan), Explorer dagi "Android" kórinişi (TreeView, webview emas),
 // Java/Kotlin/XML semantik tokenlari va Android Studio (Islands Dark) ranglari mavzuda.
 func TestIDEAndroid(t *testing.T) {
 	ide := valid()
@@ -354,7 +354,7 @@ func TestIDEAndroid(t *testing.T) {
 			ScopeName string `json:"scopeName"`
 		}
 		if !ok || json.Unmarshal([]byte(f[ctx]), &raw) != nil || raw.ScopeName != g.ScopeName {
-			t.Errorf("grammatika %s (%s) image da yo'q yoki JSON xato", g.Path, g.ScopeName)
+			t.Errorf("grammatika %s (%s) image da yóq yoki JSON xato", g.Path, g.ScopeName)
 		}
 		grammars[g.Language] = g.ScopeName
 	}
@@ -364,22 +364,22 @@ func TestIDEAndroid(t *testing.T) {
 	for _, l := range pkg.Contributes.Languages {
 		if l.Configuration != "" {
 			if _, ok := copied[l.Configuration]; !ok {
-				t.Errorf("%s: %s image da yo'q", l.ID, l.Configuration)
+				t.Errorf("%s: %s image da yóq", l.ID, l.Configuration)
 			}
 		}
 	}
 	if lic := f[FileIDEKotlinLicense]; !strings.Contains(lic, "MIT License") || !strings.Contains(lic, "fwcd.kotlin-0.2.36") ||
 		!strings.Contains(lic, "79be50d4de08f29e0fabe30e9ee094eb86ce5eeae28bdd02bcc6dc6593453a2d") {
-		t.Error("Kotlin grammatikasi litsenziyasi yoki manbasi ko'rsatilmagan")
+		t.Error("Kotlin grammatikasi litsenziyasi yoki manbasi kórsatilmagan")
 	}
 	explorer := pkg.Contributes.Views["explorer"]
 	if len(explorer) != 1 || explorer[0].ID != "lens.android" || explorer[0].Name != "Android" || explorer[0].When != "lens.android" || explorer[0].Type == "webview" {
-		t.Errorf("Android ko'rinishi: %+v", explorer)
+		t.Errorf("Android kórinişi: %+v", explorer)
 	}
 	for _, want := range []string{"require('./android-view')", "require('./android-semantic')", "require('./python-semantic')",
 		"androidView.register()", "androidSemantic.register()", "pythonSemantic.register()"} {
 		if !strings.Contains(f[FileIDEExtension], want) {
-			t.Errorf("extension.js da %q yo'q", want)
+			t.Errorf("extension.js da %q yóq", want)
 		}
 	}
 	if !strings.Contains(f[FileIDEAndroidView], "require('./android-project')") || !strings.Contains(f[FileIDEAndroidView], "createTreeView") ||
@@ -416,13 +416,13 @@ func TestIDEAndroid(t *testing.T) {
 		"namedArgument:kotlin", "label:kotlin", "function.extension:kotlin", "namespace:xml", "string:properties",
 		"function.defaultLibrary:python", "variable:python"} {
 		if dark.Semantic[k] == nil {
-			t.Errorf("mavzuda %s yo'q", k)
+			t.Errorf("mavzuda %s yóq", k)
 		}
 	}
 	before := IDEBundleVersion(ide)
 	ideAndroidProject += " "
 	if IDEBundleVersion(ide) == before {
-		t.Error("android-project.js o'zgarsa IDE to'plami versiyasi ham o'zgarsin")
+		t.Error("android-project.js ózgarsa IDE tóplami versiyasi ham ózgarsin")
 	}
 	ideAndroidProject = strings.TrimSuffix(ideAndroidProject, " ")
 }
@@ -435,7 +435,7 @@ func TestHashStable(t *testing.T) {
 	}
 	b.Go = "1.26.11"
 	if Hash(a) == Hash(b) {
-		t.Fatal("o'zgargan config — bir xil hash")
+		t.Fatal("ózgargan config — bir xil hash")
 	}
 }
 
@@ -447,18 +447,18 @@ func TestBuildFiles(t *testing.T) {
 		"FROM debian:13.2\n", "openssh-server", "make postgresql-client", "id=lens-dev-apt-cache", "sharing=locked",
 		`ENV DATABASE_URL="postgres://app:dev@postgres:5432/app?sslmode=disable"`, "ENTRYPOINT"} {
 		if !strings.Contains(d, want) {
-			t.Errorf("Dockerfile da %q yo'q:\n%s", want, d)
+			t.Errorf("Dockerfile da %q yóq:\n%s", want, d)
 		}
 	}
 	if strings.Contains(d, "syntax=") {
-		t.Error("tashqi frontend direktivasi bo'lmasin")
+		t.Error("taşqi frontend direktivasi bólmasin")
 	}
 	s := f[FileSSHD]
 	for _, want := range []string{"PasswordAuthentication no", "PermitRootLogin prohibit-password", "AuthorizedKeysFile " + AuthorizedKeysPath,
 		"KbdInteractiveAuthentication no", "PermitTunnel no", "GatewayPorts no", "AllowAgentForwarding no", "X11Forwarding no",
 		"PermitUserRC no", "AllowTcpForwarding local", "PermitOpen 127.0.0.1:* localhost:* [::1]:*", "PermitListen none"} {
 		if !strings.Contains(s, want) {
-			t.Errorf("sshd da %q yo'q", want)
+			t.Errorf("sshd da %q yóq", want)
 		}
 	}
 	if !strings.Contains(f[FileProfile], "export DATABASE_URL='postgres://") || !strings.Contains(f[FileEnvironment], "PATH=\"/usr/local/go/bin") {
@@ -480,7 +480,7 @@ func TestPort(t *testing.T) {
 	}
 }
 
-// Host nomi (DEVRUNNER_PUBLIC_HOST): oddiy nom va domen — ha; IP, bo'sh joy, katta harf, port, "-" bilan boshlanish — yo'q.
+// Host nomi (DEVRUNNER_PUBLIC_HOST): oddiy nom va domen — ha; IP, bóş joy, katta harf, port, "-" bilan boşlaniş — yóq.
 func TestValidHostName(t *testing.T) {
 	for _, ok := range []string{"ubuntupc", "ubuntupc.tail1234.ts.net", "pc-1"} {
 		if !ValidHostName(ok) {
@@ -499,25 +499,25 @@ func TestIDE(t *testing.T) {
 	c := valid()
 	raw, _ := json.Marshal(c)
 	if strings.Contains(string(raw), "ide") {
-		t.Fatalf("ide siz config JSON ida ide bo'lmasin (hash o'zgarmasin): %s", raw)
+		t.Fatalf("ide siz config JSON ida ide bólmasin (hash ózgarmasin): %s", raw)
 	}
 	plain := BuildFiles(c)
 	if strings.Contains(plain[FileDockerfile], "code-server") || strings.Contains(plain[FileEntrypoint], "code-server") {
-		t.Fatal("IDE siz code-server yo'q")
+		t.Fatal("IDE siz code-server yóq")
 	}
 	ide := c
 	ide.IDE = true
 	if Hash(ide) == Hash(c) {
-		t.Fatal("IDE — boshqa image")
+		t.Fatal("IDE — boşqa image")
 	}
 	f := BuildFiles(ide)
 	for _, want := range []string{"RUN ln -sf /opt/lens-ide/code-server/bin/code-server /usr/local/bin/code-server\n", "EXPOSE 8080"} {
 		if !strings.Contains(f[FileDockerfile], want) {
-			t.Errorf("Dockerfile da %q yo'q:\n%s", want, f[FileDockerfile])
+			t.Errorf("Dockerfile da %q yóq:\n%s", want, f[FileDockerfile])
 		}
 	}
 	if strings.Contains(f[FileDockerfile], "lens-ide AS") || strings.Contains(f[FileDockerfile], CodeServerImage) || len(f) != 5 {
-		t.Error("dev image da IDE to'plami bo'lmasin (to'plam alohida, IDEMountDir)")
+		t.Error("dev image da IDE tóplami bólmasin (tóplam alohida, IDEMountDir)")
 	}
 	e := f[FileEntrypoint]
 	if !strings.Contains(e, "\t/opt/lens-ide/start || true\n") || !strings.HasSuffix(e, "exec /usr/sbin/sshd -D -e\n") {
@@ -527,7 +527,7 @@ func TestIDE(t *testing.T) {
 	for _, want := range []string{"FROM " + CodeServerImage + " AS lens-ide\n", "FROM scratch\n",
 		"COPY --from=lens-ide /usr/lib/code-server /code-server\n", "COPY --from=lens-ide /opt/lens-start /start\n"} {
 		if !strings.Contains(b[FileDockerfile], want) {
-			t.Errorf("to'plam Dockerfile da %q yo'q", want)
+			t.Errorf("tóplam Dockerfile da %q yóq", want)
 		}
 	}
 	if s := b[FileIDEStart]; !strings.Contains(s, "exec /opt/lens-ide/code-server/bin/code-server --bind-addr 0.0.0.0:8080 --auth none "+
@@ -535,7 +535,7 @@ func TestIDE(t *testing.T) {
 		t.Fatalf("start:\n%s", s)
 	}
 	if IDEBundleFiles(c) != nil || IDEBundleVersion(c) != "" {
-		t.Error("IDE siz config — to'plam yo'q")
+		t.Error("IDE siz config — tóplam yóq")
 	}
 	if d, err := Decode([]byte(`{"base":"debian:13.2","ide":true}`)); err != nil || !d.IDE {
 		t.Fatalf("decode: %+v %v", d, err)

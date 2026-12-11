@@ -46,7 +46,7 @@ const (
 	defaultClient = "MCP mijoz"
 )
 
-// baseURL — tashqi manzil sórovdan: X-Forwarded-Proto (caddy zanjiri, cookie Secure kabi) va Host.
+// baseURL — taşqi manzil sórovdan: X-Forwarded-Proto (caddy zanjiri, cookie Secure kabi) va Host.
 func baseURL(r *http.Request) string {
 	scheme := "http"
 	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
@@ -167,7 +167,7 @@ func redirectAllowed(registered []string, got string) bool {
 	return false
 }
 
-// withParams — redirect_uri ga parametrlar (bor so'rov qatori saqlanadi).
+// withParams — redirect_uri ga parametrlar (bor sórov qatori saqlanadi).
 func withParams(uri string, kv ...string) string {
 	u, err := url.Parse(uri)
 	if err != nil {
@@ -294,7 +294,7 @@ type authRequest struct {
 
 var authParams = []string{"response_type", "client_id", "redirect_uri", "code_challenge", "code_challenge_method", "state", "scope", "resource"}
 
-// authErr — redirect=false: mijoz yoki redirect_uri yaroqsiz, xato faqat sahifada (róyxatda yóq URI ga hech qaçon
+// authErr — redirect=false: mijoz yoki redirect_uri yaroqsiz, xato faqat sahifada (róyxatda yóq URI ga heç qaçon
 // yuborilmaydi); redirect=true: xato mijozga redirect_uri orqali qaytariladi.
 type authErr struct {
 	redirect bool
@@ -699,7 +699,7 @@ func (s *Server) refresh(r *http.Request, f url.Values, clientID string) (issued
 	return issued{access: access, refresh: refresh}, nil, nil
 }
 
-// oauthRevoke — RFC 7009: access yoki refresh token (shu mijozniki) — butun ruxsat bekor; nomaʼlum token ham 200.
+// oauthRevoke — RFC 7009: access yoki refresh token (şu mijozniki) — butun ruxsat bekor; nomaʼlum token ham 200.
 func (s *Server) oauthRevoke(w http.ResponseWriter, r *http.Request) {
 	f, clientID, ok := tokenForm(w, r)
 	if !ok {

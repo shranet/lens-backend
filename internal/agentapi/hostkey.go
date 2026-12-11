@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// hostKeyTypes — qabul qilinadigan host kalit turlari (ssh-keyscan chiqaradiganlar).
+// hostKeyTypes — qabul qilinadigan host kalit turlari (ssh-keyscan çiqaradiganlar).
 var hostKeyTypes = map[string]bool{
 	"ssh-ed25519": true, "ssh-rsa": true,
 	"ecdsa-sha2-nistp256": true, "ecdsa-sha2-nistp384": true, "ecdsa-sha2-nistp521": true,

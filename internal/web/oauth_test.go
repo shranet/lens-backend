@@ -73,7 +73,7 @@ func TestOAuthMetadata(t *testing.T) {
 			t.Fatalf("%s: %d %+v", p, code, prm)
 		}
 	}
-	// Tashqi manzil: X-Forwarded-Proto (caddy zanjiri) va Host.
+	// Taşqi manzil: X-Forwarded-Proto (caddy zanjiri) va Host.
 	req, _ := http.NewRequest("GET", base+"/.well-known/oauth-protected-resource", nil)
 	req.Header.Set("X-Forwarded-Proto", "https")
 	req.Host = "long.uz"
@@ -164,7 +164,7 @@ func TestOAuthRegister(t *testing.T) {
 		e.register(t, map[string]any{"redirect_uris": []string{"http://localhost/cb"}})
 	}
 	if code, _ := e.register(t, map[string]any{"redirect_uris": []string{"http://localhost/cb"}}); code != 429 {
-		t.Fatalf("IP cheklovi: %d", code)
+		t.Fatalf("IP çeklovi: %d", code)
 	}
 }
 
@@ -272,8 +272,8 @@ func TestOAuthFlow(t *testing.T) {
 	if loc := c.authorize(t, p2); !strings.HasPrefix(loc, "/authorize?") {
 		t.Fatalf("boşqa port: %q", loc)
 	}
-	// Róyxatda yóq redirect yoki mijoz — hech qaçon unga yuborilmaydi (sahifa xato kórsatadi).
-	for _, bad := range []map[string]string{{"redirect_uri": "http://evil.example/cb"}, {"redirect_uri": "http://127.0.0.1:33333/boshqa"},
+	// Róyxatda yóq redirect yoki mijoz — heç qaçon unga yuborilmaydi (sahifa xato kórsatadi).
+	for _, bad := range []map[string]string{{"redirect_uri": "http://evil.example/cb"}, {"redirect_uri": "http://127.0.0.1:33333/boşqa"},
 		{"client_id": "slensc_yoq"}} {
 		pb := c.params(ch)
 		for k, v := range bad {
@@ -489,7 +489,7 @@ func TestOAuthFlow(t *testing.T) {
 	}
 }
 
-// TestOAuthSDKClient — go-sdk ning óz OAuth mijozi (discovery → DCR → PKCE → token) bilan to'liq ulaniş: spetsifikatsiyaga
+// TestOAuthSDKClient — go-sdk ning óz OAuth mijozi (discovery → DCR → PKCE → token) bilan tóliq ulaniş: spetsifikatsiyaga
 // mosligini mustaqil tekşiradi. "Brauzer" — /oauth/authorize → /authorize → /api/oauth/approve (ali sessiyasi).
 func TestOAuthSDKClient(t *testing.T) {
 	e := setup(t)

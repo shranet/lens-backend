@@ -2,12 +2,12 @@ package agent
 
 // Serverda bajariladigan skriptlar: remote/*.sh (ruvex-deploy lib/remote dan, VDS qismi) va buyruq tanalari
 // (remote/cmd_*.sh). Matn "asosiy() { ... }; asosiy ARG..." kórinişida stdin orqali "ssh root@server bash -s" ga
-// beriladi: funksiya tóliq óqilmaguncha hech narsa bajarilmaydi, serverda fayl yaratilmaydi. Maxfiy yoki katta
-// maʼlumot argument emas, skript boşidagi NOM_B64 ózgaruvchisida (serverdagi ps da kórinmaydi).
+// beriladi: funksiya tóliq óqilmagunça heç narsa bajarilmaydi, serverda fayl yaratilmaydi. Maxfiy yoki katta
+// maʼlumot argument emas, skript boşidagi NOM_B64 ózgaruvçisida (serverdagi ps da kórinmaydi).
 //
 // Bajariladigan matn — faqat owner nazoratidagi papkadan (AGENT_SCRIPTS_DIR, compose da ~/.config/slens/scripts, ro),
-// har chaqiruvda óqiladi (owner yangilasa — qayta işga tuşirişsiz). Agentga kompilyatsiya qilingan nusxa (remoteFS) —
-// faqat solişturiş uçun namuna: AI kodni ózgartirsa ham owner papkaga kóçirmaguncha serverda eski matn işlaydi.
+// har çaqiruvda óqiladi (owner yangilasa — qayta işga tuşirişsiz). Agentga kompilyatsiya qilingan nusxa (remoteFS) —
+// faqat soliştiriş uçun namuna: AI kodni ózgartirsa ham owner papkaga kóçirmagunça serverda eski matn işlaydi.
 
 import (
 	"bytes"
@@ -108,7 +108,7 @@ func knownHosts(ip string, port int, keys []agentapi.HostKey) string {
 	return b.String()
 }
 
-// writeKnownHosts — dir ichida (0700, agentniki) known_hosts fayli.
+// writeKnownHosts — dir içida (0700, agentniki) known_hosts fayli.
 func writeKnownHosts(dir string, t target) (string, error) {
 	p := filepath.Join(dir, "known_hosts")
 	if err := os.WriteFile(p, []byte(t.knownHosts), 0o600); err != nil {
@@ -130,7 +130,7 @@ func sshBase(port, knownHostsFile string) []string {
 		"-p", port}
 }
 
-// remoteRun — natija: stdout, stderr, chiqiş kodi (ssh ulana olmasa — 255).
+// remoteRun — natija: stdout, stderr, çiqiş kodi (ssh ulana olmasa — 255).
 type remoteRun struct {
 	stdout, stderr string
 	code           int
@@ -183,7 +183,7 @@ func (a *Agent) runRemote(ctx context.Context, t target, cmd string, libs []stri
 	return run, nil
 }
 
-// remoteErr — runRemote ning Go xatosi: skript yóqligi (Failure) óz holicha, qolgani — ichki xato.
+// remoteErr — runRemote ning Go xatosi: skript yóqligi (Failure) óz holiça, qolgani — içki xato.
 func (a *Agent) remoteErr(op string, err error) error {
 	var f *agentapi.Failure
 	if errors.As(err, &f) {
@@ -192,7 +192,7 @@ func (a *Agent) remoteErr(op string, err error) error {
 	return a.internal(op+" (ssh işga tuşmadi)", err)
 }
 
-// limitWriter — chiqiş chegarasi (ortiqçasi taşlanadi).
+// limitWriter — çiqiş çegarasi (ortiqçasi taşlanadi).
 type limitWriter struct {
 	buf  *bytes.Buffer
 	left int

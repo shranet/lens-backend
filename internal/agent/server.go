@@ -24,7 +24,7 @@ const (
 	checkTimeout = 60 * time.Second
 )
 
-// handleScan — ssh-keyscan: tasdiqlanmagan kalitlar, admin barmoq izini solişturib tanlaydi.
+// handleScan — ssh-keyscan: tasdiqlanmagan kalitlar, admin barmoq izini soliştirib tanlaydi.
 func (a *Agent) handleScan(ctx context.Context, req agentapi.ScanRequest) (agentapi.ScanResult, error) {
 	ip := net.ParseIP(req.Host)
 	if ip == nil || ip.To4() == nil || req.Port < 1 || req.Port > 65535 {
@@ -32,7 +32,7 @@ func (a *Agent) handleScan(ctx context.Context, req agentapi.ScanRequest) (agent
 	}
 	ctx, cancel := context.WithTimeout(ctx, scanTimeout)
 	defer cancel()
-	// ~/.ssh/config da şu host uçun ProxyJump/ProxyCommand bólsa — ssh-keyscan ularni bilmaydi (ichki IP ga tóǵridan
+	// ~/.ssh/config da şu host uçun ProxyJump/ProxyCommand bólsa — ssh-keyscan ularni bilmaydi (içki IP ga tóǵridan
 	// tóǵri ulanib bólmaydi): kalitlar ssh ning ózi orqali (jump bilan) olinadi.
 	if via := sshProxy(ctx, ip.To4().String(), req.Port); via != "" {
 		return a.scanViaSSH(ctx, ip.To4().String(), req.Port, via)

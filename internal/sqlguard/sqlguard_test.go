@@ -59,9 +59,9 @@ func TestRejected(t *testing.T) {
 		"SELECT current_user":                                           "current_user",
 		"SELECT session_user":                                           "current_user",
 		"SELECT get_hash(1)":                                            "get_hash",
-		"SELECT public.lower(name) FROM users":                          "ichki funksiyalar",
+		"SELECT public.lower(name) FROM users":                          "içki funksiyalar",
 		`SELECT "LOWER"(name) FROM users`:                               "LOWER",
-		"SELECT ('SELECT 1'::text).ts_stat":                             "funksiya chaqiruvi",
+		"SELECT ('SELECT 1'::text).ts_stat":                             "funksiya çaqiruvi",
 		"SELECT * FROM ts_stat('SELECT 1')":                             "ts_stat",
 		"SELECT pg_catalog.PG_SLEEP(1)":                                 "pg_sleep",
 		"SELECT set_config('statement_timeout', '0', false)":            "set_config",
@@ -95,7 +95,7 @@ func TestRejected(t *testing.T) {
 	}
 }
 
-// Prepare — so'rov server tomonida LIMIT bilan o'raladi; izoh va nuqtali vergul o'ramni buzolmaydi.
+// Prepare — sórov server tomonida LIMIT bilan óraladi; izoh va nuqtali vergul óramni buzolmaydi.
 func TestPrepare(t *testing.T) {
 	for _, sql := range []string{
 		"SELECT id FROM users ORDER BY id -- izoh",
@@ -113,9 +113,9 @@ func TestPrepare(t *testing.T) {
 		}
 	}
 	if _, err := sqlguard.Prepare("DELETE FROM users", 201); err == nil {
-		t.Fatal("DELETE o'raldi")
+		t.Fatal("DELETE óraldi")
 	}
-	// Agent bazada tekshiradigan nomlar: funksiyalar va t.nom, operatorlar, cast turlari.
+	// Agent bazada tekşiradigan nomlar: funksiyalar va t.nom, operatorlar, cast turlari.
 	q, err := sqlguard.Prepare("SELECT lower(u.name), u.hash_of, 1 + 2, x::text FROM users u, (SELECT 1 AS x) s", 201)
 	if err != nil {
 		t.Fatal(err)
@@ -131,8 +131,8 @@ func TestPrepare(t *testing.T) {
 	}
 }
 
-// Juda chuqur yoki uzun ifoda parser ga berilmaydi (WASM stek to'lib, parser butunlay buzilardi). Hisob PostgreSQL
-// ning o'z tokenizer i bilan — satr, izoh, E'…' hiylalari tokenlarni yashira olmaydi.
+// Juda çuqur yoki uzun ifoda parser ga berilmaydi (WASM stek tólib, parser butunlay buzilardi). Hisob PostgreSQL
+// ning óz tokenizer i bilan — satr, izoh, E'…' hiylalari tokenlarni yaşira olmaydi.
 func TestDeepInputRejectedBeforeParser(t *testing.T) {
 	deep := []string{
 		"SELECT " + strings.Repeat("+", 4500) + "1 AS x",
@@ -150,7 +150,7 @@ func TestDeepInputRejectedBeforeParser(t *testing.T) {
 		wg.Go(func() {
 			for range 5 {
 				for _, sql := range deep {
-					if err := sqlguard.CheckSelect(sql); err == nil || !(strings.Contains(err.Error(), "murakkab") || strings.Contains(err.Error(), "chuqur")) {
+					if err := sqlguard.CheckSelect(sql); err == nil || !(strings.Contains(err.Error(), "murakkab") || strings.Contains(err.Error(), "çuqur")) {
 						t.Errorf("%d belgi: %v", len(sql), err)
 					}
 				}

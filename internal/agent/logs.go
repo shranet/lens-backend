@@ -48,7 +48,7 @@ func SinceSeconds(s string) (int, bool) {
 	return n, n >= 60 && n <= 86400
 }
 
-// GrepAllowed — oddiy matn: harf, raqam, bo'sh joy va ._:/@=+,%-; boşida "-" yóq.
+// GrepAllowed — oddiy matn: harf, raqam, bóş joy va ._:/@=+,%-; boşida "-" yóq.
 func GrepAllowed(s string) bool {
 	return s == "" || (utf8.ValidString(s) && grepPattern.MatchString(s))
 }
@@ -95,7 +95,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 		return agentapi.LogsResult{}, failure(agentapi.CodeRejected, "lines: 1..1000")
 	}
 	if !GrepAllowed(req.Grep) {
-		return agentapi.LogsResult{}, failure(agentapi.CodeRejected, "grep: 200 belgigaça harf, raqam, bo'sh joy va ._:/@=+,%-")
+		return agentapi.LogsResult{}, failure(agentapi.CodeRejected, "grep: 200 belgigaça harf, raqam, bóş joy va ._:/@=+,%-")
 	}
 	if req.App != "" && (!appPattern.MatchString(req.App) || !slices.Contains(sources, "app")) {
 		return agentapi.LogsResult{}, failure(agentapi.CodeRejected, "app: servis nomi, faqat app manbasi bilan")
@@ -138,7 +138,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	case 6:
 		return agentapi.LogsResult{}, failure(agentapi.CodeNotDeployed, "Proyekt "+req.Project+" bu serverga deploy qilinmagan.")
 	case 4:
-		return agentapi.LogsResult{}, failure(agentapi.CodeSourceMissing, sources[0]+" serverda yóq yoki ishlamayapti.")
+		return agentapi.LogsResult{}, failure(agentapi.CodeSourceMissing, sources[0]+" serverda yóq yoki işlamayapti.")
 	case 7:
 		return agentapi.LogsResult{}, failure(agentapi.CodeAppNotFound, firstLine(lastXato(run.stdout)))
 	default:
@@ -147,7 +147,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	return agentapi.LogsResult{Sections: parseSections(run.stdout, sources), Millis: time.Since(start).Milliseconds()}, nil
 }
 
-// parseSections — "=== MANBA: HOLAT" sarlavhalari bo'yicha; har bólim kópi bilan logMaxSection (oxiri).
+// parseSections — "=== MANBA: HOLAT" sarlavhalari bóyiça; har bólim kópi bilan logMaxSection (oxiri).
 func parseSections(out string, sources []string) []agentapi.LogSection {
 	got := map[string]*agentapi.LogSection{}
 	var cur *agentapi.LogSection
@@ -201,7 +201,7 @@ func firstLine(s string) string {
 	return s
 }
 
-// lastXato — chiqişdagi oxirgi "XATO: ..." qatori.
+// lastXato — çiqişdagi oxirgi "XATO: ..." qatori.
 func lastXato(s string) string {
 	lines := strings.Split(strings.TrimSpace(s), "\n")
 	for i := len(lines) - 1; i >= 0; i-- {

@@ -19,7 +19,7 @@ func TestBaseRelease(t *testing.T) {
 	}
 }
 
-// 2026-11-16 hodisasi: trixie da openjdk-17 yo'q — to'g'ri nom taklif qilinadi; relizda bor nom — o'tadi.
+// 2026-11-16 hodisasi: trixie da openjdk-17 yóq — tóǵri nom taklif qilinadi; relizda bor nom — ótadi.
 func TestAptSuggestion(t *testing.T) {
 	cases := []struct {
 		base, pkg, suggest string
@@ -34,7 +34,7 @@ func TestAptSuggestion(t *testing.T) {
 		{"debian:12.12", "openjdk-21-jdk-headless", "openjdk-17-jdk-headless", true},
 		{"ubuntu:22.04", "openjdk-11-jdk-headless", "", false},
 		{"golang:1.26.10-trixie", "openjdk-17-jdk-headless", "openjdk-21-jdk-headless", true},
-		{"golang:1.26.10", "openjdk-17-jdk-headless", "", false}, // reliz noma'lum — JDK tekshirilmaydi
+		{"golang:1.26.10", "openjdk-17-jdk-headless", "", false}, // reliz noma'lum — JDK tekşirilmaydi
 		{"golang:1.26.10", "python", "python3", true},
 		{"debian:13.2", "pip", "python3-pip", true},
 		{"debian:13.2", "mysql-client", "default-mysql-client", true},
@@ -69,7 +69,7 @@ func TestFactsText(t *testing.T) {
 	f := FactsText()
 	for _, want := range []string{"trixie (Debian 13): JDK openjdk-21-jdk-headless | openjdk-25-jdk-headless", "bookworm", "noble", "python3-venv"} {
 		if !strings.Contains(f, want) {
-			t.Errorf("%q yo'q:\n%s", want, f)
+			t.Errorf("%q yóq:\n%s", want, f)
 		}
 	}
 }

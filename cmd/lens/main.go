@@ -37,7 +37,7 @@ func env(k, def string) string {
 func main() {
 	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
 	if len(os.Args) < 2 {
-		fmt.Fprintln(os.Stderr, "ishlatiş: lens serve | migrate | admin create --login L --name N | healthcheck")
+		fmt.Fprintln(os.Stderr, "işlatiş: lens serve | migrate | admin create --login L --name N | healthcheck")
 		os.Exit(2)
 	}
 	var err error
@@ -136,7 +136,7 @@ func serve(log *slog.Logger) error {
 // adminCreate — birinçi admin (parol stdin ning birinçi qatoridan).
 func adminCreate(args []string) error {
 	if len(args) == 0 || args[0] != "create" {
-		return errors.New("ishlatiş: lens admin create --login L --name N  (parol — stdin)")
+		return errors.New("işlatiş: lens admin create --login L --name N  (parol — stdin)")
 	}
 	fs := flag.NewFlagSet("admin create", flag.ContinueOnError)
 	login := fs.String("login", "", "login")

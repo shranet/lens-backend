@@ -1,4 +1,4 @@
-// lens-agent — serverlar (SSH), docker va proyektlar papkasi bilan ishlaydigan qism (internal/agent).
+// lens-agent — serverlar (SSH), docker va proyektlar papkasi bilan işlaydigan qism (internal/agent).
 package main
 
 import (

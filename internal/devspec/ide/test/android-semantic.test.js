@@ -1,10 +1,10 @@
-// android-semantic.js testlari: Android Studio skrinshotlari bilan solishtirilgan holatlar (lens-docs/38 23-qaror).
+// android-semantic.js testlari: Android Studio skrinşotlari bilan soliştirilgan holatlar (lens-docs/38 23-qaror).
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
 const sem = require('../android-semantic');
 
-// tokens — "matn:tur[.modifikator...]" ro'yxati (tartib bo'yicha).
+// tokens — "matn:tur[.modifikator...]" róyxati (tartib bóyiça).
 function tokens(text, lang, file) {
   const lines = text.split('\n');
   return sem.semanticTokens(text, lang, file).map((t) => {
@@ -18,7 +18,7 @@ const JAVA = `package com.example.demo;
 import android.util.Log;
 
 /**
- * Ro'yxat.
+ * Róyxat.
  * @param <T> element turi
  * @see Activity
  */
@@ -48,11 +48,11 @@ test('Java: maydonlar, statik, R.layout, tip parametri, javadoc', () => {
     'activity_main:property.static.readonly', 'd:method.static', 'format:method.static', 'ADMIN:property.static.readonly',
     'describe:method.static.declaration', 'describe:method.static', 'out:property.static.readonly',
     'T:commentReference', 'Activity:commentReference']) {
-    assert.ok(t.includes(want), `${want} yo'q: ${t.join(' ')}`);
+    assert.ok(t.includes(want), `${want} yóq: ${t.join(' ')}`);
   }
-  // package/import qatorlari, chaqiruvlar, parametrlar — semantik token yo'q
+  // package/import qatorlari, çaqiruvlar, parametrlar — semantik token yóq
   assert.ok(!t.some((x) => /^(com|example|util|Log|size|toString|item|limit|setContentView|layout):/.test(x)), t.join(' '));
-  // mahalliy `name` maydon rangida chiqmaydi (e'lon qilingandan keyin ham, metodda yopilgan)
+  // mahalliy `name` maydon rangida çiqmaydi (e'lon qilingandan keyin ham, metodda yopilgan)
   assert.strictEqual(t.filter((x) => x === 'name:property').length, 2, t.join(' '));
 });
 
@@ -88,15 +88,15 @@ class Main : Activity(), Loader<Item> {
 fun String.shout(): String = uppercase() + "!"
 `;
 
-test('Kotlin: xossalar, nomli argument, label, kengaytma, shablon', () => {
+test('Kotlin: xossalar, nomli argument, label, kengaytma, şablon', () => {
   const t = tokens(KOTLIN, 'kotlin', '/w/Main.kt');
   for (const want of ['MAX_ITEMS:property.static', 'TAG:property.static', 'id:property', 'title:property.mutable', 'T:typeParameter',
     'items:property', 'mutableListOf:function.static', 'count:property.mutable', 'name:variable', 'size:property',
     'id:namedArgument', 'title:namedArgument', 'loop@:label', '@loop:label', 'until:function.extension',
     'firstOrNull:function.extension', 'title:commentReference']) {
-    assert.ok(t.includes(want), `${want} yo'q: ${t.join(' ')}`);
+    assert.ok(t.includes(want), `${want} yóq: ${t.join(' ')}`);
   }
-  // Log.d — Kotlin da oddiy chaqiruv; `fun load(id: Int)` dagi parametr — xossa emas; e'lon `shout` — kengaytma chaqiruvi emas
+  // Log.d — Kotlin da oddiy çaqiruv; `fun load(id: Int)` dagi parametr — xossa emas; e'lon `shout` — kengaytma çaqiruvi emas
   assert.ok(!t.some((x) => /^(d|Log|getString|shout|state):/.test(x)), t.join(' '));
   assert.strictEqual(t.filter((x) => x === 'id:property').length, 2, t.join(' ')); // e'lon va it.id
 });
@@ -110,7 +110,7 @@ test('XML: xmlns prefiksi', () => {
   assert.deepStrictEqual(t, ['xmlns:variable', 'android:namespace', 'xmlns:variable', 'tools:namespace']);
 });
 
-test('.properties: qiymat satr rangida, izoh va boshqa fayllar — yo\'q', () => {
+test('.properties: qiymat satr rangida, izoh va boşqa fayllar — yóq', () => {
   const text = '# izoh\norg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX = true\n';
   assert.deepStrictEqual(tokens(text, 'properties', '/w/gradle.properties'), ['-Xmx2048m -Dfile.encoding=UTF-8:string', 'true:string']);
   assert.deepStrictEqual(tokens(text, 'properties', '/w/.editorconfig'), []);
@@ -123,7 +123,7 @@ const pyTokens = (text) => {
     [py.legend.types[t.type], ...py.legend.modifiers.filter((m, i) => t.modifiers & (1 << i))].join('.'));
 };
 
-test('Python: ichki nom tip sifatida, e\'lon qilingan nom — matn, dekorator va nomli argument — TextMate', () => {
+test('Python: içki nom tip sifatida, e\'lon qilingan nom — matn, dekorator va nomli argument — TextMate', () => {
   const t = pyTokens(`@dataclass\nclass Order:\n    id: int\n    tags: list[str] = field(default_factory=list)\n\n    @property\n    def size(self) -> int:\n        return len(self.tags)  # list emas\n\nprint(Order(id=1), "len")\n`);
   assert.deepStrictEqual(t, ['id:variable', 'int:function.defaultLibrary', 'list:function.defaultLibrary', 'str:function.defaultLibrary', 'list:function.defaultLibrary',
     'int:function.defaultLibrary', 'len:function.defaultLibrary', 'print:function.defaultLibrary']);

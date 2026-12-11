@@ -122,7 +122,7 @@ type AppliedConf struct {
 	Text   string `json:"text"`
 }
 
-// ApplyResult — skript chiqişi (operator uçun).
+// ApplyResult — skript çiqişi (operator uçun).
 type ApplyResult struct {
 	OK     bool   `json:"ok"`
 	Output string `json:"output"`
@@ -239,7 +239,7 @@ type ServerRequest struct {
 	Server Server `json:"server"`
 }
 
-// CheckResult — cmd_server_check chiqişi.
+// CheckResult — cmd_server_check çiqişi.
 type CheckResult struct {
 	OK     bool   `json:"ok"`
 	Output string `json:"output"`

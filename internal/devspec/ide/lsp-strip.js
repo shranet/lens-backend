@@ -1,18 +1,18 @@
-// Build vaqtida (image ning lens-ide bosqichida, code-server ning node i bilan): til serveri kengaytmalari faqat
-// navigatsiya va xatolar uchun (lens-docs/38 24-qaror) — ranglarga tegmasin. Har kengaytma package.json idan olib
-// tashlanadi: grammatikalar (masalan redhat.java ning o'z Java grammatikasi VS Code nikini almashtirardi, golang.Go —
-// go.mod), semantik token tur/modifikator/scope lari va boshqa tillarning fayllarini o'ziga oladigan tillar
+// Build vaqtida (image ning lens-ide bosqiçida, code-server ning node i bilan): til serveri kengaytmalari faqat
+// navigatsiya va xatolar uçun (lens-docs/38 24-qaror) — ranglarga tegmasin. Har kengaytma package.json idan olib
+// taşlanadi: grammatikalar (masalan redhat.java ning óz Java grammatikasi VS Code nikini almaştirardi, golang.Go —
+// go.mod), semantik token tur/modifikator/scope lari va boşqa tillarning fayllarini óziga oladigan tillar
 // (redhat.java: `.properties` → java-properties, `.gradle.kts` → gradle-kotlin-dsl). Ranglar — lens mavzusi, lens
-// grammatikalari va lens semantik tokenlari, til serverisiz bo'lgandagidek.
+// grammatikalari va lens semantik tokenlari, til serverisiz bólgandagidek.
 //
 //   node lsp-strip.js <kengaytmalar papkasi> <publisher.name-versiya>...
-// code-server papkani "<id>-<versiya>" (kichik harf; platformaga xosida davomi bor) deb nomlaydi — prefiks bo'yicha
-// aynan bitta papka topilmasa — xato (build yiqiladi, jim o'tib ketmaydi).
+// code-server papkani "<id>-<versiya>" (kiçik harf; platformaga xosida davomi bor) deb nomlaydi — prefiks bóyiça
+// aynan bitta papka topilmasa — xato (build yiqiladi, jim ótib ketmaydi).
 'use strict';
 const fs = require('fs');
 const path = require('path');
 
-// FOREIGN_LANGUAGES — til serveri kengaytmasi e'lon qilsa olib tashlanadigan tillar (fayllari lens/VS Code tilida qoladi).
+// FOREIGN_LANGUAGES — til serveri kengaytmasi e'lon qilsa olib taşlanadigan tillar (fayllari lens/VS Code tilida qoladi).
 const FOREIGN_LANGUAGES = new Set(['java-properties', 'gradle-kotlin-dsl']);
 const COLOR_KEYS = ['grammars', 'semanticTokenTypes', 'semanticTokenModifiers', 'semanticTokenScopes'];
 

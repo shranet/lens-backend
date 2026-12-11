@@ -1,4 +1,4 @@
-# Server: deploy_readonly ruxsatlari QOIDALAR bo'yicha (pg_hba bloki, ustun darajasidagi GRANT).
+# Server: deploy_readonly ruxsatlari QOIDALAR bóyiça (pg_hba bloki, ustun darajasidagi GRANT).
 # Asli — ruvex-deploy commands/common/postgresql_readonly_grants.sh.
 set -euo pipefail
 root_kerak

@@ -6,10 +6,10 @@ import (
 	"strings"
 )
 
-// Build fayllari — tekshirilgan config dan (Validate dan o'tmagan config bilan chaqirilmaydi). Hamma qiymat qolip
-// bilan tekshirilgan, shuning uchun qochirishsiz yoziladi.
+// Build fayllari — tekşirilgan config dan (Validate dan ótmagan config bilan çaqirilmaydi). Hamma qiymat qolip
+// bilan tekşirilgan, şuning uçun qoçirişsiz yoziladi.
 
-// basePackages — har dev image da: SSH, git, sertifikatlar, ps (JetBrains va idle tekshiruvi uchun ham).
+// basePackages — har dev image da: SSH, git, sertifikatlar, ps (JetBrains va idle tekşiruvi uçun ham).
 var basePackages = []string{"ca-certificates", "git", "less", "openssh-server", "procps"}
 
 // basePath — sessiyalardagi PATH (SSH sessiyasi konteyner ENV ini meros qilmaydi — /etc/environment va profile.d).
@@ -20,7 +20,7 @@ func GoImage(v string) string   { return "golang:" + v + "-trixie" }
 func NodeImage(v string) string { return "node:" + v + "-trixie-slim" }
 
 // BuildFiles — dev image build konteksti: fayl nomi → mazmun. Brauzer IDE (code-server, kengaytmalar, til serverlari)
-// image da yo'q — dev-runner uni alohida versiyali to'plam sifatida quradi va konteynerga IDEMountDir ga ulaydi
+// image da yóq — dev-runner uni alohida versiyali tóplam sifatida quradi va konteynerga IDEMountDir ga ulaydi
 // (bundle.go, lens-docs/38 24-qaror): IDE yangilansa image qayta qurilmaydi va konteyner qayta yaratilmaydi.
 func BuildFiles(c Config) map[string]string {
 	return map[string]string{
@@ -32,7 +32,7 @@ func BuildFiles(c Config) map[string]string {
 	}
 }
 
-// Dockerfile — syntax direktivasi yo'q (BuildKit ning ichki frontendi; tashqi frontend image i tortilmasin).
+// Dockerfile — syntax direktivasi yóq (BuildKit ning içki frontendi; taşqi frontend image i tortilmasin).
 func Dockerfile(c Config) string {
 	var b strings.Builder
 	b.WriteString("# lens dev konteyner (lens-docs/38-devcontainer.md) — lens-dev-agent config dan yaratgan.\n")
@@ -59,7 +59,7 @@ func Dockerfile(c Config) string {
 			"ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx\n")
 	}
 	if c.IDE {
-		// code-server — IDE to'plamida (start da ulanadi); terminaldagi `code-server` buyrug'i uchun havola.
+		// code-server — IDE tóplamida (start da ulanadi); terminaldagi `code-server` buyruǵi uçun havola.
 		fmt.Fprintf(&b, "RUN ln -sf %s/code-server/bin/code-server /usr/local/bin/code-server\n", IDEMountDir)
 	}
 	fmt.Fprintf(&b, "COPY --chmod=644 %s /etc/ssh/sshd_config.d/00-lens.conf\n", FileSSHD)
@@ -80,14 +80,14 @@ func Dockerfile(c Config) string {
 	return b.String()
 }
 
-// sshdConfig — Debian sshd_config "Include sshd_config.d/*.conf" ni boshida o'qiydi, birinchi qiymat ustun: 00-lens.conf
+// sshdConfig — Debian sshd_config "Include sshd_config.d/*.conf" ni boşida óqiydi, birinçi qiymat ustun: 00-lens.conf
 // asosiy fayldagi qiymatlarni yopadi. DIQQAT: bu sozlamalar owner ni HIMOYA QILMAYDI — konteyner (image, sshd, JetBrains
-// backend, /workspace) claude nazoratida, uni o'zgartirish mumkin. Ular faqat tasodifiy ochiqlikni yopadi; owner ning
+// backend, /workspace) claude nazoratida, uni ózgartiriş mumkin. Ular faqat tasodifiy oçiqlikni yopadi; owner ning
 // himoyasi — mijoz tomonida (panel ~/.ssh/config bloki: ForwardAgent no, ForwardX11 no, alohida kalit IdentitiesOnly,
-// RemoteForward yo'q; lens-docs/38 "Xavfsizlik", 0). Parol yo'q, root faqat kalit bilan, kalitlar — agent papkasi (faqat o'qish; agent
-// har tekshiruvda yangilaydi — o'chirilgan kalit 5 daqiqada ishlamay qoladi). Agent yo'naltirish YO'Q: konteynerdagi
+// RemoteForward yóq; lens-docs/38 "Xavfsizlik", 0). Parol yóq, root faqat kalit bilan, kalitlar — agent papkasi (faqat óqiş; agent
+// har tekşiruvda yangilaydi — óçirilgan kalit 5 daqiqada işlamay qoladi). Agent yónaltiriş YO'Q: konteynerdagi
 // har kod (claude/AI yozgan /workspace ham) owner ning ssh-agent i orqali uning hamma serverlariga kira olardi. Port
-// yo'naltirish faqat lokal va faqat konteynerning o'z loopback iga — JetBrains Remote Development backend i shu orqali
+// yónaltiriş faqat lokal va faqat konteynerning óz loopback iga — JetBrains Remote Development backend i şu orqali
 // ulanadi (servislar va tarmoqqa tunnel emas).
 const sshdConfig = `# lens dev konteyner (lens-docs/38-devcontainer.md)
 Port 22
@@ -113,9 +113,9 @@ ClientAliveCountMax 3
 `
 
 // entrypoint — host kaliti volume da bir marta yaratiladi; sshd oldingi planda (PID 1 — init: true dagi tini). IDE
-// bo'lsa — to'plamdagi ishga tushirish skripti (IDEMountDir/start: code-server, parolsiz — port faqat Tailscale IP da,
-// owner qarori 2026-11-22) fonda, yiqilsa qayta ko'tariladi (sozlama va kengaytmalar /root volume ida qoladi). Skript
-// to'plamda — code-server bayroqlari ham konteyner qayta yaratilmasdan yangilanadi.
+// bólsa — tóplamdagi işga tuşiriş skripti (IDEMountDir/start: code-server, parolsiz — port faqat Tailscale IP da,
+// owner qarori 2026-11-22) fonda, yiqilsa qayta kótariladi (sozlama va kengaytmalar /root volume ida qoladi). Skript
+// tóplamda — code-server bayroqlari ham konteyner qayta yaratilmasdan yangilanadi.
 func entrypoint(ide bool) string {
 	var b strings.Builder
 	b.WriteString(`#!/bin/sh
@@ -138,7 +138,7 @@ done) &
 	return b.String()
 }
 
-// profile — login shell lar uchun (qiymatlarda apostrof yo'q — Validate).
+// profile — login shell lar uçun (qiymatlarda apostrof yóq — Validate).
 func profile(env map[string]string) string {
 	var b strings.Builder
 	b.WriteString("# lens dev konteyner (lens-docs/38-devcontainer.md)\n")
