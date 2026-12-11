@@ -226,10 +226,11 @@ func (s *Server) project(w http.ResponseWriter, r *http.Request, u core.User) er
 		server = map[string]any{"id": x.ID, "name": x.Name, "host": x.Host, "port": x.Port, "verified": len(fingerprints(x.HostKey)) > 0}
 	}
 	dbConf := map[string]any{"present": info.DBConf.Present, "sha": info.DBConf.SHA, "error": info.DBConf.Error,
-		"text": info.DBConf.Text, "path": info.DBConf.Path, "applied_sha": nil, "applied_at": nil}
+		"text": info.DBConf.Text, "path": info.DBConf.Path, "applied_sha": nil, "applied_at": nil, "applied_text": nil}
 	switch da, err := s.core.Q.GetDBApplied(r.Context(), p.ID); {
 	case err == nil:
-		dbConf["applied_sha"], dbConf["applied_at"] = da.ConfSha, ts(da.AppliedAt)
+		// applied_text — «Qóllaş» oynasida git dagi yangi matn bilan diff uçun.
+		dbConf["applied_sha"], dbConf["applied_at"], dbConf["applied_text"] = da.ConfSha, ts(da.AppliedAt), da.ConfText
 	case !errors.Is(err, pgx.ErrNoRows):
 		return err
 	}

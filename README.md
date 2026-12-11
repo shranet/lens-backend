@@ -5,15 +5,23 @@ Panel API va MCP (`cmd/lens`), serverlar va dev konteynerlar bilan işlaydigan a
 
 ## Işga tuşiriş (owner, shranet terminali)
 
+Image larni **shranet ózi yiǵadi** (`scripts/shranet-build.sh`): AI (claude) yiǵgan image ga işonilmaydi — agent
+prod serverlarga root kiradi. Stek AI tega olmaydigan `~/.config/slens/deploy` dan (compose.yaml — kórib çiqilgan
+commit dan, `.env`) işlaydi.
+
 ```bash
-cd ~/projects/shranet-lens/lens-backend
-cp env.example .env && chmod 600 .env   # SLENS_TAG, SLENS_WEB_TAG — scripts/release.sh çiqargan qiymatlar
+# bir marta: skriptni óqib çiqing va órnating (proyektlar papkasidan işga tuşmaydi — u yer AI niki)
+install -D -m 755 ~/projects/shranet-lens/lens-backend/scripts/shranet-build.sh ~/.local/bin/slens-build
+# birinçi marta .env (keyin skript uni ~/.config/slens/deploy ga kóçiradi):
+cd ~/projects/shranet-lens/lens-backend && cp env.example .env && chmod 600 .env
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
-# serverda bajariladigan skriptlar (owner kórib çiqib kóçiradi, «Skriptlar» bólimi):
+# serverda bajariladigan skriptlar (avval farqini kóring: «Skriptlar» sahifasi yoki diff):
+diff -ru ~/.config/slens/scripts ~/projects/shranet-lens/lens-backend/internal/agent/remote
 install -d -m 755 ~/.config/slens/scripts && install -m 644 ~/projects/shranet-lens/lens-backend/internal/agent/remote/*.sh ~/.config/slens/scripts/
-docker compose pull && docker compose up -d
+# har yangilaş: ózgarişlarni kórsatadi, tasdiqdan keyin yiǵadi va işga tuşiradi
+slens-build
 # birinçi admin (parol sóraladi, ekranda kórinmaydi):
-read -rsp 'Parol: ' P; echo; printf '%s\n' "$P" | docker compose exec -T backend lens admin create --login shranet --name Shranet; unset P
+cd ~/.config/slens/deploy && read -rsp 'Parol: ' P; echo; printf '%s\n' "$P" | docker compose exec -T backend lens admin create --login shranet --name Shranet; unset P
 ```
 
 Panel: `http://ubuntupc:8790/` (Tailscale). Keyin: Admin → Serverlar → server qóşiş va «Tekşiriş» (host kaliti
@@ -69,13 +77,16 @@ keyin keş óçadi (ruxsatlar sinovi vaqtinçalik 2 daqiqalik parol qóyadi).
 | `agent` | slens/agent | `~/.ssh` (ro), `~/.config/slens/scripts` (ro), proyektlar (ro), docker socket; volume `slens-state` (IDE tóplamlari, SSH kalitlari, dev holati) |
 | `web` | slens/web | `../lens-web`; `${LENS_BIND}:${LENS_PORT}` → 8080 |
 
-Dev konteynerlar: `slens-dev-<user>.<papka>` (`docker ps --filter label=uz.shranet.slens.dev`), volume lari
-`…_ws`, `…_home`, `…_hostkeys`; image lar `slens-dev/devbox:<hash>`. Portlar: SSH 25000–25999, IDE 26000–26999 (faqat
-`DEV_HOST_IP` da).
+Dev konteynerlar: `slens-dev-<user>.<papka>` (`docker ps --filter label=uz.shranet.slens.dev`), `/workspace` — proyekt
+papkasi (bind), volume i `…_home`; image lar `slens-dev/devbox:<hash>`. IDE porti 26000–26999 (faqat `DEV_HOST_IP` da),
+SSH yóq.
 
 ## Işlab çiqiş
 
-- `scripts/release.sh` — uçala image ni yiǵib `127.0.0.1:5000/slens/*` ga yozadi, teglarni çiqaradi (shranet `127.0.0.1:5001` dan tortadi).
+- `scripts/shranet-build.sh` — shranet uçun: toza klon, ózgarişlarni kórsatiş, tasdiq, yiǵiş (`local/slens/*`),
+  `~/.config/slens/deploy` dan işga tuşiriş (yuqorida).
+- `scripts/release.sh` — AI ning óz tekşiruvi (image lar yiǵiladimi, PC registry `127.0.0.1:5000`); shranet stegi
+  bu image larni işlatmaydi.
 
 - `scripts/test.sh` — gofmt, migratsiya, `go vet`, `go test -race` vaqtinçalik postgres:18.6 bilan (konteyner va
   tarmoq oxirida óçadi). Bitta test: `scripts/test.sh -run TestAuth ./internal/web`.

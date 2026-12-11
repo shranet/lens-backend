@@ -690,8 +690,9 @@ func TestServers(t *testing.T) {
 			Verified bool   `json:"verified"`
 		} `json:"server"`
 		DBConf struct {
-			AppliedSHA *string `json:"applied_sha"`
-			AppliedAt  *string `json:"applied_at"`
+			AppliedSHA  *string `json:"applied_sha"`
+			AppliedAt   *string `json:"applied_at"`
+			AppliedText *string `json:"applied_text"`
 		} `json:"db_conf"`
 		LogConf struct {
 			AppliedSHA *string `json:"applied_sha"`
@@ -701,7 +702,8 @@ func TestServers(t *testing.T) {
 	var p projectOut
 	admin.json("GET", "/api/projects/ruvex-shop", nil, &p)
 	if p.Server == nil || p.Server.Name != "shop" || p.Server.Host != "203.0.113.7" || p.Server.Port != 22 || !p.Server.Verified ||
-		p.DBConf.AppliedSHA == nil || *p.DBConf.AppliedSHA != "abc" || p.DBConf.AppliedAt == nil || p.LogConf.AppliedSHA == nil || p.Targets != nil {
+		p.DBConf.AppliedSHA == nil || *p.DBConf.AppliedSHA != "abc" || p.DBConf.AppliedAt == nil || p.DBConf.AppliedText == nil || *p.DBConf.AppliedText != "db ruvex_shop\n" ||
+		p.LogConf.AppliedSHA == nil || p.Targets != nil {
 		t.Fatalf("project: %+v", p)
 	}
 
