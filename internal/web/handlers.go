@@ -166,31 +166,8 @@ func (s *Server) listTokens(w http.ResponseWriter, r *http.Request, u core.User)
 	return writeJSON(w, out)
 }
 
-// TokenPrefix — MCP tokenlari boşi (qaysi tizimniki ekani kórinsin).
+// TokenPrefix — MCP (OAuth access) tokenlari boşi (qaysi tizimniki ekani kórinsin).
 const TokenPrefix = "slens_"
-
-func (s *Server) createToken(w http.ResponseWriter, r *http.Request, u core.User) error {
-	var in struct {
-		Name string `json:"name"`
-	}
-	if err := readJSON(r, &in); err != nil {
-		return err
-	}
-	in.Name = strings.TrimSpace(in.Name)
-	if n := utf8.RuneCountInString(in.Name); n < 1 || n > 60 {
-		return bad("Nom 1..60 belgi.")
-	}
-	token, hash, err := core.NewToken(TokenPrefix)
-	if err != nil {
-		return err
-	}
-	id, err := s.core.Q.CreateToken(r.Context(), db.CreateTokenParams{UserID: u.ID, Name: in.Name, Prefix: token[:len(TokenPrefix)+4], TokenHash: hash})
-	if err != nil {
-		return err
-	}
-	_ = s.core.Audit(r.Context(), u, "", "token_create", true, map[string]any{"id": id, "name": in.Name})
-	return writeJSON(w, map[string]any{"id": id, "token": token})
-}
 
 func (s *Server) revokeToken(w http.ResponseWriter, r *http.Request, u core.User) error {
 	id, err := pathID(r)

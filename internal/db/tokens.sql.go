@@ -34,29 +34,6 @@ func (q *Queries) CreateSSHKey(ctx context.Context, arg CreateSSHKeyParams) (int
 	return id, err
 }
 
-const createToken = `-- name: CreateToken :one
-INSERT INTO mcp_tokens (user_id, name, prefix, token_hash) VALUES ($1, $2, $3, $4) RETURNING id
-`
-
-type CreateTokenParams struct {
-	UserID    int64
-	Name      string
-	Prefix    string
-	TokenHash []byte
-}
-
-func (q *Queries) CreateToken(ctx context.Context, arg CreateTokenParams) (int64, error) {
-	row := q.db.QueryRow(ctx, createToken,
-		arg.UserID,
-		arg.Name,
-		arg.Prefix,
-		arg.TokenHash,
-	)
-	var id int64
-	err := row.Scan(&id)
-	return id, err
-}
-
 const deleteSSHKey = `-- name: DeleteSSHKey :execrows
 DELETE FROM ssh_keys WHERE id = $1 AND user_id = $2
 `
@@ -76,7 +53,7 @@ func (q *Queries) DeleteSSHKey(ctx context.Context, arg DeleteSSHKeyParams) (int
 
 const getTokenUser = `-- name: GetTokenUser :one
 SELECT u.id, u.login, u.name, u.password_hash, u.is_admin, u.blocked_at, u.created_at, t.id AS token_id, t.expires_at AS token_expires_at FROM mcp_tokens t JOIN users u ON u.id = t.user_id
-WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND u.blocked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > now())
+WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND u.blocked_at IS NULL AND t.client_id IS NOT NULL AND t.expires_at > now()
 `
 
 type GetTokenUserRow struct {
@@ -143,8 +120,8 @@ const listTokens = `-- name: ListTokens :many
 SELECT t.id, t.name, t.prefix, t.created_at, t.last_used_at, (t.client_id IS NOT NULL)::boolean AS oauth
 FROM mcp_tokens t
 WHERE t.user_id = $1 AND t.revoked_at IS NULL
-  AND (t.client_id IS NULL OR EXISTS (SELECT 1 FROM oauth_refresh_tokens r
-                                      WHERE r.token_id = t.id AND r.used_at IS NULL AND r.expires_at > now()))
+  AND t.client_id IS NOT NULL
+  AND EXISTS (SELECT 1 FROM oauth_refresh_tokens r WHERE r.token_id = t.id AND r.used_at IS NULL AND r.expires_at > now())
 ORDER BY t.id
 `
 
@@ -157,7 +134,8 @@ type ListTokensRow struct {
 	Oauth      bool
 }
 
-// OAuth ruxsati — tirik refresh tokeni bor ekan kórinadi (aks holda u allaqaçon ólik).
+// Faqat OAuth ruxsatlari (Claude Code): tirik refresh tokeni bor ekan kórinadi (aks holda u allaqaçon ólik). Eski
+// şaxsiy tokenlar (client_id NULL) işlamaydi va kórsatilmaydi.
 func (q *Queries) ListTokens(ctx context.Context, userID int64) ([]ListTokensRow, error) {
 	rows, err := q.db.Query(ctx, listTokens, userID)
 	if err != nil {

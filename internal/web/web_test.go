@@ -19,7 +19,9 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
+	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/crypto/ssh"
 
@@ -246,7 +248,7 @@ func TestAuthAndAccess(t *testing.T) {
 	vali := e.login("vali")
 
 	// CSRF: boşqa Origin va JSON bólmagan POST — rad.
-	req, _ := http.NewRequest("POST", e.srv.URL+"/api/me/tokens", strings.NewReader(`{"name":"x"}`))
+	req, _ := http.NewRequest("POST", e.srv.URL+"/api/me/ssh-keys", strings.NewReader(`{"key":"x"}`))
 	req.Header.Set("Content-Type", "text/plain")
 	if resp, err := ali.c.Do(req); err != nil || resp.StatusCode != 403 {
 		t.Fatalf("CSRF content-type: %v %v", resp.StatusCode, err)
@@ -425,10 +427,7 @@ func TestSSHKeysAndTokens(t *testing.T) {
 		ID    int64  `json:"id"`
 		Token string `json:"token"`
 	}
-	ali.json("POST", "/api/me/tokens", map[string]string{"name": "noutbuk"}, &tok)
-	if !strings.HasPrefix(tok.Token, web.TokenPrefix) {
-		t.Fatalf("token = %q", tok.Token)
-	}
+	tok.ID, tok.Token = e.mcpToken("ali")
 
 	call := func(token, body string) (int, string) {
 		req, _ := http.NewRequest("POST", e.srv.URL+"/mcp", strings.NewReader(body))
@@ -828,4 +827,36 @@ func TestUserProjects(t *testing.T) {
 	if code, _ := sardor.do("PUT", "/api/admin/users/"+itoa(created.ID)+"/projects", map[string]any{"projects": []string{"ruvex-shop"}}); code != 403 {
 		t.Fatalf("admin emas: %d", code)
 	}
+}
+
+// mcpToken — Claude Code OAuth ruxsati (mijoz, 1 soatlik access token, tirik refresh token) bazaga tóǵridan-tóǵri:
+// MCP asboblari testlari uçun (tóliq OAuth oqimi — oauth_test.go).
+func (e *env) mcpToken(login string) (int64, string) {
+	e.t.Helper()
+	ctx := context.Background()
+	u, err := e.q.GetUserByLogin(ctx, login)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	tok, hash, err := core.NewToken(web.TokenPrefix)
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	cid := "slensc_test_" + tok[len(web.TokenPrefix):len(web.TokenPrefix)+12]
+	if err := e.q.CreateOAuthClient(ctx, db.CreateOAuthClientParams{ID: cid, Name: "Claude Code", RedirectUris: []string{"http://127.0.0.1/callback"}}); err != nil {
+		e.t.Fatal(err)
+	}
+	now := time.Now()
+	id, err := e.q.CreateOAuthToken(ctx, db.CreateOAuthTokenParams{UserID: u.ID, Name: "Claude Code", Prefix: tok[:len(web.TokenPrefix)+4],
+		TokenHash: hash, ClientID: pgtype.Text{String: cid, Valid: true}, Resource: pgtype.Text{String: e.srv.URL + "/mcp", Valid: true},
+		ExpiresAt: pgtype.Timestamptz{Time: now.Add(time.Hour), Valid: true}})
+	if err != nil {
+		e.t.Fatal(err)
+	}
+	_, rh, _ := core.NewToken("r_")
+	if err := e.q.CreateOAuthRefresh(ctx, db.CreateOAuthRefreshParams{TokenHash: rh, TokenID: id,
+		ExpiresAt: pgtype.Timestamptz{Time: now.Add(30 * 24 * time.Hour), Valid: true}}); err != nil {
+		e.t.Fatal(err)
+	}
+	return id, tok
 }

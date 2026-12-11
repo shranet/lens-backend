@@ -478,14 +478,10 @@ func TestOAuthFlow(t *testing.T) {
 		}
 	}
 
-	// Şaxsiy token avvalgidek işlaydi.
+	// Şaxsiy token yaratiş yóq — faqat OAuth.
 	vali := e.login("vali")
-	var tok struct {
-		Token string `json:"token"`
-	}
-	vali.json("POST", "/api/me/tokens", map[string]string{"name": "noutbuk"}, &tok)
-	if code, _, _ := e.mcpCall(tok.Token); code != 200 {
-		t.Fatalf("şaxsiy token: %d", code)
+	if code, _ := vali.do("POST", "/api/me/tokens", map[string]string{"name": "noutbuk"}); code != 405 {
+		t.Fatalf("şaxsiy token yaratiş: %d", code)
 	}
 }
 

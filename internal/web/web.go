@@ -46,7 +46,6 @@ func New(c *core.Core, log *slog.Logger, mcp http.Handler) http.Handler {
 	mux.HandleFunc("POST /api/me/ssh-keys", s.user(s.addKey))
 	mux.HandleFunc("DELETE /api/me/ssh-keys/{id}", s.user(s.deleteKey))
 	mux.HandleFunc("GET /api/me/tokens", s.user(s.listTokens))
-	mux.HandleFunc("POST /api/me/tokens", s.user(s.createToken))
 	mux.HandleFunc("DELETE /api/me/tokens/{id}", s.user(s.revokeToken))
 
 	mux.HandleFunc("GET /api/projects", s.user(s.projects))
