@@ -227,6 +227,7 @@ func (a *Agent) devStatus(ctx context.Context, req agentapi.DevRequest) agentapi
 		s.LogTail = o.tail()
 	case ok && a.containerRunning(ctx, name):
 		s.State, s.Error = agentapi.DevRunning, ""
+		s.StopAt = a.stopAt(st)
 	default:
 		s.LogTail = o.tail()
 	}
@@ -650,6 +651,17 @@ func (a *Agent) devWatch(ctx context.Context) {
 			}
 		}
 	}
+}
+
+// stopAt — devWatch tóxtatadigan vaqt: oxirgi ulanişdan DevIdle yoki işga tuşgandan DevMaxUptime (qaysi biri oldin).
+func (a *Agent) stopAt(st devState) *time.Time {
+	t := st.LastActiveAt.Add(a.cfg.DevIdle)
+	if a.cfg.DevMaxUptime > 0 {
+		if m := st.StartedAt.Add(a.cfg.DevMaxUptime); m.Before(t) {
+			t = m
+		}
+	}
+	return &t
 }
 
 // devActive — konteynerning 22 yoki 8080 portida tashqaridan ESTABLISHED ulaniş bormi.

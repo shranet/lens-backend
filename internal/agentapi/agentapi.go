@@ -190,9 +190,11 @@ type DevStatus struct {
 	SSHConfig       string     `json:"ssh_config,omitempty"`
 	StartedAt       *time.Time `json:"started_at,omitempty"`
 	LastActiveAt    *time.Time `json:"last_active_at,omitempty"`
-	Image           string     `json:"image,omitempty"`
-	Error           string     `json:"error,omitempty"`
-	LogTail         string     `json:"log_tail,omitempty"`
+	// StopAt — ulanişsiz qolsa avtomatik tóxtaydigan vaqt (faqat running; tekşiruv har 5 daqiqada).
+	StopAt  *time.Time `json:"stop_at,omitempty"`
+	Image   string     `json:"image,omitempty"`
+	Error   string     `json:"error,omitempty"`
+	LogTail string     `json:"log_tail,omitempty"`
 }
 
 // DevList — hamma konteynerlar (admin).
