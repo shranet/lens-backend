@@ -1,6 +1,6 @@
 package web
 
-// MCP (/mcp): streamable HTTP, stateless; Authorization: Bearer <shaxsiy token>. Asboblar faqat user
+// MCP (/mcp): streamable HTTP, stateless; Authorization: Bearer <shaxsiy token yoki OAuth access token (oauth.go)>. Asboblar faqat user
 // biriktirilgan proyektlar doirasida (core.Project); serverga AI hech qachon tóǵridan-tóǵri ulanmaydi.
 
 import (
@@ -56,7 +56,13 @@ func NewMCP(c *core.Core) http.Handler {
 	}, t.logs)
 	stream := mcp.NewStreamableHTTPHandler(func(*http.Request) *mcp.Server { return server },
 		&mcp.StreamableHTTPOptions{Stateless: true, JSONResponse: true})
-	return auth.RequireBearerToken(verifier(c), &auth.RequireBearerTokenOptions{AllowMissingExpiration: true})(stream)
+	v := verifier(c)
+	// 401 da WWW-Authenticate: Bearer resource_metadata="<base>/.well-known/oauth-protected-resource" — manzil har
+	// sórovdan (long.uz, Tailscale yoki test), şu sababli middleware sórov başiga quriladi (arzon).
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		auth.RequireBearerToken(v, &auth.RequireBearerTokenOptions{ResourceMetadataURL: resourceMetadataURL(r),
+			AllowMissingExpiration: true})(stream).ServeHTTP(w, r)
+	})
 }
 
 func verifier(c *core.Core) auth.TokenVerifier {
@@ -74,8 +80,12 @@ func verifier(c *core.Core) auth.TokenVerifier {
 		}
 		_ = c.Q.TouchToken(ctx, row.TokenID)
 		u := core.User{ID: row.ID, Login: row.Login, Name: row.Name, IsAdmin: row.IsAdmin, Via: "mcp"}
-		// Muddat — token bekor qilinguncha (bazada tekşiriladi); SDK muddatsiz tokenni rad etmasin.
-		return &auth.TokenInfo{UserID: row.Login, Extra: map[string]any{userExtraKey: u}}, nil
+		// Şaxsiy token — bekor qilinguncha (muddatsiz, AllowMissingExpiration); OAuth access token — 1 soat.
+		info := &auth.TokenInfo{UserID: row.Login, Scopes: []string{oauthScope}, Extra: map[string]any{userExtraKey: u}}
+		if row.TokenExpiresAt.Valid {
+			info.Expiration = row.TokenExpiresAt.Time
+		}
+		return info, nil
 	}
 }
 

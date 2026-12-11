@@ -44,6 +44,36 @@ type McpToken struct {
 	CreatedAt  pgtype.Timestamptz
 	LastUsedAt pgtype.Timestamptz
 	RevokedAt  pgtype.Timestamptz
+	ClientID   pgtype.Text
+	Resource   pgtype.Text
+	ExpiresAt  pgtype.Timestamptz
+}
+
+type OauthClient struct {
+	ID           string
+	Name         string
+	RedirectUris []string
+	CreatedAt    pgtype.Timestamptz
+}
+
+type OauthCode struct {
+	CodeHash      []byte
+	ClientID      string
+	UserID        int64
+	RedirectUri   string
+	CodeChallenge string
+	Resource      string
+	Scope         string
+	ExpiresAt     pgtype.Timestamptz
+	UsedAt        pgtype.Timestamptz
+	TokenID       pgtype.Int8
+}
+
+type OauthRefreshToken struct {
+	TokenHash []byte
+	TokenID   int64
+	ExpiresAt pgtype.Timestamptz
+	UsedAt    pgtype.Timestamptz
 }
 
 type Project struct {

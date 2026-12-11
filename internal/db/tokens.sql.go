@@ -75,19 +75,20 @@ func (q *Queries) DeleteSSHKey(ctx context.Context, arg DeleteSSHKeyParams) (int
 }
 
 const getTokenUser = `-- name: GetTokenUser :one
-SELECT u.id, u.login, u.name, u.password_hash, u.is_admin, u.blocked_at, u.created_at, t.id AS token_id FROM mcp_tokens t JOIN users u ON u.id = t.user_id
-WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND u.blocked_at IS NULL
+SELECT u.id, u.login, u.name, u.password_hash, u.is_admin, u.blocked_at, u.created_at, t.id AS token_id, t.expires_at AS token_expires_at FROM mcp_tokens t JOIN users u ON u.id = t.user_id
+WHERE t.token_hash = $1 AND t.revoked_at IS NULL AND u.blocked_at IS NULL AND (t.expires_at IS NULL OR t.expires_at > now())
 `
 
 type GetTokenUserRow struct {
-	ID           int64
-	Login        string
-	Name         string
-	PasswordHash string
-	IsAdmin      bool
-	BlockedAt    pgtype.Timestamptz
-	CreatedAt    pgtype.Timestamptz
-	TokenID      int64
+	ID             int64
+	Login          string
+	Name           string
+	PasswordHash   string
+	IsAdmin        bool
+	BlockedAt      pgtype.Timestamptz
+	CreatedAt      pgtype.Timestamptz
+	TokenID        int64
+	TokenExpiresAt pgtype.Timestamptz
 }
 
 func (q *Queries) GetTokenUser(ctx context.Context, tokenHash []byte) (GetTokenUserRow, error) {
@@ -102,6 +103,7 @@ func (q *Queries) GetTokenUser(ctx context.Context, tokenHash []byte) (GetTokenU
 		&i.BlockedAt,
 		&i.CreatedAt,
 		&i.TokenID,
+		&i.TokenExpiresAt,
 	)
 	return i, err
 }
@@ -138,8 +140,12 @@ func (q *Queries) ListSSHKeys(ctx context.Context, userID int64) ([]SshKey, erro
 }
 
 const listTokens = `-- name: ListTokens :many
-SELECT id, name, prefix, created_at, last_used_at FROM mcp_tokens
-WHERE user_id = $1 AND revoked_at IS NULL ORDER BY id
+SELECT t.id, t.name, t.prefix, t.created_at, t.last_used_at, (t.client_id IS NOT NULL)::boolean AS oauth
+FROM mcp_tokens t
+WHERE t.user_id = $1 AND t.revoked_at IS NULL
+  AND (t.client_id IS NULL OR EXISTS (SELECT 1 FROM oauth_refresh_tokens r
+                                      WHERE r.token_id = t.id AND r.used_at IS NULL AND r.expires_at > now()))
+ORDER BY t.id
 `
 
 type ListTokensRow struct {
@@ -148,8 +154,10 @@ type ListTokensRow struct {
 	Prefix     string
 	CreatedAt  pgtype.Timestamptz
 	LastUsedAt pgtype.Timestamptz
+	Oauth      bool
 }
 
+// OAuth ruxsati — tirik refresh tokeni bor ekan kórinadi (aks holda u allaqaçon ólik).
 func (q *Queries) ListTokens(ctx context.Context, userID int64) ([]ListTokensRow, error) {
 	rows, err := q.db.Query(ctx, listTokens, userID)
 	if err != nil {
@@ -165,6 +173,7 @@ func (q *Queries) ListTokens(ctx context.Context, userID int64) ([]ListTokensRow
 			&i.Prefix,
 			&i.CreatedAt,
 			&i.LastUsedAt,
+			&i.Oauth,
 		); err != nil {
 			return nil, err
 		}

@@ -25,7 +25,7 @@ type User struct {
 	Login   string
 	Name    string
 	IsAdmin bool
-	// Via — "web" yoki "mcp" (audit).
+	// Via — "web", "mcp" yoki "oauth" (audit).
 	Via string
 }
 

@@ -160,7 +160,7 @@ func (s *Server) listTokens(w http.ResponseWriter, r *http.Request, u core.User)
 	out := make([]map[string]any, 0, len(rows))
 	for _, t := range rows {
 		out = append(out, map[string]any{"id": t.ID, "name": t.Name, "prefix": t.Prefix,
-			"created_at": ts(t.CreatedAt), "last_used_at": ts(t.LastUsedAt)})
+			"created_at": ts(t.CreatedAt), "last_used_at": ts(t.LastUsedAt), "oauth": t.Oauth})
 	}
 	return writeJSON(w, out)
 }

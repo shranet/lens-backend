@@ -31,10 +31,12 @@ type Server struct {
 	log       *slog.Logger
 	loginIP   *core.Limiter
 	loginName *core.Limiter
+	oauthReg  *core.Limiter
 }
 
 func New(c *core.Core, log *slog.Logger, mcp http.Handler) http.Handler {
-	s := &Server{core: c, log: log, loginIP: core.NewLimiter(30, 10*time.Minute), loginName: core.NewLimiter(10, 10*time.Minute)}
+	s := &Server{core: c, log: log, loginIP: core.NewLimiter(30, 10*time.Minute), loginName: core.NewLimiter(10, 10*time.Minute),
+		oauthReg: core.NewLimiter(20, time.Hour)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/auth/login", s.login)
 	mux.HandleFunc("POST /api/auth/logout", s.user(s.logout))
@@ -80,6 +82,7 @@ func New(c *core.Core, log *slog.Logger, mcp http.Handler) http.Handler {
 	mux.HandleFunc("GET /api/admin/scripts", s.admin(s.adminScripts))
 	mux.HandleFunc("GET /api/admin/scripts/{name}", s.admin(s.adminScript))
 	mux.HandleFunc("GET /api/admin/audit", s.admin(s.adminAudit))
+	s.routesOAuth(mux)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "ok") })
 	if mcp != nil {
 		mux.Handle("/mcp", mcp)
