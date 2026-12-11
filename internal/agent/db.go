@@ -96,7 +96,6 @@ func failure(code, msg string) *agentapi.Failure { return &agentapi.Failure{Code
 
 const (
 	msgUnreachable = "Prod serverga hozir ulanib bólmadi. Keyinroq qayta urinib kóring; takrorlansa owner ga ayting."
-	msgInternal    = "Ichki xato — keyinroq urinib kóring."
 )
 
 // handleDB — bitta sórov (list, schema, query).
@@ -396,7 +395,7 @@ func pgError(err error) error {
 	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
 		return failure(agentapi.CodeInternal, "sórov vaqti tugadi")
 	}
-	return failure(agentapi.CodeInternal, msgInternal)
+	return failure(agentapi.CodeInternal, "baza: "+short(err.Error()))
 }
 
 // pgFailure — PostgreSQL xatosi (kod bo'yicha tekşiriş uçun asli içida).
@@ -478,8 +477,7 @@ func (a *Agent) readonlyCreds(ctx context.Context, server string) (pgCreds, erro
 	defer cancel()
 	run, err := a.runRemote(ctx, server, "readonly_get", libsPG, nil)
 	if err != nil {
-		a.log.Warn("readonly_get", "server", server, "err", err)
-		return pgCreds{}, failure(agentapi.CodeInternal, msgInternal)
+		return pgCreds{}, a.internal("bazaga kiriş parolini olish (ssh işga tuşmadi)", err)
 	}
 	switch run.code {
 	case 0:
@@ -493,8 +491,7 @@ func (a *Agent) readonlyCreds(ctx context.Context, server string) (pgCreds, erro
 	case 5:
 		return pgCreds{}, failure(agentapi.CodeRoleMissing, "Prod bazada óqiş roli hali sozlanmagan — admin panelda «Qóllaş» ni bossin.")
 	default:
-		a.log.Warn("readonly_get", "server", server, "code", run.code, "stderr", tail(run.stderr, 500))
-		return pgCreds{}, failure(agentapi.CodeInternal, msgInternal)
+		return pgCreds{}, a.internal(fmt.Sprintf("bazaga kiriş parolini olish: skript %d kod bilan tugadi", run.code), errors.New(lastOut(run)))
 	}
 	var cr pgCreds
 	for line := range strings.SplitSeq(run.stdout, "\n") {
@@ -507,7 +504,7 @@ func (a *Agent) readonlyCreds(ctx context.Context, server string) (pgCreds, erro
 		}
 	}
 	if cr.user == "" || cr.password == "" {
-		return pgCreds{}, failure(agentapi.CodeInternal, msgInternal)
+		return pgCreds{}, a.internal("bazaga kiriş parolini olish", errors.New("serverdagi /etc/deploy/readonly.env da PG_READONLY_USER yoki PG_READONLY_PASSWORD yóq"))
 	}
 	cr.until = time.Now().Add(credTTL)
 	a.creds.put(server, cr)

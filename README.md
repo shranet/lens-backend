@@ -19,7 +19,7 @@ proyektga biriktiriş.
 
 Kerak bo'ladi:
 - shranet ning `~/.ssh` ida prod serverlarga root kaliti va `known_hosts` da serverlar (agent `StrictHostKeyChecking=yes`);
-- shranet `claude-projects` guruhida (proyektlar papkasini óqiş);
+- proyektlar: `~/projects` (bindfs ko'zgusi `/srv/data/claude/projects`, `mirror=shranet`) — rootless docker ičida guruh ruxsati işlamaydi;
 - rootless docker socket `/run/user/1000/docker.sock` (boşqa joyda bólsa — `XDG_RUNTIME_DIR`).
 
 ## Servislar

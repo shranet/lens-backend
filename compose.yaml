@@ -35,7 +35,7 @@ services:
     image: ${SLENS_REGISTRY:-127.0.0.1:5001}/slens/agent:${SLENS_TAG:?.env da SLENS_TAG}
     environment:
       AGENT_SOCKET: /run/slens/agent.sock
-      PROJECTS_DIR: /srv/data/claude/projects
+      PROJECTS_DIR: ${SLENS_PROJECTS:-/home/shranet/projects}
       AGENT_STATE_DIR: /state
       AGENT_STATE_VOLUME: slens-state
       DEV_HOST_IP: ${DEV_HOST_IP:-100.64.192.72}
@@ -48,7 +48,9 @@ services:
       - state:/state
       - ${HOME}/.ssh:/root/.ssh:ro
       # Dev konteynerga klon uçun bind manbasi — host dagi yól bilan bir xil bólişi şart.
-      - /srv/data/claude/projects:/srv/data/claude/projects:ro
+      # Rootless docker da shranet ning qóşimça guruhlari (claude-projects) yóq — /srv/data/claude/projects óqilmaydi.
+      # Şuning uçun bindfs ko'zgusi ~/projects (hamma fayl shranet niki bólib kórinadi), yól ham óşa.
+      - ${SLENS_PROJECTS:-/home/shranet/projects}:${SLENS_PROJECTS:-/home/shranet/projects}:ro
       - ${XDG_RUNTIME_DIR:-/run/user/1000}/docker.sock:/var/run/docker.sock
     mem_limit: 512m
     restart: unless-stopped

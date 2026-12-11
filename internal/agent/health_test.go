@@ -2,10 +2,14 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
+
+	"github.com/shranet/lens-backend/internal/agentapi"
 )
 
 func TestHealth(t *testing.T) {
@@ -30,5 +34,16 @@ func TestHealth(t *testing.T) {
 	_ = os.Remove(filepath.Join(home, ".ssh", "known_hosts"))
 	if _, err := sshKey(); err == nil {
 		t.Fatal("known_hosts siz o'tdi")
+	}
+}
+
+func TestInternalMessage(t *testing.T) {
+	a := New(Config{}, slog.New(slog.DiscardHandler))
+	f := a.internal("loglar", errors.New("ssh: connect to host 203.0.113.7 port 22\nbash: xato qator"))
+	if f.Code != agentapi.CodeInternal || !strings.HasPrefix(f.Message, "loglar: bash: xato qator (xato ") || strings.Contains(f.Message, "203.0") {
+		t.Fatalf("%q", f.Message)
+	}
+	if got := short("ulanmadi 10.0.0.1:5432"); got != "ulanmadi x.x.x.x:5432" {
+		t.Fatalf("%q", got)
 	}
 }

@@ -5,6 +5,8 @@ package agent
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"regexp"
 	"slices"
 	"strconv"
@@ -126,8 +128,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	run, err := a.runRemote(ctx, server, "logs_read", libsLogs, map[string]string{"QIDIRUV": req.Grep},
 		p.info.LogProject, strings.Join(sources, ","), strconv.Itoa(secs), strconv.Itoa(lines), pii, req.App)
 	if err != nil {
-		a.log.Warn("logs_read", "folder", req.Folder, "err", err)
-		return agentapi.LogsResult{}, failure(agentapi.CodeInternal, msgInternal)
+		return agentapi.LogsResult{}, a.internal("loglarni óqiş (ssh işga tuşmadi)", err)
 	}
 	if ctx.Err() != nil {
 		return agentapi.LogsResult{}, failure(agentapi.CodeInternal, "loglar vaqtida kelmadi — kamroq manba yoki qisqaroq since bilan qayta urinib kóring")
@@ -146,8 +147,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	case 7:
 		return agentapi.LogsResult{}, failure(agentapi.CodeAppNotFound, firstLine(lastXato(run.stdout)))
 	default:
-		a.log.Warn("logs_read", "server", server, "code", run.code, "stdout", tail(run.stdout, 300), "stderr", tail(run.stderr, 300))
-		return agentapi.LogsResult{}, failure(agentapi.CodeInternal, msgInternal)
+		return agentapi.LogsResult{}, a.internal(fmt.Sprintf("loglar skripti %d kod bilan tugadi", run.code), errors.New(lastOut(run)))
 	}
 	return agentapi.LogsResult{Sections: parseSections(run.stdout, sources), Millis: time.Since(start).Milliseconds()}, nil
 }

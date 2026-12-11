@@ -125,3 +125,11 @@ func (w *limitWriter) Write(p []byte) (int, error) {
 	}
 	return n, nil
 }
+
+// lastOut — skript xatosining oxirgi qatori (stderr, bóş bólsa stdout).
+func lastOut(r remoteRun) string {
+	if strings.TrimSpace(r.stderr) != "" {
+		return r.stderr
+	}
+	return r.stdout
+}

@@ -5,14 +5,19 @@ package agent
 
 import (
 	"context"
+	"crypto/rand"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/exec"
+	"regexp"
+	"strings"
 	"syscall"
 	"time"
 
@@ -188,8 +193,7 @@ func (a *Agent) fail(w http.ResponseWriter, err error) {
 	case errors.As(err, &pg):
 		f = failure("pg_error", pg.Error())
 	default:
-		a.log.Error("agent", "err", err)
-		f = failure(agentapi.CodeInternal, msgInternal)
+		f = a.internal("agent", err)
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusUnprocessableEntity)
@@ -199,4 +203,31 @@ func (a *Agent) fail(w http.ResponseWriter, err error) {
 func writeJSON(w http.ResponseWriter, v any) {
 	w.Header().Set("Content-Type", "application/json")
 	_ = json.NewEncoder(w).Encode(v)
+}
+
+var ipv4RE = regexp.MustCompile(`\b\d{1,3}(\.\d{1,3}){3}\b`)
+
+// internal — kutilmagan xato: logga tóliq (id bilan), javobga qisqa sabab (IP lar yashirilgan, 200 belgi) va óşa id.
+// Owner panelda kórgan id bilan `docker compose logs agent | grep <id>` qila oladi.
+func (a *Agent) internal(op string, err error) *agentapi.Failure {
+	b := make([]byte, 3)
+	_, _ = rand.Read(b)
+	id := hex.EncodeToString(b)
+	a.log.Error(op, "id", id, "err", err)
+	return failure(agentapi.CodeInternal, fmt.Sprintf("%s: %s (xato %s, batafsil agent logida)", op, short(err.Error()), id))
+}
+
+// short — bitta qator, IP siz, 200 belgigaça.
+func short(s string) string {
+	s = ipv4RE.ReplaceAllString(strings.TrimSpace(s), "x.x.x.x")
+	if i := strings.LastIndexByte(s, '\n'); i >= 0 {
+		s = strings.TrimSpace(s[i+1:])
+	}
+	if r := []rune(s); len(r) > 200 {
+		s = string(r[:200]) + "…"
+	}
+	if s == "" {
+		s = "sabab nomaʼlum"
+	}
+	return s
 }
