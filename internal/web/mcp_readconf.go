@@ -105,7 +105,8 @@ func (t tools) readConfCheck(ctx context.Context, req *mcp.CallToolRequest, in r
 			return nil, readConfCheckOut{}, toolErr(err)
 		}
 	}
-	c.Path, out.DBRead = dbPath, c
+	c.Path = dbPath
+	out.DBRead = c
 	c, text, ok = pick(in.LogRead, info.LogConf.Present, info.LogConf.Text, info.LogConf.SHA)
 	if ok {
 		c.Report = readconf.CheckLog(text, info.DeployName)
@@ -114,7 +115,8 @@ func (t tools) readConfCheck(ctx context.Context, req *mcp.CallToolRequest, in r
 			return nil, readConfCheckOut{}, toolErr(err)
 		}
 	}
-	c.Path, out.LogRead = logPath, c
+	c.Path = logPath
+	out.LogRead = c
 	out.Next = "Xato bólsa tuzatib qayta tekşiring; warnings ni kórib çiqing. git: differs/absent — faylni docs repoda commit va " +
 		"push qiling. applied: differs/not_applied — foydalanuvçiga ayting: admin panelda proyekt → Ma'lumot → «Qóllaş» bosişi " +
 		"kerak, şundan keyin kuçga kiradi. Qóllanma — read_conf_guide."

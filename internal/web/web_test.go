@@ -465,7 +465,7 @@ func TestSSHKeysAndTokens(t *testing.T) {
 	admin.json("POST", "/api/admin/projects", map[string]any{"folders": []string{"ruvex-shop"}}, nil)
 	admin.json("PUT", "/api/admin/projects/ruvex-shop/members", map[string]any{"user_ids": []int64{2}}, nil)
 	code, body = call(tok.Token, check)
-	for _, frag := range []string{`\"source\":\"git\"`, `\"applied\":\"not_applied\"`, `birorta hide`, `\"project\":\"shop\"`} {
+	for _, frag := range []string{`\"source\":\"git\"`, `\"path\":\"shop-docs/deploy/db-read.conf\"`, `\"applied\":\"not_applied\"`, `birorta hide`, `\"project\":\"shop\"`} {
 		if code != 200 || !strings.Contains(body, frag) {
 			t.Fatalf("read_conf_check git: %q yóq: %d %s", frag, code, body)
 		}
