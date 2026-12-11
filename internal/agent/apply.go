@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/shranet/lens-backend/internal/agentapi"
+	"github.com/shranet/lens-backend/internal/readconf"
 )
 
 const applyTimeout = 5 * time.Minute
@@ -34,20 +35,20 @@ func (a *Agent) handleApply(ctx context.Context, req agentapi.ApplyRequest) (age
 	if req.SHA != p.info.DBConf.SHA {
 		return agentapi.ApplyResult{}, failure(agentapi.CodeChanged, "db-read.conf orada ózgardi — sahifani yangilab, qayta kóring.")
 	}
-	rules := slices.Clone(p.db.rules)
-	bypass := p.db.bypass
+	rules := slices.Clone(p.db.Rules)
+	bypass := p.db.Bypass
 	var log strings.Builder
 	for _, other := range req.Others {
 		if other.Folder == req.Folder || !ValidFolder(other.Folder) {
 			continue
 		}
-		oc, err := parseDBConf(other.Text)
+		oc, err := readconf.ParseDB(other.Text)
 		if err != nil {
 			fmt.Fprintf(&log, "DIQQAT: %s ning qóllangan db-read.conf i xato — hisobga olinmadi: %s\n", other.Folder, err)
 			continue
 		}
-		rules = append(rules, oc.rules...)
-		bypass = bypass || oc.bypass
+		rules = append(rules, oc.Rules...)
+		bypass = bypass || oc.Bypass
 		fmt.Fprintf(&log, "Şu serverdagi %s qoidalari ham qóşildi\n", other.Folder)
 	}
 	slices.Sort(rules)

@@ -446,7 +446,7 @@ func TestSSHKeysAndTokens(t *testing.T) {
 		t.Fatalf("notóǵri token: %d", code)
 	}
 	code, body := call(tok.Token, `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`)
-	for _, name := range []string{"projects", "db_list", "db_schema", "db_query", "prod_logs"} {
+	for _, name := range []string{"projects", "db_list", "db_schema", "db_query", "prod_logs", "read_conf_guide", "read_conf_check"} {
 		if code != 200 || !strings.Contains(body, `"`+name+`"`) {
 			t.Fatalf("tools/list: %d %s", code, body)
 		}
@@ -454,6 +454,29 @@ func TestSSHKeysAndTokens(t *testing.T) {
 	code, body = call(tok.Token, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"db_query","arguments":{"project":"ruvex-shop","db":"shop_main","sql":"SELECT 1"}}}`)
 	if code != 200 || !strings.Contains(body, `"isError":true`) || len(e.agent.db) != 0 {
 		t.Fatalf("aʼzo bólmagan proyekt MCP da: %d %s", code, body)
+	}
+
+	// read_conf_guide / read_conf_check: aʼzo bólmasa — xato; aʼzo — git dagi va berilgan matn tekşiriladi.
+	check := `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_conf_check","arguments":{"project":"ruvex-shop"}}}`
+	if code, body = call(tok.Token, check); code != 200 || !strings.Contains(body, `"isError":true`) {
+		t.Fatalf("read_conf_check aʼzosiz: %d %s", code, body)
+	}
+	admin := e.login("admin")
+	admin.json("POST", "/api/admin/projects", map[string]any{"folders": []string{"ruvex-shop"}}, nil)
+	admin.json("PUT", "/api/admin/projects/ruvex-shop/members", map[string]any{"user_ids": []int64{2}}, nil)
+	code, body = call(tok.Token, check)
+	for _, frag := range []string{`\"source\":\"git\"`, `\"applied\":\"not_applied\"`, `birorta hide`, `\"project\":\"shop\"`} {
+		if code != 200 || !strings.Contains(body, frag) {
+			t.Fatalf("read_conf_check git: %q yóq: %d %s", frag, code, body)
+		}
+	}
+	code, body = call(tok.Token, `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"read_conf_check","arguments":{"project":"ruvex-shop","db_read":"db shop_main\nfoo"}}}`)
+	if code != 200 || !strings.Contains(body, `\"source\":\"text\"`) || !strings.Contains(body, `\"git\":\"differs\"`) || !strings.Contains(body, `nomaʼlum kalit sóz: foo`) {
+		t.Fatalf("read_conf_check matn: %d %s", code, body)
+	}
+	code, body = call(tok.Token, `{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"read_conf_guide","arguments":{}}}`)
+	if code != 200 || !strings.Contains(body, "db-read.conf") || strings.Contains(body, `"isError":true`) {
+		t.Fatalf("read_conf_guide: %d %s", code, body)
 	}
 
 	ali.json("DELETE", "/api/me/tokens/"+itoa(tok.ID), nil, nil)

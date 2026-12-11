@@ -13,63 +13,6 @@ import (
 	"github.com/shranet/lens-backend/internal/agentapi"
 )
 
-func TestParseDBConf(t *testing.T) {
-	c, err := parseDBConf(`# izoh
-db   shop_main          # asosiy
-db   shop_stat
-hide *  public.users.password_hash
-hide shop_main public.*.token
-view shop_main public.v_daily
-bypass_rls
-`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	want := []string{
-		"db shop_main", "db shop_stat",
-		"hide shop_main public users password_hash", "hide shop_stat public users password_hash",
-		"hide shop_main public * token",
-		"open shop_main v public v_daily",
-	}
-	if !slices.Equal(c.rules, want) {
-		t.Fatalf("rules = %q", c.rules)
-	}
-	if !c.bypass || !slices.Equal(c.dbs, []string{"shop_main", "shop_stat"}) {
-		t.Fatalf("conf = %+v", c)
-	}
-	bad := map[string]string{
-		"":                        "birorta db",
-		"db x\nfoo y":             "nomaʼlum",
-		"db x\nhide y public.t.c": "ro'yxatida yóq",
-		"db x\nhide x public.t":   "notóǵri hide",
-		"db x;drop":               "notóǵri db",
-		"db x\nview x public.v.w": "notóǵri view",
-	}
-	for text, frag := range bad {
-		if _, err := parseDBConf(text); err == nil || !strings.Contains(err.Error(), frag) {
-			t.Errorf("%q: err = %v, kutilgan %q", text, err, frag)
-		}
-	}
-	// server qatori (eski format) qabul qilinadi va e'tiborsiz qoladi: server — admin biriktirgani.
-	c, err = parseDBConf("server shop.example.uz:2022\nserver local\ndb a\n")
-	if err != nil || !slices.Equal(c.rules, []string{"db a"}) {
-		t.Fatalf("server qatori: %+v, %v", c, err)
-	}
-}
-
-func TestParseLogConf(t *testing.T) {
-	p, err := parseLogConf("# x\nproject  shop   # izoh\nserver 1.2.3.4:2022\n")
-	if err != nil || p != "shop" {
-		t.Fatalf("%q %v", p, err)
-	}
-	if _, err := parseLogConf("server 1.2.3.4\n"); err == nil {
-		t.Fatal("project siz o'tdi")
-	}
-	if _, err := parseLogConf("project ../x\n"); err == nil {
-		t.Fatal("yaroqsiz project o'tdi")
-	}
-}
-
 func TestSinceGrepSources(t *testing.T) {
 	for in, want := range map[string]int{"": 3600, "1m": 60, "30m": 1800, "24h": 86400} {
 		if got, ok := SinceSeconds(in); !ok || got != want {

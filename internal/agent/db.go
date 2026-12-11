@@ -22,6 +22,7 @@ import (
 	"github.com/jackc/pgx/v5/pgconn"
 
 	"github.com/shranet/lens-backend/internal/agentapi"
+	"github.com/shranet/lens-backend/internal/readconf"
 	"github.com/shranet/lens-backend/internal/sqlguard"
 )
 
@@ -110,7 +111,7 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 		return agentapi.DBResult{}, failure(agentapi.CodeNotConfigured,
 			"Bu proyekt uçun prod bazani óqiş yoqilmagan (db-read.conf admin tomonidan qóllanmagan).")
 	}
-	conf, err := parseDBConf(req.Conf)
+	conf, err := readconf.ParseDB(req.Conf)
 	if err != nil {
 		return agentapi.DBResult{}, failure(agentapi.CodeConfigInvalid, "qóllangan db-read.conf xato: "+err.Error())
 	}
@@ -122,9 +123,9 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 	switch req.Kind {
 	case agentapi.DBKindList:
 	case agentapi.DBKindSchema, agentapi.DBKindQuery:
-		if !pgNamePattern.MatchString(req.DB) || !slices.Contains(conf.dbs, req.DB) {
+		if !readconf.PGName.MatchString(req.DB) || !slices.Contains(conf.DBs, req.DB) {
 			return agentapi.DBResult{}, failure(agentapi.CodeRejected, fmt.Sprintf("baza %q — bu proyektga ruxsat etilmagan (ruxsat: %s)",
-				req.DB, strings.Join(conf.dbs, ", ")))
+				req.DB, strings.Join(conf.DBs, ", ")))
 		}
 		database = req.DB
 	default:
@@ -140,7 +141,7 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 			return agentapi.DBResult{}, failure(agentapi.CodeRejected, "rad etildi: "+err.Error())
 		}
 	}
-	conn, closeFn, err := a.connect(ctx, srv, conf.dbs, database)
+	conn, closeFn, err := a.connect(ctx, srv, conf.DBs, database)
 	if err != nil {
 		return agentapi.DBResult{}, err
 	}
@@ -160,7 +161,7 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 	var res agentapi.DBResult
 	switch req.Kind {
 	case agentapi.DBKindList:
-		rows, err := tx.Query(ctx, listDatabasesSQL, conf.dbs)
+		rows, err := tx.Query(ctx, listDatabasesSQL, conf.DBs)
 		if err != nil {
 			return agentapi.DBResult{}, pgError(err)
 		}

@@ -74,6 +74,8 @@ type ProjectInfo struct {
 	LogConf  Conf     `json:"log_conf"`
 	// LogProject — log-read.conf dagi project (serverda /opt/<nom>).
 	LogProject string `json:"log_project"`
+	// DeployName — docs repodagi deploy/deploy.json project.name (bóş — yóq).
+	DeployName string `json:"deploy_name"`
 	Devbox     Conf   `json:"devbox"`
 }
 
