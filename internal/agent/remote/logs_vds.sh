@@ -2,6 +2,7 @@
 # Server tomoni (VDS): log manbalari hostdagi fayllarda (nginx, PostgreSQL, Redis — distributiv paketlari) — logs.sh uchun.
 # Fayllar logrotate bilan aylanadi: joriy va oldingi (.1) fayl o'qiladi, eskisi (.gz) — yo'q.
 
+# Manba bormi (cmd_logs_read manba_kerak dinamik çaqiradi: "${manba}_bormi").
 pg_bormi() { bor psql; }
 redis_bormi() { bor redis-server; }
 nginx_bormi() { bor nginx; }
