@@ -74,6 +74,9 @@ func (f *fakeAgent) serve(t *testing.T) string {
 		f.mu.Unlock()
 		js(w, agentapi.LogsResult{Sections: []agentapi.LogSection{{Source: "app", Status: "ok", Content: "salom"}}})
 	})
+	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, r *http.Request) {
+		js(w, agentapi.Health{Checks: []agentapi.Check{{Name: "ssh", OK: false, Detail: "kalit yóq"}}})
+	})
 	srv := &http.Server{Handler: mux}
 	go func() { _ = srv.Serve(ln) }()
 	t.Cleanup(func() { _ = srv.Close() })
@@ -344,5 +347,37 @@ func TestSSHKeysAndTokens(t *testing.T) {
 	ali.json("DELETE", "/api/me/tokens/"+itoa(tok.ID), nil, nil)
 	if code, _ := call(tok.Token, `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`); code != 401 {
 		t.Fatalf("bekor qilingan token: %d", code)
+	}
+}
+
+func TestAdminStatus(t *testing.T) {
+	e := setup(t)
+	var st struct {
+		AgentOK bool             `json:"agent_ok"`
+		Error   string           `json:"agent_error"`
+		Checks  []agentapi.Check `json:"checks"`
+	}
+	e.login("admin").json("GET", "/api/admin/status", nil, &st)
+	if !st.AgentOK || len(st.Checks) != 1 || st.Checks[0].Detail != "kalit yóq" {
+		t.Fatalf("status: %+v", st)
+	}
+	if code, _ := e.login("ali").do("GET", "/api/admin/status", nil); code != 403 {
+		t.Fatalf("user status: %d", code)
+	}
+
+	// Agent socketi yóq: holat sahifasi sababni aytadi, boşqa sórovlar 503 agent_down.
+	log := slog.New(slog.DiscardHandler)
+	pool, _ := pgxpool.New(context.Background(), os.Getenv("TEST_DATABASE_URL"))
+	t.Cleanup(pool.Close)
+	c := core.New(pool, agentapi.NewClient(filepath.Join(t.TempDir(), "yoq.sock")), log)
+	e.srv = httptest.NewServer(web.New(c, log, nil))
+	t.Cleanup(e.srv.Close)
+	adm := e.login("admin")
+	adm.json("GET", "/api/admin/status", nil, &st)
+	if st.AgentOK || !strings.Contains(st.Error, "socketi yóq") {
+		t.Fatalf("down status: %+v", st)
+	}
+	if code, body := adm.do("GET", "/api/admin/dev", nil); code != 503 || !strings.Contains(body, "agent_down") {
+		t.Fatalf("dev: %d %s", code, body)
 	}
 }

@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"syscall"
 	"time"
 )
 
@@ -33,8 +34,19 @@ func NewClient(socket string) *Client {
 	return &Client{http: &http.Client{Transport: tr}}
 }
 
-// ErrUnavailable — agent ishlamayapti (socket yóq).
-var ErrUnavailable = &Failure{Code: CodeInternal, Message: "Agent ishlamayapti — owner ga ayting."}
+// Unavailable — agentga ulanib bólmadi: sababi bilan (owner nima qilişni bilsin).
+func Unavailable(err error) *Failure {
+	reason := "agent javob bermadi"
+	switch {
+	case errors.Is(err, syscall.ENOENT):
+		reason = "agent socketi yóq: agent konteyneri işlamayapti yoki qayta işga tuşyapti"
+	case errors.Is(err, syscall.ECONNREFUSED):
+		reason = "agent socketi bor, lekin agent tinglamayapti (tóxtagan)"
+	case errors.Is(err, syscall.EACCES):
+		reason = "agent socketiga ruxsat yóq"
+	}
+	return &Failure{Code: CodeAgentDown, Message: "Agent bilan aloqa yóq: " + reason + ". Owner: docker compose logs agent."}
+}
 
 func (c *Client) do(ctx context.Context, method, path string, in, out any) error {
 	var body io.Reader
@@ -55,7 +67,7 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any) error
 		if ctx.Err() != nil {
 			return &Failure{Code: CodeInternal, Message: "Vaqt tugadi — keyinroq qayta urinib kóring."}
 		}
-		return ErrUnavailable
+		return Unavailable(err)
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxResponse+1))
@@ -126,4 +138,9 @@ func (c *Client) DevReset(ctx context.Context, req DevRequest) (DevStatus, error
 func (c *Client) DevList(ctx context.Context) (DevList, error) {
 	var r DevList
 	return r, c.do(ctx, http.MethodGet, "/v1/dev/list", nil, &r)
+}
+
+func (c *Client) Health(ctx context.Context) (Health, error) {
+	var r Health
+	return r, c.do(ctx, http.MethodGet, "/v1/health", nil, &r)
 }

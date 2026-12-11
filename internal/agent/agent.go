@@ -152,6 +152,9 @@ func (a *Agent) routes() http.Handler {
 		}
 		return a.devReset(ctx, req)
 	}))
+	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, r *http.Request) {
+		writeJSON(w, a.health(r.Context()))
+	})
 	mux.HandleFunc("GET /v1/dev/list", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, a.devList(r.Context()))
 	})

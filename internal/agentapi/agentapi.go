@@ -22,6 +22,7 @@ const (
 	CodeBusy              = "busy"
 	CodeNoDevbox          = "no_devbox"
 	CodeInternal          = "internal"
+	CodeAgentDown         = "agent_down"
 )
 
 // Failure — agentning tuşunarli xatosi (Message — userga/AI ga kórsatiladi, sir va IP siz).
@@ -179,4 +180,16 @@ type DevStatus struct {
 // DevList — hamma konteynerlar (admin).
 type DevList struct {
 	Items []DevStatus `json:"items"`
+}
+
+// Health — agentning óz tekşiruvlari (admin «Tizim holati» sahifasi).
+type Health struct {
+	Checks []Check `json:"checks"`
+}
+
+// Check — bitta tekşiruv: nima, natija va tuşuntiriş (owner uçun, nima qiliş kerakligi bilan).
+type Check struct {
+	Name   string `json:"name"`
+	OK     bool   `json:"ok"`
+	Detail string `json:"detail"`
 }

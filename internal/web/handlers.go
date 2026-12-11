@@ -669,6 +669,23 @@ func (s *Server) adminDev(w http.ResponseWriter, r *http.Request, u core.User) e
 	return writeJSON(w, out)
 }
 
+// adminStatus — tizim holati: backend→agent aloqasi va agentning óz tekşiruvlari. Agent işlamasa ham 200 (sahifa
+// sababni kórsatadi).
+func (s *Server) adminStatus(w http.ResponseWriter, r *http.Request, u core.User) error {
+	out := map[string]any{"agent_ok": true, "agent_error": "", "checks": []agentapi.Check{}}
+	h, err := s.core.Agent.Health(r.Context())
+	if err != nil {
+		var af *agentapi.Failure
+		if !errors.As(err, &af) {
+			return err
+		}
+		out["agent_ok"], out["agent_error"] = false, af.Message
+	} else {
+		out["checks"] = h.Checks
+	}
+	return writeJSON(w, out)
+}
+
 func (s *Server) adminAudit(w http.ResponseWriter, r *http.Request, u core.User) error {
 	q := r.URL.Query()
 	limit, _ := strconv.Atoi(q.Get("limit"))

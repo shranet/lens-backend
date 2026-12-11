@@ -66,6 +66,7 @@ func New(c *core.Core, log *slog.Logger, mcp http.Handler) http.Handler {
 	mux.HandleFunc("GET /api/admin/projects/{folder}/members", s.admin(s.adminMembers))
 	mux.HandleFunc("PUT /api/admin/projects/{folder}/members", s.admin(s.adminSetMembers))
 	mux.HandleFunc("GET /api/admin/dev", s.admin(s.adminDev))
+	mux.HandleFunc("GET /api/admin/status", s.admin(s.adminStatus))
 	mux.HandleFunc("GET /api/admin/audit", s.admin(s.adminAudit))
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "ok") })
 	if mcp != nil {
@@ -149,6 +150,9 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 	switch {
 	case errors.As(err, &ce):
 		writeErr(w, ce.Status, ce.Code, ce.Message)
+	case errors.As(err, &af) && af.Code == agentapi.CodeAgentDown:
+		s.log.Warn("agent", "err", af.Message)
+		writeErr(w, http.StatusServiceUnavailable, af.Code, af.Message)
 	case errors.As(err, &af):
 		writeErr(w, http.StatusUnprocessableEntity, af.Code, af.Message)
 	case errors.Is(err, pgx.ErrNoRows):
