@@ -2,7 +2,6 @@
 package web
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -99,13 +98,6 @@ func securityHeaders(h http.Handler) http.Handler {
 	})
 }
 
-type userKey struct{}
-
-func userFrom(ctx context.Context) core.User {
-	u, _ := ctx.Value(userKey{}).(core.User)
-	return u
-}
-
 type handlerFunc func(w http.ResponseWriter, r *http.Request, u core.User) error
 
 // user — sessiya cookie si; ózgartiradigan sórovlarda JSON va Origin tekşiruvi (CSRF).
@@ -129,7 +121,7 @@ func (s *Server) user(h handlerFunc) http.HandlerFunc {
 			return
 		}
 		u := core.User{ID: row.ID, Login: row.Login, Name: row.Name, IsAdmin: row.IsAdmin, Via: "web"}
-		if err := h(w, r.WithContext(context.WithValue(r.Context(), userKey{}, u)), u); err != nil {
+		if err := h(w, r, u); err != nil {
 			s.fail(w, err)
 		}
 	}

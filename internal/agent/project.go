@@ -121,11 +121,17 @@ func readConfAny(ctx context.Context, repo, rel, file string) agentapi.Conf {
 // errNotInGit — fayl HEAD da yóq.
 var errNotInGit = errors.New("fayl commit qilinmagan")
 
-// gitShow — repo HEAD dagi fayl matni.
+// gitArgs — proyekt repolari claude (AI) niki: ularning .git/config i agent içida dastur işga tuşira olmasin
+// (fsmonitor, hook). Faqat plumbing buyruqlari (cat-file, ls-tree) — filtr/textconv işlatmaydi.
+func gitArgs(repo string, args ...string) []string {
+	return append([]string{"-C", repo, "-c", "safe.directory=*", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"}, args...)
+}
+
+// gitShow — repo HEAD dagi fayl matni (git cat-file blob: textconv va filtrlar yóq).
 func gitShow(ctx context.Context, repo, file string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, gitTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", "-C", repo, "-c", "safe.directory=*", "cat-file", "-s", "HEAD:"+file)
+	cmd := exec.CommandContext(ctx, "git", gitArgs(repo, "cat-file", "-s", "HEAD:"+file)...)
 	out, err := cmd.Output()
 	if err != nil {
 		return "", errNotInGit
@@ -133,12 +139,12 @@ func gitShow(ctx context.Context, repo, file string) (string, error) {
 	if n, _ := strconv.Atoi(strings.TrimSpace(string(out))); n > readconf.MaxSize {
 		return "", fmt.Errorf("%s: fayl juda katta", file)
 	}
-	cmd = exec.CommandContext(ctx, "git", "-C", repo, "-c", "safe.directory=*", "show", "HEAD:"+file)
+	cmd = exec.CommandContext(ctx, "git", gitArgs(repo, "cat-file", "blob", "HEAD:"+file)...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err = cmd.Output()
 	if err != nil {
-		return "", fmt.Errorf("git show %s: %s", file, strings.TrimSpace(stderr.String()))
+		return "", fmt.Errorf("git cat-file %s: %s", file, strings.TrimSpace(stderr.String()))
 	}
 	return string(out), nil
 }
@@ -242,7 +248,7 @@ func (a *Agent) loadDevbox(ctx context.Context, p *project) {
 func gitListRoot(ctx context.Context, repo string) []string {
 	ctx, cancel := context.WithTimeout(ctx, gitTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "git", "-C", repo, "-c", "safe.directory=*", "ls-tree", "--name-only", "HEAD").Output()
+	out, err := exec.CommandContext(ctx, "git", gitArgs(repo, "ls-tree", "--name-only", "HEAD")...).Output()
 	if err != nil {
 		return nil
 	}

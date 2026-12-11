@@ -42,7 +42,6 @@ const (
 var (
 	userPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,30}$`)
 	keyPattern  = regexp.MustCompile(`^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) [A-Za-z0-9+/]+={0,3}( [^[:cntrl:]]*)?$`)
-	urlPattern  = regexp.MustCompile(`^[A-Za-z0-9@:/._~+-]{1,300}$`)
 )
 
 // devState — /state/dev/<nom>.json.
