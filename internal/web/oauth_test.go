@@ -18,6 +18,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
+
+	"github.com/shranet/lens-backend/internal/web"
 )
 
 func noRedirect() *http.Client {
@@ -150,9 +152,18 @@ func TestOAuthRegister(t *testing.T) {
 			t.Fatalf("%v: %d %v", bad, code, out)
 		}
 	}
+	for _, bad := range [][]string{{"https://claude.ai/api/mcp/auth_callback/x"}, {"https://claude.ai.evil.example/api/mcp/auth_callback"},
+		{"http://claude.ai/api/mcp/auth_callback"}, {"https://claude.ai/api/mcp/auth_callback?x=1"}} {
+		n++
+		if code, out := e.register(t, map[string]any{"redirect_uris": bad}); code != 400 || out["error"] != "invalid_redirect_uri" {
+			t.Fatalf("%v: %d %v", bad, code, out)
+		}
+	}
+	// Maxfiy mijoz sóralsa ham — public ("none"), secret berilmaydi.
 	n++
-	if code, out := e.register(t, map[string]any{"redirect_uris": []string{"http://localhost/cb"}, "token_endpoint_auth_method": "client_secret_basic"}); code != 400 || out["error"] != "invalid_client_metadata" {
-		t.Fatalf("maxfiy mijoz: %d %v", code, out)
+	if code, out := e.register(t, map[string]any{"redirect_uris": []string{"https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"},
+		"token_endpoint_auth_method": "client_secret_post", "client_name": "Claude"}); code != 201 || out["token_endpoint_auth_method"] != "none" || out["client_secret"] != nil {
+		t.Fatalf("claude.ai: %d %v", code, out)
 	}
 	n++
 	code, out := e.register(t, map[string]any{"redirect_uris": []string{"http://127.0.0.1:5555/callback", "http://[::1]:5555/callback"}})
@@ -539,5 +550,111 @@ func TestOAuthSDKClient(t *testing.T) {
 	ali.json("GET", "/api/me/tokens", nil, &toks)
 	if len(toks) != 1 || toks[0]["name"] != "sdk-test" || toks[0]["oauth"] != true || toks[0]["last_used_at"] == nil {
 		t.Fatalf("tokenlar: %v", toks)
+	}
+}
+
+// testOrigins — public manzil (Funnel) va panel; testda public host Host sarlavhasi bilan beriladi.
+var testOrigins = web.Origins{Public: "https://pub.example", Panel: "http://panel.example:8790"}
+
+// publicReq — public host ga sórov (Funnel orqali kelgandek).
+func (e *env) publicReq(method, path, ctype, body string) *http.Request {
+	req, _ := http.NewRequest(method, e.srv.URL+path, strings.NewReader(body))
+	req.Host = "pub.example"
+	if ctype != "" {
+		req.Header.Set("Content-Type", ctype)
+	}
+	return req
+}
+
+// TestOAuthPublic — claude.ai / Desktop / mobil connector: public manzilda metadata, DCR (claude.ai callback),
+// authorize → Tailscale dagi panelda rozilik → public da token → /mcp.
+func TestOAuthPublic(t *testing.T) {
+	e := setup(t)
+	ali := e.login("ali")
+	pub := testOrigins.Public
+
+	var prm map[string]any
+	if code := getJSON(t, e.publicReq("GET", "/.well-known/oauth-protected-resource", "", ""), &prm); code != 200 ||
+		prm["resource"] != pub+"/mcp" || prm["authorization_servers"].([]any)[0] != pub {
+		t.Fatalf("prm: %d %v", code, prm)
+	}
+	var as map[string]any
+	if getJSON(t, e.publicReq("GET", "/.well-known/oauth-authorization-server", "", ""), &as); as["issuer"] != pub ||
+		as["authorization_endpoint"] != pub+"/oauth/authorize" || as["token_endpoint"] != pub+"/oauth/token" {
+		t.Fatalf("as: %v", as)
+	}
+	resp, err := http.DefaultClient.Do(e.publicReq("POST", "/mcp", "application/json", `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if wa := resp.Header.Get("WWW-Authenticate"); resp.StatusCode != 401 || !strings.Contains(wa, pub+"/.well-known/oauth-protected-resource") {
+		t.Fatalf("/mcp: %d %q", resp.StatusCode, wa)
+	}
+
+	cb := "https://claude.ai/api/mcp/auth_callback"
+	var reg map[string]any
+	if code := getJSON(t, e.publicReq("POST", "/oauth/register", "application/json",
+		`{"client_name":"Claude","redirect_uris":["`+cb+`"],"token_endpoint_auth_method":"none"}`), &reg); code != 201 {
+		t.Fatalf("register: %d %v", code, reg)
+	}
+	c := &oauthClient{e: e, id: reg["client_id"].(string), redirect: cb}
+	v, ch := pkce()
+	p := c.params(ch)
+	delete(p, "resource") // resource siz: panelga public /mcp bilan ketişi kerak
+	q := url.Values{}
+	for k, val := range p {
+		q.Set(k, val)
+	}
+	resp, err = noRedirect().Do(e.publicReq("GET", "/oauth/authorize?"+q.Encode(), "", ""))
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	loc, _ := url.Parse(resp.Header.Get("Location"))
+	if resp.StatusCode != 302 || loc.Scheme+"://"+loc.Host+loc.Path != testOrigins.Panel+"/authorize" ||
+		loc.Query().Get("resource") != pub+"/mcp" || loc.Query().Get("client_id") != c.id {
+		t.Fatalf("authorize: %d %v", resp.StatusCode, loc)
+	}
+	// Panelda (boşqa origin) rozilik: public resource qabul qilinadi, javob — claude.ai callback.
+	pp := map[string]string{}
+	for k := range loc.Query() {
+		pp[k] = loc.Query().Get(k)
+	}
+	got := c.approve(t, ali, pp, true)
+	if got.Get("code") == "" || got.Get("state") != "st-1" {
+		t.Fatalf("approve: %v", got)
+	}
+	form := url.Values{"grant_type": {"authorization_code"}, "code": {got.Get("code")}, "code_verifier": {v}, "redirect_uri": {cb},
+		"resource": {pub + "/mcp"}, "client_id": {c.id}}
+	var tok map[string]any
+	if code := getJSON(t, e.publicReq("POST", "/oauth/token", "application/x-www-form-urlencoded", form.Encode()), &tok); code != 200 {
+		t.Fatalf("token: %d %v", code, tok)
+	}
+	if code, _, body := e.mcpCall(tok["access_token"].(string)); code != 200 || !strings.Contains(body, `"python_run"`) {
+		t.Fatalf("mcp: %d %s", code, body)
+	}
+
+	// Loopback mijoz claude.ai callback ga, claude.ai mijozi boşqa callback ga yuborolmaydi (sahifada xato).
+	lo := e.newClient(t, "http://127.0.0.1:5555/callback")
+	for _, tc := range []struct {
+		c   *oauthClient
+		uri string
+	}{{lo, cb}, {c, "https://claude.com/api/mcp/auth_callback"}} {
+		pb := tc.c.params(ch)
+		pb["redirect_uri"] = tc.uri
+		body := map[string]any{"approve": true}
+		for k, val := range pb {
+			body[k] = val
+		}
+		if code, raw := ali.do("POST", "/api/oauth/approve", body); code != 400 || strings.Contains(raw, "code=") {
+			t.Fatalf("%s: %d %s", tc.uri, code, raw)
+		}
+	}
+	// Panel origin da boşqa resource — rad (faqat óz yoki public /mcp).
+	pb := c.params(ch)
+	pb["resource"] = "https://evil.example/mcp"
+	if q := c.approve(t, ali, pb, true); q.Get("error") != "invalid_target" {
+		t.Fatalf("resource: %v", q)
 	}
 }

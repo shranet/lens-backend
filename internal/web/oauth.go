@@ -1,8 +1,9 @@
 package web
 
 // MCP avtorizatsiyasi (MCP authorization spec): OAuth 2.1 + PKCE S256, RFC 9728 (protected resource metadata),
-// RFC 8414 (AS metadata), RFC 7591 (dinamik róyxatdan ótiş, faqat public mijoz va loopback redirect), RFC 7009
-// (revoke). Claude Code: `claude mcp add --transport http slens <origin>/mcp` → /mcp → Authenticate.
+// RFC 8414 (AS metadata), RFC 7591 (dinamik róyxatdan ótiş, faqat public mijoz; redirect — loopback yoki Claude
+// connector callback i), RFC 7009 (revoke). Claude Code: `claude mcp add --transport http slens <origin>/mcp` → /mcp →
+// Authenticate; claude.ai / Desktop / mobil: Connectors → <public>/mcp.
 //
 // Oqim: /oauth/authorize parametrlarni tekşiradi va brauzerni SPA dagi /authorize sahifasiga yuboradi (kiriş va
 // rozilik óşa yerda) → POST /api/oauth/approve bir martalik kod (60 s) beradi → mijoz /oauth/token da kodni PKCE
@@ -20,6 +21,7 @@ import (
 	"net/http"
 	"net/url"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -46,8 +48,27 @@ const (
 	defaultClient = "MCP mijoz"
 )
 
-// baseURL — taşqi manzil sórovdan: X-Forwarded-Proto (caddy zanjiri, cookie Secure kabi) va Host.
-func baseURL(r *http.Request) string {
+// webRedirects — loopback dan taşqi yagona ruxsat etilgan redirect_uri lar: claude.ai, Claude Desktop va mobil ilova
+// connectorlari (OAuth ni Anthropic serveri qiladi). Aynan şu satrlar; boşqa https manzil — rad.
+var webRedirects = []string{"https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"}
+
+// Origins — taşqi manzillar. Public: MCP internetga çiqqan manzil (Tailscale Funnel: faqat /mcp, /oauth/*,
+// /.well-known/*), bóş — yóq. Panel: Tailscale dagi panel — public manzildagi /oauth/authorize brauzerni kiriş va
+// rozilik uçun şu yerga yuboradi (panel internetga çiqmaydi).
+type Origins struct {
+	Public string
+	Panel  string
+}
+
+func (o Origins) isPublic(r *http.Request) bool {
+	return o.Public != "" && r.Host == strings.TrimPrefix(strings.TrimPrefix(o.Public, "https://"), "http://")
+}
+
+// base — taşqi manzil: public host — aynan o.Public; aks holda sórovdan (X-Forwarded-Proto — caddy zanjiri, Host).
+func (o Origins) base(r *http.Request) string {
+	if o.isPublic(r) {
+		return o.Public
+	}
 	scheme := "http"
 	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
 		scheme = "https"
@@ -55,10 +76,10 @@ func baseURL(r *http.Request) string {
 	return scheme + "://" + r.Host
 }
 
-func resourceURL(r *http.Request) string { return baseURL(r) + "/mcp" }
+func (o Origins) resource(r *http.Request) string { return o.base(r) + "/mcp" }
 
-func resourceMetadataURL(r *http.Request) string {
-	return baseURL(r) + "/.well-known/oauth-protected-resource"
+func (o Origins) resourceMetadata(r *http.Request) string {
+	return o.base(r) + "/.well-known/oauth-protected-resource"
 }
 
 func (s *Server) routesOAuth(mux *http.ServeMux) {
@@ -76,8 +97,8 @@ func (s *Server) routesOAuth(mux *http.ServeMux) {
 
 func (s *Server) protectedResource(w http.ResponseWriter, r *http.Request) {
 	auth.ProtectedResourceMetadataHandler(&oauthex.ProtectedResourceMetadata{
-		Resource:               resourceURL(r),
-		AuthorizationServers:   []string{baseURL(r)},
+		Resource:               s.origins.resource(r),
+		AuthorizationServers:   []string{s.origins.base(r)},
 		BearerMethodsSupported: []string{"header"},
 		ScopesSupported:        []string{oauthScope},
 		ResourceName:           "slens",
@@ -99,7 +120,7 @@ func (s *Server) authServerMeta(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	b := baseURL(r)
+	b := s.origins.base(r)
 	_ = writeJSON(w, map[string]any{
 		"issuer":                                     b,
 		"authorization_endpoint":                     b + "/oauth/authorize",
@@ -148,9 +169,18 @@ func loopbackRedirect(raw string) (*url.URL, bool) {
 	return u, true
 }
 
+// redirectValid — loopback yoki webRedirects dagi aynan bir manzil.
+func redirectValid(raw string) bool {
+	_, ok := loopbackRedirect(raw)
+	return ok || slices.Contains(webRedirects, raw)
+}
+
 // redirectAllowed — róyxatdagi URI bilan aynan bir xil, yoki loopback da faqat port farq qiladi (RFC 8252 7.3:
 // mijoz har safar boşqa bóş portni oladi).
 func redirectAllowed(registered []string, got string) bool {
+	if slices.Contains(webRedirects, got) {
+		return slices.Contains(registered, got)
+	}
 	g, ok := loopbackRedirect(got)
 	if !ok {
 		return false
@@ -186,11 +216,10 @@ func withParams(uri string, kv ...string) string {
 // --- dinamik róyxatdan ótiş (RFC 7591) ---
 
 type registerIn struct {
-	RedirectURIs            []string `json:"redirect_uris"`
-	TokenEndpointAuthMethod string   `json:"token_endpoint_auth_method"`
-	GrantTypes              []string `json:"grant_types"`
-	ResponseTypes           []string `json:"response_types"`
-	ClientName              string   `json:"client_name"`
+	RedirectURIs  []string `json:"redirect_uris"`
+	GrantTypes    []string `json:"grant_types"`
+	ResponseTypes []string `json:"response_types"`
+	ClientName    string   `json:"client_name"`
 }
 
 func (s *Server) oauthRegister(w http.ResponseWriter, r *http.Request) {
@@ -213,16 +242,14 @@ func (s *Server) oauthRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for _, u := range in.RedirectURIs {
-		if _, ok := loopbackRedirect(u); !ok {
+		if !redirectValid(u) {
 			oauthErr(w, http.StatusBadRequest, "invalid_redirect_uri",
-				"Only loopback http redirect URIs are allowed (http://localhost, http://127.0.0.1, http://[::1]).")
+				"Only loopback http redirect URIs (http://localhost, http://127.0.0.1, http://[::1]) and the Claude connector callback are allowed.")
 			return
 		}
 	}
-	if m := in.TokenEndpointAuthMethod; m != "" && m != "none" {
-		oauthErr(w, http.StatusBadRequest, "invalid_client_metadata", "Only public clients (token_endpoint_auth_method \"none\").")
-		return
-	}
+	// token_endpoint_auth_method: faqat public mijoz — sóralgan usul eʼtiborsiz, javobda "none" (RFC 7591 3.2.1: server
+	// óz qiymatini qaytaradi; secret berilmaydi, PKCE majburiy).
 	grants := in.GrantTypes
 	if len(grants) == 0 {
 		grants = []string{"authorization_code", "refresh_token"}
@@ -314,8 +341,10 @@ func grantedScope(scope string) (string, bool) {
 	return oauthScope, true
 }
 
-func sameResource(r *http.Request, res string) bool {
-	return res == "" || strings.TrimRight(res, "/") == resourceURL(r)
+// sameResource — bóş, şu sórov manzilidagi /mcp yoki public /mcp (public dagi authorize rozilik uçun panelga keladi).
+func (o Origins) sameResource(r *http.Request, res string) bool {
+	res = strings.TrimRight(res, "/")
+	return res == "" || res == o.resource(r) || (o.Public != "" && res == o.Public+"/mcp")
 }
 
 func (s *Server) validateAuth(r *http.Request, a authRequest) (db.OauthClient, *authErr, error) {
@@ -341,8 +370,8 @@ func (s *Server) validateAuth(r *http.Request, a authRequest) (db.OauthClient, *
 		return c, &authErr{redirect: true, code: "invalid_request", desc: "invalid code_challenge"}, nil
 	case len(a.State) > 1024:
 		return c, &authErr{redirect: true, code: "invalid_request", desc: "state too long"}, nil
-	case !sameResource(r, a.Resource):
-		return c, &authErr{redirect: true, code: "invalid_target", desc: "unknown resource; expected " + resourceURL(r)}, nil
+	case !s.origins.sameResource(r, a.Resource):
+		return c, &authErr{redirect: true, code: "invalid_target", desc: "unknown resource; expected " + s.origins.resource(r)}, nil
 	}
 	if _, ok := grantedScope(a.Scope); !ok {
 		return c, &authErr{redirect: true, code: "invalid_scope", desc: "only scope \"mcp\" is supported"}, nil
@@ -373,7 +402,15 @@ func (s *Server) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, withParams(a.RedirectURI, "error", aerr.code, "error_description", aerr.desc, "state", a.State), http.StatusFound)
 		return
 	}
-	// Kiriş, rozilik va mijoz/redirect xatosi — SPA sahifasida (u /api/oauth/check bilan qayta tekşiradi).
+	// Kiriş, rozilik va mijoz/redirect xatosi — SPA sahifasida (u /api/oauth/check bilan qayta tekşiradi). Public
+	// manzildan — Tailscale dagi panelga; resource bóş bólsa public /mcp yoziladi (panel óz manzilini qóymasin).
+	if s.origins.isPublic(r) {
+		if a.Resource == "" {
+			q.Set("resource", s.origins.resource(r))
+		}
+		http.Redirect(w, r, s.origins.Panel+"/authorize?"+q.Encode(), http.StatusFound)
+		return
+	}
 	http.Redirect(w, r, "/authorize?"+r.URL.RawQuery, http.StatusFound)
 }
 
@@ -422,7 +459,7 @@ func (s *Server) oauthApprove(w http.ResponseWriter, r *http.Request, u core.Use
 	}
 	res := a.Resource
 	if res == "" {
-		res = resourceURL(r)
+		res = s.origins.resource(r)
 	}
 	scope, _ := grantedScope(a.Scope)
 	if err := s.core.Q.CreateOAuthCode(r.Context(), db.CreateOAuthCodeParams{CodeHash: hash, ClientID: c.ID, UserID: u.ID,

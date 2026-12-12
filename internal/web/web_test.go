@@ -193,7 +193,7 @@ func setup(t *testing.T) *env {
 	fa := &fakeAgent{hostKey: genHostKey(t)}
 	log := slog.New(slog.DiscardHandler)
 	c := core.New(pool, agentapi.NewClient(fa.serve(t)), log)
-	srv := httptest.NewServer(web.New(c, log, web.NewMCP(c)))
+	srv := httptest.NewServer(web.New(c, log, web.NewMCP(c, testOrigins), testOrigins))
 	t.Cleanup(srv.Close)
 	wctx, stopWorkers := context.WithCancel(context.Background())
 	workers := make(chan struct{})
@@ -572,7 +572,7 @@ func TestAdminStatus(t *testing.T) {
 	pool, _ := pgxpool.New(context.Background(), os.Getenv("TEST_DATABASE_URL"))
 	t.Cleanup(pool.Close)
 	c := core.New(pool, agentapi.NewClient(filepath.Join(t.TempDir(), "yoq.sock")), log)
-	e.srv = httptest.NewServer(web.New(c, log, nil))
+	e.srv = httptest.NewServer(web.New(c, log, nil, testOrigins))
 	t.Cleanup(e.srv.Close)
 	adm := e.login("admin")
 	st.Scripts = nil

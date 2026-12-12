@@ -24,6 +24,10 @@ services:
     environment:
       DATABASE_URL: postgres://slens:${POSTGRES_PASSWORD}@postgres:5432/slens?sslmode=disable
       AGENT_SOCKET: /run/slens/agent.sock
+      # Claude connectorlari (claude.ai, Desktop, mobil): MCP ning internetdagi manzili (Tailscale Funnel) va rozilik
+      # sahifasi oçiladigan Tailscale dagi panel. PUBLIC_URL bóş — faqat Tailscale (Claude Code).
+      PUBLIC_URL: ${PUBLIC_URL:-}
+      PANEL_URL: ${PANEL_URL:-}
     volumes: [sockets:/run/slens]
     depends_on:
       postgres: {condition: service_healthy}

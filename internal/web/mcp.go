@@ -33,7 +33,7 @@ Statistika va kóp so'rovli tahlil — python_run (pandas/numpy/scipy; bazaga sl
 konteynerda qoladi, faqat print qilingan xulosa qaytadi — db_query dan kóra token kam ketadi.`
 
 // NewMCP — token tekşiruvi bilan MCP handler.
-func NewMCP(c *core.Core) http.Handler {
+func NewMCP(c *core.Core, o Origins) http.Handler {
 	server := mcp.NewServer(&mcp.Implementation{Name: "slens", Version: "1.0.0"}, &mcp.ServerOptions{Instructions: instructions})
 	t := tools{core: c}
 	mcp.AddTool(server, &mcp.Tool{
@@ -115,7 +115,7 @@ func NewMCP(c *core.Core) http.Handler {
 	// 401 da WWW-Authenticate: Bearer resource_metadata="<base>/.well-known/oauth-protected-resource" — manzil har
 	// sórovdan (long.uz, Tailscale yoki test), şu sababli middleware sórov başiga quriladi (arzon).
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		auth.RequireBearerToken(v, &auth.RequireBearerTokenOptions{ResourceMetadataURL: resourceMetadataURL(r)})(stream).ServeHTTP(w, r)
+		auth.RequireBearerToken(v, &auth.RequireBearerTokenOptions{ResourceMetadataURL: o.resourceMetadata(r)})(stream).ServeHTTP(w, r)
 	})
 }
 
