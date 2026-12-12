@@ -173,6 +173,7 @@ type env struct {
 	t     *testing.T
 	srv   *httptest.Server
 	q     *db.Queries
+	pool  *pgxpool.Pool
 	agent *fakeAgent
 }
 
@@ -205,7 +206,7 @@ func setup(t *testing.T) *env {
 		stopWorkers()
 		<-workers
 	})
-	e := &env{t: t, srv: srv, q: c.Q, agent: fa}
+	e := &env{t: t, srv: srv, q: c.Q, pool: pool, agent: fa}
 	e.user("admin", true)
 	e.user("ali", false)
 	e.user("vali", false)
@@ -388,8 +389,20 @@ func TestAuthAndAccess(t *testing.T) {
 		t.Fatalf("log_conf: %+v", pinfo.LogConf)
 	}
 	admin.json("POST", "/api/projects/ruvex-shop/logs", map[string]any{"sources": []string{"app"}, "full_pii": true}, nil)
-	if l := e.agent.logs[len(e.agent.logs)-1]; l.Project != "shop" || l.Server.Name != "shop" {
+	if l := e.agent.logs[len(e.agent.logs)-1]; l.Project != "shop" || l.Server.Name != "shop" || l.Conf != "" {
 		t.Fatalf("agentga project: %+v", l)
+	}
+	// graylog — qöllangan matn agentga boradi (git dagisi emas); eski qöllaşda matn yöq — qayta «Qöllaş».
+	if _, err := e.pool.Exec(context.Background(), `UPDATE log_applied SET conf_text = ''`); err != nil {
+		t.Fatal(err)
+	}
+	if code, body := admin.do("POST", "/api/projects/ruvex-shop/logs", map[string]any{"sources": []string{"graylog"}}); code != 409 || !strings.Contains(body, "qayta") {
+		t.Fatalf("graylog eski qöllaş: %d %s", code, body)
+	}
+	admin.json("POST", "/api/projects/ruvex-shop/logs/apply", map[string]string{"sha": "log1"}, nil)
+	admin.json("POST", "/api/projects/ruvex-shop/logs", map[string]any{"sources": []string{"graylog"}, "query": "api:x", "group_by": "api"}, nil)
+	if l := e.agent.logs[len(e.agent.logs)-1]; l.Conf != "project shop\n" || l.Query != "api:x" || l.GroupBy != "api" {
+		t.Fatalf("graylog sörovi: %+v", l)
 	}
 	if code, _ := ali.do("POST", "/api/projects/ruvex-shop/db/apply", map[string]string{"sha": "abc"}); code != 403 {
 		t.Fatalf("apply user uçun: %d", code)

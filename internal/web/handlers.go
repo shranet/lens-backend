@@ -384,7 +384,7 @@ func (s *Server) logsApply(w http.ResponseWriter, r *http.Request, u core.User) 
 		return &core.Error{Status: http.StatusConflict, Code: "changed", Message: "log-read.conf orada özgardi — sahifani yangilab, qayta köring."}
 	}
 	if err := s.core.Q.SetLogApplied(r.Context(), db.SetLogAppliedParams{ProjectID: p.ID, LogProject: info.LogProject,
-		ConfSha: info.LogConf.SHA, AppliedBy: pgtype.Int8{Int64: u.ID, Valid: true}}); err != nil {
+		ConfSha: info.LogConf.SHA, ConfText: info.LogConf.Text, AppliedBy: pgtype.Int8{Int64: u.ID, Valid: true}}); err != nil {
 		return err
 	}
 	_ = s.core.Audit(r.Context(), u, folder, "logs_apply", true, map[string]any{"project": info.LogProject, "sha": info.LogConf.SHA})
@@ -399,12 +399,18 @@ func (s *Server) logs(w http.ResponseWriter, r *http.Request, u core.User) error
 		Lines   int      `json:"lines"`
 		Grep    string   `json:"grep"`
 		FullPII bool     `json:"full_pii"`
+		Query   string   `json:"query"`
+		From    string   `json:"from"`
+		To      string   `json:"to"`
+		Fields  []string `json:"fields"`
+		GroupBy string   `json:"group_by"`
 	}
 	if err := readJSON(r, &in); err != nil {
 		return err
 	}
 	res, err := s.core.Logs(r.Context(), u, r.PathValue("folder"), agentapi.LogsRequest{Sources: in.Sources, App: in.App,
-		Since: in.Since, Lines: in.Lines, Grep: in.Grep, FullPII: in.FullPII})
+		Since: in.Since, Lines: in.Lines, Grep: in.Grep, FullPII: in.FullPII, Query: in.Query, From: in.From, To: in.To,
+		Fields: in.Fields, GroupBy: in.GroupBy})
 	if err != nil {
 		return err
 	}

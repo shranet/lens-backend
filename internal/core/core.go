@@ -192,6 +192,13 @@ func (c *Core) Logs(ctx context.Context, u User, folder string, req agentapi.Log
 		return agentapi.LogsResult{}, err
 	}
 	req.Project = la.LogProject
+	if slices.Contains(req.Sources, agentapi.LogSourceGraylog) {
+		if la.ConfText == "" {
+			return agentapi.LogsResult{}, &Error{Status: http.StatusConflict, Code: "not_applied",
+				Message: "Graylog uçun log-read.conf ni admin Ma'lumot bölimida qayta «Qöllaş» qilişi kerak."}
+		}
+		req.Conf = la.ConfText
+	}
 	if req.Server, err = c.Server(ctx, p); err != nil {
 		return agentapi.LogsResult{}, err
 	}
@@ -206,6 +213,9 @@ func (c *Core) Logs(ctx context.Context, u User, folder string, req agentapi.Log
 	req.Folder = folder
 	detail := map[string]any{"server": req.Server.Name, "sources": req.Sources, "app": req.App, "since": req.Since,
 		"lines": req.Lines, "grep": req.Grep, "full_pii": req.FullPII}
+	if req.Conf != "" {
+		detail["query"], detail["from"], detail["to"], detail["fields"], detail["group_by"] = req.Query, req.From, req.To, req.Fields, req.GroupBy
+	}
 	if err := c.Audit(ctx, u, folder, "logs", true, detail); err != nil {
 		c.Log.Error("audit", "err", err)
 		return agentapi.LogsResult{}, &Error{Status: http.StatusInternalServerError, Code: "internal", Message: "Audit yozilmadi — sörov bajarilmadi."}

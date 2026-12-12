@@ -121,19 +121,25 @@ func (q *Queries) GetDBApplied(ctx context.Context, projectID int64) (GetDBAppli
 }
 
 const getLogApplied = `-- name: GetLogApplied :one
-SELECT log_project, conf_sha, applied_at FROM log_applied WHERE project_id = $1
+SELECT log_project, conf_sha, conf_text, applied_at FROM log_applied WHERE project_id = $1
 `
 
 type GetLogAppliedRow struct {
 	LogProject string
 	ConfSha    string
+	ConfText   string
 	AppliedAt  pgtype.Timestamptz
 }
 
 func (q *Queries) GetLogApplied(ctx context.Context, projectID int64) (GetLogAppliedRow, error) {
 	row := q.db.QueryRow(ctx, getLogApplied, projectID)
 	var i GetLogAppliedRow
-	err := row.Scan(&i.LogProject, &i.ConfSha, &i.AppliedAt)
+	err := row.Scan(
+		&i.LogProject,
+		&i.ConfSha,
+		&i.ConfText,
+		&i.AppliedAt,
+	)
 	return i, err
 }
 
@@ -412,15 +418,16 @@ func (q *Queries) SetDBApplied(ctx context.Context, arg SetDBAppliedParams) erro
 }
 
 const setLogApplied = `-- name: SetLogApplied :exec
-INSERT INTO log_applied (project_id, log_project, conf_sha, applied_by) VALUES ($1, $2, $3, $4)
+INSERT INTO log_applied (project_id, log_project, conf_sha, conf_text, applied_by) VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (project_id) DO UPDATE SET log_project = EXCLUDED.log_project, conf_sha = EXCLUDED.conf_sha,
-    applied_by = EXCLUDED.applied_by, applied_at = now()
+    conf_text = EXCLUDED.conf_text, applied_by = EXCLUDED.applied_by, applied_at = now()
 `
 
 type SetLogAppliedParams struct {
 	ProjectID  int64
 	LogProject string
 	ConfSha    string
+	ConfText   string
 	AppliedBy  pgtype.Int8
 }
 
@@ -429,6 +436,7 @@ func (q *Queries) SetLogApplied(ctx context.Context, arg SetLogAppliedParams) er
 		arg.ProjectID,
 		arg.LogProject,
 		arg.ConfSha,
+		arg.ConfText,
 		arg.AppliedBy,
 	)
 	return err

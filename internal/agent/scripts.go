@@ -33,6 +33,7 @@ var scriptRoles = map[string]string{
 	"cmd_readonly_grants.sh":  "db-read «Qöllaş» 2-qadam: pg_hba bloki va ustun darajasidagi GRANT",
 	"cmd_readonly_session.sh": "Har DB sörovi oldidan: 10 daqiqalik parol (VALID UNTIL)",
 	"cmd_logs_read.sh":        "Loglar / prod_logs: manbalarni öqiydi, sirlarni maskalaydi",
+	"cmd_graylog_read.sh":     "prod_logs graylog: /etc/slens/graylog/<loyiha>.token bilan Graylog search API (faqat GET)",
 	"base.sh":                 "Umumiy yordamçilar (hamma buyruqlar)",
 	"pg.sh":                   "PostgreSQL: deploy_readonly roli, pg_hba, GRANT",
 	"pg_host.sh":              "Host dagi PostgreSQL ga ulaniş (psql)",

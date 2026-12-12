@@ -60,12 +60,12 @@ SELECT * FROM audit_log WHERE sqlc.arg(before)::bigint = 0 OR id < sqlc.arg(befo
 ORDER BY id DESC LIMIT sqlc.arg(lim)::int;
 
 -- name: SetLogApplied :exec
-INSERT INTO log_applied (project_id, log_project, conf_sha, applied_by) VALUES ($1, $2, $3, $4)
+INSERT INTO log_applied (project_id, log_project, conf_sha, conf_text, applied_by) VALUES ($1, $2, $3, $4, $5)
 ON CONFLICT (project_id) DO UPDATE SET log_project = EXCLUDED.log_project, conf_sha = EXCLUDED.conf_sha,
-    applied_by = EXCLUDED.applied_by, applied_at = now();
+    conf_text = EXCLUDED.conf_text, applied_by = EXCLUDED.applied_by, applied_at = now();
 
 -- name: GetLogApplied :one
-SELECT log_project, conf_sha, applied_at FROM log_applied WHERE project_id = $1;
+SELECT log_project, conf_sha, conf_text, applied_at FROM log_applied WHERE project_id = $1;
 
 -- name: DeleteUserMemberships :exec
 DELETE FROM project_members WHERE user_id = $1;

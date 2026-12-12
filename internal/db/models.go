@@ -51,6 +51,7 @@ type LogApplied struct {
 	ConfSha    string
 	AppliedBy  pgtype.Int8
 	AppliedAt  pgtype.Timestamptz
+	ConfText   string
 }
 
 type McpToken struct {

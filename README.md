@@ -75,6 +75,21 @@ docker compose exec -T postgres pg_restore -U slens -d slens --clean --if-exists
 docker compose start backend agent
 ```
 
+## Graylog (prod_logs graylog)
+
+Loglari Graylog da turgan proyekt (`log-read.conf` da `graylog*` qatorlari, `read_conf_guide`): agent proyekt serveriga
+SSH bilan kiradi, `cmd_graylog_read.sh` serverdagi token bilan ïçki tarmoqdagi Graylog search API ni çaqiradi (faqat
+GET, 15 s, birinçi manzil javob bermasa ikkinçisi). Javob agentda conf qoidalari bilan filtrlanadi (oq röyxat, hide,
+hide_if) va maskalanadi; query faqat oçiq maydonlar böyiça, stream lar slens qöşadi.
+
+Bir marta, proyekt serverida (root):
+```bash
+# Graylog: System → Users → faqat öqiydigan user (Reader roli, kerakli stream lar) → Edit tokens → token yarating
+install -d -m 700 /etc/slens/graylog
+( umask 077; read -rsp 'Token: ' T; echo; printf '%s\n' "$T" >/etc/slens/graylog/<project>.token; unset T )   # <project> — log-read.conf dagi
+```
+Keyin: skriptlarni köçiriş («Skriptlar», `cmd_graylog_read.sh` yangi), panelda log-read.conf «Qöllaş».
+
 ## Serverlar
 
 Admin «Serverlar» sahifasida qöşadi: nom, IPv4, SSH port. Proyektga köpi bilan bitta server, serverda köp proyekt;

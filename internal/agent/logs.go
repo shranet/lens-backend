@@ -78,6 +78,9 @@ func normSources(in []string) ([]string, bool) {
 }
 
 func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agentapi.LogsResult, error) {
+	if slices.Contains(req.Sources, agentapi.LogSourceGraylog) {
+		return a.handleGraylog(ctx, req)
+	}
 	start := time.Now()
 	sources, ok := normSources(req.Sources)
 	if !ok {

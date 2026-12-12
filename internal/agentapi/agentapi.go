@@ -136,6 +136,9 @@ type ApplyResult struct {
 // Log manbalari.
 var LogSources = []string{"overview", "app", "nginx-access", "nginx-error", "postgres", "pg-stats", "redis"}
 
+// LogSourceGraylog — Graylog (log-read.conf dagi graylog qatorlari); boşqa manbalar bilan birga söralmaydi.
+const LogSourceGraylog = "graylog"
+
 // LogsRequest — prod loglar.
 type LogsRequest struct {
 	Folder string `json:"folder"`
@@ -148,6 +151,14 @@ type LogsRequest struct {
 	Lines   int      `json:"lines,omitempty"`
 	Grep    string   `json:"grep,omitempty"`
 	FullPII bool     `json:"full_pii,omitempty"`
+	// Graylog: Conf — admin qöllagan log-read.conf matni (log_applied dan; git dagi emas); Query — Lucene sörovi;
+	// From/To — RFC 3339 (Since örniga); Fields — qaytadigan maydonlar; GroupBy — maydon böyiça son.
+	Conf    string   `json:"conf,omitempty"`
+	Query   string   `json:"query,omitempty"`
+	From    string   `json:"from,omitempty"`
+	To      string   `json:"to,omitempty"`
+	Fields  []string `json:"fields,omitempty"`
+	GroupBy string   `json:"group_by,omitempty"`
 }
 
 // LogSection — bitta manba.

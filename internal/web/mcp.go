@@ -59,7 +59,11 @@ func NewMCP(c *core.Core) http.Handler {
 		Name: "prod_logs",
 		Description: "Proyektning prod loglari va holati. sources: overview (konteynerlar, server, SSL), app (konteyner loglari; " +
 			"app — bitta servis), nginx-access, nginx-error, postgres, pg-stats (eng oğir sörovlar), redis yoki all. since 1m..24h " +
-			"(standart 1h), lines 1..1000 (200), grep — oddiy matn. Sirlar va şaxsiy maʼlumot serverda maskalangan.",
+			"(standart 1h), lines 1..1000 (200), grep — oddiy matn. Sirlar va şaxsiy maʼlumot serverda maskalangan. " +
+			"graylog (log-read.conf da graylog qatorlari bölsa; boşqa manbalar bilan birga emas): query — Lucene, faqat " +
+			"graylog_open maydonlari (smsc_id:1 AND level:<=4, request_id:\"0e50...\", AND/OR/NOT, qavslar), since yoki " +
+			"from/to (RFC 3339, oraliq ≤ 24h, 7 kun orqaga), fields — qaytadigan maydonlar (standart hammasi), group_by — " +
+			"bitta maydon böyiça son (minglab qator çaqirmasdan). Röyxatda yöq maydonlar qaytmaydi, yaşirinlari ***(uzunlik).",
 	}, t.logs)
 	mcp.AddTool(server, &mcp.Tool{
 		Name: "read_conf_guide",
@@ -238,12 +242,17 @@ func (t tools) dbQuery(ctx context.Context, req *mcp.CallToolRequest, in dbQuery
 
 type logsIn struct {
 	Project string   `json:"project" jsonschema:"proyekt papkasi nomi (projects dan)"`
-	Sources []string `json:"sources" jsonschema:"overview, app, nginx-access, nginx-error, postgres, pg-stats, redis yoki all"`
+	Sources []string `json:"sources" jsonschema:"overview, app, nginx-access, nginx-error, postgres, pg-stats, redis yoki all; yoki faqat graylog"`
 	App     string   `json:"app,omitempty" jsonschema:"app manbasida bitta servis"`
 	Since   string   `json:"since,omitempty" jsonschema:"1m..24h, standart 1h"`
 	Lines   int      `json:"lines,omitempty" jsonschema:"1..1000, standart 200"`
 	Grep    string   `json:"grep,omitempty" jsonschema:"oddiy matn (katta-kiçik harf farqsiz)"`
 	FullPII bool     `json:"full_pii,omitempty" jsonschema:"faqat admin: telefon/email/IP töliq"`
+	Query   string   `json:"query,omitempty" jsonschema:"graylog: Lucene sörovi (faqat graylog_open maydonlari)"`
+	From    string   `json:"from,omitempty" jsonschema:"graylog: boşi, RFC 3339 (since örniga)"`
+	To      string   `json:"to,omitempty" jsonschema:"graylog: oxiri, RFC 3339"`
+	Fields  []string `json:"fields,omitempty" jsonschema:"graylog: qaytadigan maydonlar (standart — hammasi)"`
+	GroupBy string   `json:"group_by,omitempty" jsonschema:"graylog: şu maydon böyiça son"`
 }
 
 func (t tools) logs(ctx context.Context, req *mcp.CallToolRequest, in logsIn) (*mcp.CallToolResult, agentapi.LogsResult, error) {
@@ -252,7 +261,8 @@ func (t tools) logs(ctx context.Context, req *mcp.CallToolRequest, in logsIn) (*
 		return nil, agentapi.LogsResult{}, err
 	}
 	res, err := t.core.Logs(ctx, u, in.Project, agentapi.LogsRequest{Sources: in.Sources, App: in.App,
-		Since: in.Since, Lines: in.Lines, Grep: in.Grep, FullPII: in.FullPII})
+		Since: in.Since, Lines: in.Lines, Grep: in.Grep, FullPII: in.FullPII, Query: in.Query, From: in.From, To: in.To,
+		Fields: in.Fields, GroupBy: in.GroupBy})
 	if err != nil {
 		return nil, agentapi.LogsResult{}, toolErr(err)
 	}
