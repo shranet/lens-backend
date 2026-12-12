@@ -95,13 +95,13 @@ func TestOAuthMetadata(t *testing.T) {
 		}
 	}
 	if _, ok := as["jwks_uri"]; ok {
-		t.Fatalf("bóş jwks_uri: %v", as)
+		t.Fatalf("böş jwks_uri: %v", as)
 	}
 	raw, _ := json.Marshal(as)
 	for _, s := range []string{`"code_challenge_methods_supported":["S256"]`, `"token_endpoint_auth_methods_supported":["none"]`,
 		`"grant_types_supported":["authorization_code","refresh_token"]`, `"response_types_supported":["code"]`, `"scopes_supported":["mcp"]`} {
 		if !strings.Contains(string(raw), s) {
-			t.Fatalf("as meta: %s yóq: %s", s, raw)
+			t.Fatalf("as meta: %s yöq: %s", s, raw)
 		}
 	}
 
@@ -157,7 +157,7 @@ func TestOAuthRegister(t *testing.T) {
 			t.Fatalf("%v: %d %v", bad, code, out)
 		}
 	}
-	// Maxfiy mijoz sóralsa ham — public ("none"), secret berilmaydi.
+	// Maxfiy mijoz söralsa ham — public ("none"), secret berilmaydi.
 	n++
 	if code, out := e.register(t, map[string]any{"redirect_uris": []string{"https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"},
 		"token_endpoint_auth_method": "client_secret_post", "client_name": "Claude"}); code != 201 || out["token_endpoint_auth_method"] != "none" || out["client_secret"] != nil {
@@ -247,7 +247,7 @@ func (c *oauthClient) token(t *testing.T, form url.Values) (int, map[string]any)
 	return resp.StatusCode, out
 }
 
-// grant — tóliq oqim: rozilik → kod → token.
+// grant — töliq oqim: rozilik → kod → token.
 func (c *oauthClient) grant(t *testing.T, user *client) (access, refresh string) {
 	t.Helper()
 	v, ch := pkce()
@@ -271,7 +271,7 @@ func TestOAuthFlow(t *testing.T) {
 	c := e.newClient(t, "http://127.0.0.1:33333/callback")
 	_, ch := pkce()
 
-	// /oauth/authorize: tóǵri — SPA rozilik sahifasiga; loopback da boşqa port ham (RFC 8252).
+	// /oauth/authorize: töğri — SPA rozilik sahifasiga; loopback da boşqa port ham (RFC 8252).
 	p := c.params(ch)
 	if loc := c.authorize(t, p); !strings.HasPrefix(loc, "/authorize?") || !strings.Contains(loc, "client_id="+c.id) {
 		t.Fatalf("authorize: %q", loc)
@@ -281,7 +281,7 @@ func TestOAuthFlow(t *testing.T) {
 	if loc := c.authorize(t, p2); !strings.HasPrefix(loc, "/authorize?") {
 		t.Fatalf("boşqa port: %q", loc)
 	}
-	// Róyxatda yóq redirect yoki mijoz — heç qaçon unga yuborilmaydi (sahifa xato kórsatadi).
+	// Röyxatda yöq redirect yoki mijoz — heç qaçon unga yuborilmaydi (sahifa xato körsatadi).
 	for _, bad := range []map[string]string{{"redirect_uri": "http://evil.example/cb"}, {"redirect_uri": "http://127.0.0.1:33333/boşqa"},
 		{"client_id": "slensc_yoq"}} {
 		pb := c.params(ch)
@@ -303,7 +303,7 @@ func TestOAuthFlow(t *testing.T) {
 			t.Fatalf("approve %v: %d %s", bad, code, raw)
 		}
 	}
-	// Mijozga qaytariladigan xatolar: PKCE yóq/plain, boşqa resource, boşqa scope.
+	// Mijozga qaytariladigan xatolar: PKCE yöq/plain, boşqa resource, boşqa scope.
 	for k, v := range map[string]string{"code_challenge_method": "plain", "code_challenge": "", "resource": "https://evil.example/mcp",
 		"scope": "admin", "response_type": "token"} {
 		pb := c.params(ch)
@@ -348,7 +348,7 @@ func TestOAuthFlow(t *testing.T) {
 		t.Fatalf("rad: %v", q)
 	}
 
-	// PKCE: notóǵri verifier — rad, kod yóqoladi (tóǵri verifier bilan ham endi işlamaydi).
+	// PKCE: notöğri verifier — rad, kod yöqoladi (töğri verifier bilan ham endi işlamaydi).
 	v, ch := pkce()
 	q := c.approve(t, ali, c.params(ch), true)
 	if q.Get("state") != "st-1" || q.Get("code") == "" {
@@ -359,7 +359,7 @@ func TestOAuthFlow(t *testing.T) {
 		return c.token(t, url.Values{"grant_type": {"authorization_code"}, "code": {code}, "code_verifier": {verifier}, "redirect_uri": {c.redirect}})
 	}
 	if code, out := exch(q.Get("code"), wrong); code != 400 || out["error"] != "invalid_grant" {
-		t.Fatalf("notóǵri verifier: %d %v", code, out)
+		t.Fatalf("notöğri verifier: %d %v", code, out)
 	}
 	if code, out := exch(q.Get("code"), v); code != 400 || out["error"] != "invalid_grant" {
 		t.Fatalf("kuygan kod: %d %v", code, out)
@@ -438,7 +438,7 @@ func TestOAuthFlow(t *testing.T) {
 	}
 	ali.json("GET", "/api/me/tokens", nil, &toks)
 	if len(toks) != 0 {
-		t.Fatalf("bekor qilingan ruxsat ró'yxatda: %v", toks)
+		t.Fatalf("bekor qilingan ruxsat rö'yxatda: %v", toks)
 	}
 
 	// Profil dan bekor qiliş — access ham, refresh ham.
@@ -487,14 +487,14 @@ func TestOAuthFlow(t *testing.T) {
 		}
 	}
 
-	// Şaxsiy token yaratiş yóq — faqat OAuth.
+	// Şaxsiy token yaratiş yöq — faqat OAuth.
 	vali := e.login("vali")
 	if code, _ := vali.do("POST", "/api/me/tokens", map[string]string{"name": "noutbuk"}); code != 405 {
 		t.Fatalf("şaxsiy token yaratiş: %d", code)
 	}
 }
 
-// TestOAuthSDKClient — go-sdk ning óz OAuth mijozi (discovery → DCR → PKCE → token) bilan tóliq ulaniş: spetsifikatsiyaga
+// TestOAuthSDKClient — go-sdk ning öz OAuth mijozi (discovery → DCR → PKCE → token) bilan töliq ulaniş: spetsifikatsiyaga
 // mosligini mustaqil tekşiradi. "Brauzer" — /oauth/authorize → /authorize → /api/oauth/approve (ali sessiyasi).
 func TestOAuthSDKClient(t *testing.T) {
 	e := setup(t)
@@ -551,7 +551,7 @@ func TestOAuthSDKClient(t *testing.T) {
 	}
 }
 
-// publicReq — PVDS orqali kelgan sórov (long.uz, https).
+// publicReq — PVDS orqali kelgan sörov (long.uz, https).
 func (e *env) publicReq(method, path, ctype, body string) *http.Request {
 	req, _ := http.NewRequest(method, e.srv.URL+path, strings.NewReader(body))
 	req.Host = "long.uz"
@@ -612,7 +612,7 @@ func TestOAuthPublic(t *testing.T) {
 		loc.Query().Get("client_id") != c.id {
 		t.Fatalf("authorize: %d %v", resp.StatusCode, loc)
 	}
-	// Rozilik (óşa host da, sessiya bilan) — javob claude.ai callback i.
+	// Rozilik (öşa host da, sessiya bilan) — javob claude.ai callback i.
 	ab := map[string]any{"approve": true}
 	for k := range loc.Query() {
 		ab[k] = loc.Query().Get(k)
@@ -663,7 +663,7 @@ func TestOAuthPublic(t *testing.T) {
 			t.Fatalf("%s: %d %s", tc.uri, code, raw)
 		}
 	}
-	// Boşqa resource — rad (faqat óz /mcp).
+	// Boşqa resource — rad (faqat öz /mcp).
 	pb := c.params(ch)
 	pb["resource"] = "https://evil.example/mcp"
 	if q := c.approve(t, ali, pb, true); q.Get("error") != "invalid_target" {

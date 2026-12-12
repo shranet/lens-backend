@@ -1,12 +1,12 @@
 package web
 
 // MCP avtorizatsiyasi (MCP authorization spec): OAuth 2.1 + PKCE S256, RFC 9728 (protected resource metadata),
-// RFC 8414 (AS metadata), RFC 7591 (dinamik róyxatdan ótiş, faqat public mijoz; redirect — loopback yoki Claude
+// RFC 8414 (AS metadata), RFC 7591 (dinamik röyxatdan ötiş, faqat public mijoz; redirect — loopback yoki Claude
 // connector callback i), RFC 7009 (revoke). Claude Code: `claude mcp add --transport http slens <origin>/mcp` → /mcp →
 // Authenticate; claude.ai / Desktop / mobil: Connectors → <origin>/mcp.
 //
 // Oqim: /oauth/authorize parametrlarni tekşiradi va brauzerni SPA dagi /authorize sahifasiga yuboradi (kiriş va
-// rozilik óşa yerda) → POST /api/oauth/approve bir martalik kod (60 s) beradi → mijoz /oauth/token da kodni PKCE
+// rozilik öşa yerda) → POST /api/oauth/approve bir martalik kod (60 s) beradi → mijoz /oauth/token da kodni PKCE
 // bilan access (1 soat) va refresh (30 kun, rotatsiya) tokenga almaştiradi. Access token — oddiy slens_ token
 // (mcp_tokens, client_id bilan): /mcp uni şaxsiy token kabi tekşiradi. Kod va tokenlar bazada faqat hash.
 
@@ -52,7 +52,7 @@ const (
 // connectorlari (OAuth ni Anthropic serveri qiladi). Aynan şu satrlar; boşqa https manzil — rad.
 var webRedirects = []string{"https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"}
 
-// baseURL — taşqi manzil sórovdan: X-Forwarded-Proto (PVDS → long-router → caddy zanjiri, cookie Secure kabi) va Host.
+// baseURL — taşqi manzil sörovdan: X-Forwarded-Proto (PVDS → long-router → caddy zanjiri, cookie Secure kabi) va Host.
 func baseURL(r *http.Request) string {
 	scheme := "http"
 	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
@@ -90,8 +90,8 @@ func (s *Server) protectedResource(w http.ResponseWriter, r *http.Request) {
 	}).ServeHTTP(w, r)
 }
 
-// authServerMeta — RFC 8414. oauthex.AuthServerMeta da jwks_uri omitempty emas (bóş "" URL sifatida rad etilişi
-// mumkin), şu sababli óz tuzilmamiz.
+// authServerMeta — RFC 8414. oauthex.AuthServerMeta da jwks_uri omitempty emas (böş "" URL sifatida rad etilişi
+// mumkin), şu sababli öz tuzilmamiz.
 func (s *Server) authServerMeta(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Access-Control-Allow-Origin", "*")
 	w.Header().Set("Access-Control-Allow-Methods", "GET, OPTIONS")
@@ -131,7 +131,7 @@ func oauthErr(w http.ResponseWriter, status int, code, desc string) {
 
 // --- redirect_uri ---
 
-// loopbackRedirect — faqat http://localhost|127.0.0.1|[::1][:port]/yól (RFC 8252 7.3), userinfo va fragment siz.
+// loopbackRedirect — faqat http://localhost|127.0.0.1|[::1][:port]/yöl (RFC 8252 7.3), userinfo va fragment siz.
 func loopbackRedirect(raw string) (*url.URL, bool) {
 	if raw == "" || len(raw) > 512 {
 		return nil, false
@@ -160,8 +160,8 @@ func redirectValid(raw string) bool {
 	return ok || slices.Contains(webRedirects, raw)
 }
 
-// redirectAllowed — róyxatdagi URI bilan aynan bir xil, yoki loopback da faqat port farq qiladi (RFC 8252 7.3:
-// mijoz har safar boşqa bóş portni oladi).
+// redirectAllowed — röyxatdagi URI bilan aynan bir xil, yoki loopback da faqat port farq qiladi (RFC 8252 7.3:
+// mijoz har safar boşqa böş portni oladi).
 func redirectAllowed(registered []string, got string) bool {
 	if slices.Contains(webRedirects, got) {
 		return slices.Contains(registered, got)
@@ -182,7 +182,7 @@ func redirectAllowed(registered []string, got string) bool {
 	return false
 }
 
-// withParams — redirect_uri ga parametrlar (bor sórov qatori saqlanadi).
+// withParams — redirect_uri ga parametrlar (bor sörov qatori saqlanadi).
 func withParams(uri string, kv ...string) string {
 	u, err := url.Parse(uri)
 	if err != nil {
@@ -198,7 +198,7 @@ func withParams(uri string, kv ...string) string {
 	return u.String()
 }
 
-// --- dinamik róyxatdan ótiş (RFC 7591) ---
+// --- dinamik röyxatdan ötiş (RFC 7591) ---
 
 type registerIn struct {
 	RedirectURIs  []string `json:"redirect_uris"`
@@ -217,7 +217,7 @@ func (s *Server) oauthRegister(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var in registerIn
-	// Nomaʼlum maydonlar (logo_uri, client_uri, scope ...) — eʼtiborsiz (RFC 7591: server óziga keragini oladi).
+	// Nomaʼlum maydonlar (logo_uri, client_uri, scope ...) — eʼtiborsiz (RFC 7591: server öziga keragini oladi).
 	if err := json.NewDecoder(io.LimitReader(r.Body, maxForm)).Decode(&in); err != nil {
 		oauthErr(w, http.StatusBadRequest, "invalid_client_metadata", "Invalid JSON.")
 		return
@@ -233,8 +233,8 @@ func (s *Server) oauthRegister(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
-	// token_endpoint_auth_method: faqat public mijoz — sóralgan usul eʼtiborsiz, javobda "none" (RFC 7591 3.2.1: server
-	// óz qiymatini qaytaradi; secret berilmaydi, PKCE majburiy).
+	// token_endpoint_auth_method: faqat public mijoz — söralgan usul eʼtiborsiz, javobda "none" (RFC 7591 3.2.1: server
+	// öz qiymatini qaytaradi; secret berilmaydi, PKCE majburiy).
 	grants := in.GrantTypes
 	if len(grants) == 0 {
 		grants = []string{"authorization_code", "refresh_token"}
@@ -306,7 +306,7 @@ type authRequest struct {
 
 var authParams = []string{"response_type", "client_id", "redirect_uri", "code_challenge", "code_challenge_method", "state", "scope", "resource"}
 
-// authErr — redirect=false: mijoz yoki redirect_uri yaroqsiz, xato faqat sahifada (róyxatda yóq URI ga heç qaçon
+// authErr — redirect=false: mijoz yoki redirect_uri yaroqsiz, xato faqat sahifada (röyxatda yöq URI ga heç qaçon
 // yuborilmaydi); redirect=true: xato mijozga redirect_uri orqali qaytariladi.
 type authErr struct {
 	redirect bool
@@ -316,7 +316,7 @@ type authErr struct {
 
 var pkceRe = regexp.MustCompile(`^[A-Za-z0-9._~-]{43,128}$`)
 
-// grantedScope — bóş yoki "mcp" (offline_access — eʼtiborsiz: refresh baribir beriladi); boşqasi — xato.
+// grantedScope — böş yoki "mcp" (offline_access — eʼtiborsiz: refresh baribir beriladi); boşqasi — xato.
 func grantedScope(scope string) (string, bool) {
 	for _, s := range strings.Fields(scope) {
 		if s != oauthScope && s != "offline_access" {
@@ -332,7 +332,7 @@ func sameResource(r *http.Request, res string) bool {
 
 func (s *Server) validateAuth(r *http.Request, a authRequest) (db.OauthClient, *authErr, error) {
 	if a.ClientID == "" {
-		return db.OauthClient{}, &authErr{code: "invalid_client", desc: "client_id yóq."}, nil
+		return db.OauthClient{}, &authErr{code: "invalid_client", desc: "client_id yöq."}, nil
 	}
 	c, err := s.core.Q.GetOAuthClient(r.Context(), a.ClientID)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -342,7 +342,7 @@ func (s *Server) validateAuth(r *http.Request, a authRequest) (db.OauthClient, *
 		return c, nil, err
 	}
 	if !redirectAllowed(c.RedirectUris, a.RedirectURI) {
-		return c, &authErr{code: "invalid_redirect_uri", desc: "redirect_uri mijoz róyxatdan ótgan manzilga mos emas."}, nil
+		return c, &authErr{code: "invalid_redirect_uri", desc: "redirect_uri mijoz röyxatdan ötgan manzilga mos emas."}, nil
 	}
 	switch {
 	case a.ResponseType != "code":
@@ -362,7 +362,7 @@ func (s *Server) validateAuth(r *http.Request, a authRequest) (db.OauthClient, *
 	return c, nil, nil
 }
 
-// oauthAuthorize — brauzer şu yerga keladi: xato mijozga qaytariladi (mumkin bólsa), aks holda SPA rozilik sahifasi.
+// oauthAuthorize — brauzer şu yerga keladi: xato mijozga qaytariladi (mumkin bölsa), aks holda SPA rozilik sahifasi.
 func (s *Server) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	var a authRequest
@@ -546,8 +546,8 @@ func truncName(s string, n int) string {
 	return string([]rune(s)[:n])
 }
 
-// exchangeCode — authorization_code: kod bir martalik (har qanday uriniş uni yóqotadi), qayta kelsa undan berilgan
-// ruxsat bekor qilinadi; PKCE S256, client_id va redirect_uri kod bilan bir xil bólişi şart.
+// exchangeCode — authorization_code: kod bir martalik (har qanday uriniş uni yöqotadi), qayta kelsa undan berilgan
+// ruxsat bekor qilinadi; PKCE S256, client_id va redirect_uri kod bilan bir xil bölişi şart.
 func (s *Server) exchangeCode(r *http.Request, f url.Values, clientID string) (issued, *tokenErr, error) {
 	code, verifier, redirect := f.Get("code"), f.Get("code_verifier"), f.Get("redirect_uri")
 	if code == "" || verifier == "" || redirect == "" {
@@ -658,7 +658,7 @@ func (s *Server) refresh(r *http.Request, f url.Values, clientID string) (issued
 	if err != nil {
 		return issued{}, nil, err
 	}
-	// Boşqa mijoz — tokenga tegmaymiz (egasining keyingi refresh i "qayta işlatiş" bólib qolmasin).
+	// Boşqa mijoz — tokenga tegmaymiz (egasining keyingi refresh i "qayta işlatiş" bölib qolmasin).
 	if row.ClientID.String != clientID {
 		return issued{}, invalidGrant("refresh token was issued to another client"), nil
 	}

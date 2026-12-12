@@ -1,5 +1,5 @@
--- Serverlar (admin qóşadi): proyektga kópi bilan bitta server, serverda kóp proyekt. db-read/log-read — proyekt
--- serveriga. host_key — admin tasdiqlagan host kalitlari ("tur base64" har qatorda); bóş — agent ulanmaydi.
+-- Serverlar (admin qöşadi): proyektga köpi bilan bitta server, serverda köp proyekt. db-read/log-read — proyekt
+-- serveriga. host_key — admin tasdiqlagan host kalitlari ("tur base64" har qatorda); böş — agent ulanmaydi.
 CREATE TABLE servers (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name       text NOT NULL UNIQUE CHECK (name ~ '^[a-z0-9][a-z0-9-]{0,39}$'),
@@ -12,10 +12,10 @@ CREATE TABLE servers (
 );
 
 ALTER TABLE projects ADD COLUMN server_id bigint REFERENCES servers (id) ON DELETE RESTRICT;
--- ON DELETE RESTRICT tekşiruvi (server óçirilganda) va «şu serverdagi proyektlar» sórovi.
+-- ON DELETE RESTRICT tekşiruvi (server öçirilganda) va «şu serverdagi proyektlar» sörovi.
 CREATE INDEX projects_server_id_idx ON projects (server_id);
 
--- Qóllaş endi target emas, proyekt serveriga; matn ham saqlanadi (agent DB sórovida git ni emas, şuni óqiydi).
+-- Qöllaş endi target emas, proyekt serveriga; matn ham saqlanadi (agent DB sörovida git ni emas, şuni öqiydi).
 DELETE FROM db_applied;
 ALTER TABLE db_applied DROP CONSTRAINT db_applied_pkey, DROP COLUMN target, ADD COLUMN conf_text text NOT NULL,
     ADD PRIMARY KEY (project_id);

@@ -1,6 +1,6 @@
 package web
 
-// MCP: devbox.json ni AI tayyorlaşi uçun — qóllanma va tekşiruv (devspec — «Işga tuşiriş» bilan bir xil qoidalar).
+// MCP: devbox.json ni AI tayyorlaşi uçun — qöllanma va tekşiruv (devspec — «Işga tuşiriş» bilan bir xil qoidalar).
 
 import (
 	"context"
@@ -59,8 +59,8 @@ func (t tools) devboxCheck(ctx context.Context, req *mcp.CallToolRequest, in dev
 		return nil, devboxCheckOut{}, toolErr(err)
 	}
 	out := devboxCheckOut{Issues: []devboxIssue{}, Warnings: []string{}, Git: "absent",
-		Next: "Xato bólsa tuzatib qayta tekşiring. git: differs/absent — faylni commit va push qiling; keyin foydalanuvçiga: " +
-			"panel → proyekt → «Dev konteyner» → «Işga tuşiriş». Qóllanma — devbox_guide."}
+		Next: "Xato bölsa tuzatib qayta tekşiring. git: differs/absent — faylni commit va push qiling; keyin foydalanuvçiga: " +
+			"panel → proyekt → «Dev konteyner» → «Işga tuşiriş». Qöllanma — devbox_guide."}
 	switch {
 	case info.Devbox.Present:
 		out.Path = info.Devbox.Path
@@ -69,7 +69,7 @@ func (t tools) devboxCheck(ctx context.Context, req *mcp.CallToolRequest, in dev
 	case info.DocsRepo != "":
 		out.Path = info.DocsRepo + "/devbox.json"
 	default:
-		out.Next = "Proyektda docs repo (*-docs, *docs yoki papkaning ózi) topilmadi — devbox.json docs repo ildizida bólişi kerak. " + out.Next
+		out.Next = "Proyektda docs repo (*-docs, *docs yoki papkaning özi) topilmadi — devbox.json docs repo ildizida bölişi kerak. " + out.Next
 	}
 	var text string
 	switch {
@@ -84,12 +84,12 @@ func (t tools) devboxCheck(ctx context.Context, req *mcp.CallToolRequest, in dev
 	case info.Devbox.Present:
 		out.Source, out.Git, text = "git", "same", info.Devbox.Text
 	default:
-		out.Source, out.Error = "none", "devbox.json yóq: docs repoda commit qilinmagan — matnni devbox bilan bering"
+		out.Source, out.Error = "none", "devbox.json yöq: docs repoda commit qilinmagan — matnni devbox bilan bering"
 		return nil, out, nil
 	}
 	c, err := devspec.Decode([]byte(text))
 	if err != nil {
-		out.Error = "JSON yaroqsiz (nomaʼlum maydon, notóǵri tur yoki 64 KiB dan katta): " + err.Error()
+		out.Error = "JSON yaroqsiz (nomaʼlum maydon, notöğri tur yoki 64 KiB dan katta): " + err.Error()
 		return nil, out, nil
 	}
 	var fe devspec.Errors
@@ -117,13 +117,13 @@ func (t tools) devboxCheck(ctx context.Context, req *mcp.CallToolRequest, in dev
 		out.Image = "slens-dev/devbox:" + devspec.Hash(c)
 	} else {
 		out.Warnings = append(out.Warnings, "pip fayllari (mavjudligi, faqat PyPI paketlari) dev konteyner işga tuşganda tekşiriladi; "+
-			"image tegi requirements matniga ham boǵliq")
+			"image tegi requirements matniga ham boğliq")
 	}
 	if c.Compose != "" {
 		out.Warnings = append(out.Warnings, "compose slens da işlatilmaydi (dev konteyner compose stekiga ulanmaydi) — \"\" qoldiring")
 	}
 	if !c.IDE {
-		out.Warnings = append(out.Warnings, "ide: false e'tiborsiz — slens da brauzer IDE doim yoqiladi (SSH yóq)")
+		out.Warnings = append(out.Warnings, "ide: false e'tiborsiz — slens da brauzer IDE doim yoqiladi (SSH yöq)")
 	}
 	return nil, out, nil
 }

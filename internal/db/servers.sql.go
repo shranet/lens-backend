@@ -194,8 +194,8 @@ type UpdateServerParams struct {
 	ID   int64
 }
 
-// host yoki port ózgarsa — tasdiqlangan host kaliti óçadi; moved — şu serverdagi proyektlarning qóllanganlarini
-// óçiriş uçun.
+// host yoki port özgarsa — tasdiqlangan host kaliti öçadi; moved — şu serverdagi proyektlarning qöllanganlarini
+// öçiriş uçun.
 func (q *Queries) UpdateServer(ctx context.Context, arg UpdateServerParams) (bool, error) {
 	row := q.db.QueryRow(ctx, updateServer,
 		arg.Name,

@@ -44,7 +44,7 @@ func TestCheckServerKnownHosts(t *testing.T) {
 	var f *agentapi.Failure
 	srv.HostKey = "  \n"
 	if _, err := checkServer(srv); !asFailure(err, &f) || f.Code != agentapi.CodeServerUnverified || !strings.Contains(f.Message, "«Tekşiriş»") {
-		t.Fatalf("bóş kalit: %v", err)
+		t.Fatalf("böş kalit: %v", err)
 	}
 	for _, bad := range []agentapi.Server{
 		{Name: "shop", Host: "shop.example.uz", Port: 22, HostKey: "ssh-ed25519 " + key},
@@ -103,7 +103,7 @@ func TestReadonlySession(t *testing.T) {
 	args, _ := os.ReadFile(filepath.Join(out, "args"))
 	for _, want := range []string{"StrictHostKeyChecking=yes", "GlobalKnownHostsFile=/dev/null", "root@203.0.113.7", "2022"} {
 		if !strings.Contains(string(args), want+"\n") {
-			t.Errorf("ssh argumentlarida %q yóq:\n%s", want, args)
+			t.Errorf("ssh argumentlarida %q yöq:\n%s", want, args)
 		}
 	}
 	kh, _ := os.ReadFile(filepath.Join(out, "known_hosts"))
@@ -114,7 +114,7 @@ func TestReadonlySession(t *testing.T) {
 	if !strings.Contains(string(script), "pg_ro_parol_qoy \"$parol\" \"$muddat\"") {
 		t.Fatal("cmd_readonly_session yuborilmadi")
 	}
-	// Keşdan (ssh qayta çaqirilmaydi); «Qóllaş» dan keyin drop — yangisi olinadi.
+	// Keşdan (ssh qayta çaqirilmaydi); «Qöllaş» dan keyin drop — yangisi olinadi.
 	_ = os.Remove(filepath.Join(out, "script"))
 	if _, err := a.readonlyCreds(context.Background(), tg); err != nil {
 		t.Fatal(err)
@@ -130,7 +130,7 @@ func TestReadonlySession(t *testing.T) {
 		t.Fatal("drop dan keyin yangi sessiya olinmadi")
 	}
 	if _, err := parseSession("PG_READONLY_USER=x\n"); err == nil {
-		t.Fatal("parolsiz çiqiş ótdi")
+		t.Fatal("parolsiz çiqiş ötdi")
 	}
 }
 
@@ -140,7 +140,7 @@ func TestScripts(t *testing.T) {
 	if c := a.scriptsCheck(context.Background()); !c.OK {
 		t.Fatalf("bir xil papka: %+v", c)
 	}
-	write(t, filepath.Join(dir, "cmd_readonly_set.sh"), "echo ózgargan\n")
+	write(t, filepath.Join(dir, "cmd_readonly_set.sh"), "echo özgargan\n")
 	_ = os.Remove(filepath.Join(dir, "logs.sh"))
 	write(t, filepath.Join(dir, "extra.sh"), "x\n")
 	st := map[string]agentapi.ScriptFile{}
@@ -151,7 +151,7 @@ func TestScripts(t *testing.T) {
 		t.Fatalf("holatlar: %+v", st)
 	}
 	d := st["cmd_readonly_set.sh"]
-	if d.Status != agentapi.ScriptDiffers || !strings.Contains(d.Diff, "+echo ózgargan") || !strings.Contains(d.Diff, "--- namuna/cmd_readonly_set.sh") {
+	if d.Status != agentapi.ScriptDiffers || !strings.Contains(d.Diff, "+echo özgargan") || !strings.Contains(d.Diff, "--- namuna/cmd_readonly_set.sh") {
 		t.Fatalf("diff: %+v", d)
 	}
 	c := a.scriptsCheck(context.Background())
@@ -163,14 +163,14 @@ func TestScripts(t *testing.T) {
 func TestScriptDetail(t *testing.T) {
 	dir := scriptsDir(t)
 	a := New(Config{ScriptsDir: dir}, slog.New(slog.DiscardHandler))
-	// Hamma namuna fayllarining vazifasi yozilgan (yangi fayl qóşilsa — scriptRoles ga ham).
+	// Hamma namuna fayllarining vazifasi yozilgan (yangi fayl qöşilsa — scriptRoles ga ham).
 	entries, _ := remoteFS.ReadDir("remote")
 	for _, e := range entries {
 		if scriptRoles[e.Name()] == "" {
-			t.Errorf("%s: role yóq", e.Name())
+			t.Errorf("%s: role yöq", e.Name())
 		}
 	}
-	write(t, filepath.Join(dir, "cmd_readonly_set.sh"), "echo ózgargan\n")
+	write(t, filepath.Join(dir, "cmd_readonly_set.sh"), "echo özgargan\n")
 	_ = os.Remove(filepath.Join(dir, "logs.sh"))
 	write(t, filepath.Join(dir, "extra.sh"), "x\n")
 	srv := httptest.NewServer(a.routes())
@@ -193,8 +193,8 @@ func TestScriptDetail(t *testing.T) {
 		t.Fatalf("ok: %+v", d)
 	}
 	d = agentapi.ScriptDetail{}
-	if get("/v1/scripts/cmd_readonly_set.sh", &d); d.Status != agentapi.ScriptDiffers || *d.Installed != "echo ózgargan\n" ||
-		!strings.Contains(d.Diff, "+echo ózgargan") || d.Reference == nil {
+	if get("/v1/scripts/cmd_readonly_set.sh", &d); d.Status != agentapi.ScriptDiffers || *d.Installed != "echo özgargan\n" ||
+		!strings.Contains(d.Diff, "+echo özgargan") || d.Reference == nil {
 		t.Fatalf("differs: %+v", d)
 	}
 	d = agentapi.ScriptDetail{}
@@ -212,7 +212,7 @@ func TestScriptDetail(t *testing.T) {
 			t.Fatalf("list role: %+v", f)
 		}
 	}
-	// Nomaʼlum nom, yól ajratgiç, nuqta — not_found; papka taşqarisidagi fayl óqilmaydi.
+	// Nomaʼlum nom, yöl ajratgiç, nuqta — not_found; papka taşqarisidagi fayl öqilmaydi.
 	write(t, filepath.Join(filepath.Dir(dir), "sir.sh"), "secret\n")
 	for _, name := range []string{"yoq.sh", "..%2Fsir.sh", "%2E%2E%2Fsir.sh", "Base.sh", "base.sh.bak", ".sh"} {
 		var f agentapi.Failure

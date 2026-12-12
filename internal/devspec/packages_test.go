@@ -19,7 +19,7 @@ func TestBaseRelease(t *testing.T) {
 	}
 }
 
-// 2026-11-16 hodisasi: trixie da openjdk-17 yóq — tóǵri nom taklif qilinadi; relizda bor nom — ótadi.
+// 2026-11-16 hodisasi: trixie da openjdk-17 yöq — töğri nom taklif qilinadi; relizda bor nom — ötadi.
 func TestAptSuggestion(t *testing.T) {
 	cases := []struct {
 		base, pkg, suggest string
@@ -69,7 +69,7 @@ func TestFactsText(t *testing.T) {
 	f := FactsText()
 	for _, want := range []string{"trixie (Debian 13): JDK openjdk-21-jdk-headless | openjdk-25-jdk-headless", "bookworm", "noble", "python3-venv"} {
 		if !strings.Contains(f, want) {
-			t.Errorf("%q yóq:\n%s", want, f)
+			t.Errorf("%q yöq:\n%s", want, f)
 		}
 	}
 }

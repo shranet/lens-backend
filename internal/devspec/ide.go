@@ -8,19 +8,19 @@ import (
 	"strings"
 )
 
-// Brauzer IDE ning JetBrains ga yaqin kórinişi (owner qarori 2026-11-23, lens-docs/38 19–23-qarorlar): Open VSX
-// kengaytmalari aniq versiya va sha256 bilan, lens ning óz kengaytmasi (ide/ — standart sozlamalar, faqat ózgargan
-// repolar kórinadigan Commit oynasi, mobil rejim, JetBrains Dark / Islands Dark rang mavzulari, Android Studio va PyCharm
-// ranglari uçun semantik tokenlar, Kotlin/TOML/ProGuard grammatikalari, Explorer dagi "Android" kórinişi) va JetBrains Mono şrifti
-// (code-server ózi beradi — qurilmada órnatilişi şart emas). Hammasi code-server ning içki (builtin) kengaytmalari papkasiga
-// qóyiladi: /root volume i (user kengaytmalari) ularni yopmaydi, image yangilansa — ular ham yangilanadi. Til serverlari
-// (24-qaror) — konteyner steki bóyiça, lsp.go.
+// Brauzer IDE ning JetBrains ga yaqin körinişi (owner qarori 2026-11-23, lens-docs/38 19–23-qarorlar): Open VSX
+// kengaytmalari aniq versiya va sha256 bilan, lens ning öz kengaytmasi (ide/ — standart sozlamalar, faqat özgargan
+// repolar körinadigan Commit oynasi, mobil rejim, JetBrains Dark / Islands Dark rang mavzulari, Android Studio va PyCharm
+// ranglari uçun semantik tokenlar, Kotlin/TOML/ProGuard grammatikalari, Explorer dagi "Android" körinişi) va JetBrains Mono şrifti
+// (code-server özi beradi — qurilmada örnatilişi şart emas). Hammasi code-server ning içki (builtin) kengaytmalari papkasiga
+// qöyiladi: /root volume i (user kengaytmalari) ularni yopmaydi, image yangilansa — ular ham yangilanadi. Til serverlari
+// (24-qaror) — konteyner steki böyiça, lsp.go.
 
-// ideRenderVersion — IDE qismi (Dockerfile bosqiçlari) şakli; lens kengaytmasi fayllari va kengaytmalar róyxati
-// ideVersion ga ózi qóşiladi — ular ózgarsa versiyani qólda oşiriş şart emas.
+// ideRenderVersion — IDE qismi (Dockerfile bosqiçlari) şakli; lens kengaytmasi fayllari va kengaytmalar röyxati
+// ideVersion ga özi qöşiladi — ular özgarsa versiyani qölda oşiriş şart emas.
 const ideRenderVersion = "5"
 
-// IDEBuiltinDir — code-server içidagi builtin kengaytmalar papkasi (CodeServerImage dagi yól).
+// IDEBuiltinDir — code-server içidagi builtin kengaytmalar papkasi (CodeServerImage dagi yöl).
 const IDEBuiltinDir = "/usr/lib/code-server/lib/vscode/extensions"
 
 // Build kontekstidagi lens kengaytmasi fayllari.
@@ -33,7 +33,7 @@ const (
 	FileIDEFontsCSS     = "lens-ide-fonts.css"
 	FileIDEGoPackages   = "lens-ide-go-packages.js"
 	FileIDEDiffColors   = "lens-ide-diff-colors.js"
-	// Android kórinişi va Java/Kotlin semantik ranglari (lens-docs/38 23-qaror).
+	// Android körinişi va Java/Kotlin semantik ranglari (lens-docs/38 23-qaror).
 	FileIDEAndroidProject  = "lens-ide-android-project.js"
 	FileIDEAndroidView     = "lens-ide-android-view.js"
 	FileIDEAndroidSemantic = "lens-ide-android-semantic.js"
@@ -43,9 +43,9 @@ const (
 	FileIDEKotlinGrammar  = "lens-ide-kotlin.tmLanguage.json"
 	FileIDEKotlinLanguage = "lens-ide-kotlin-language.json"
 	FileIDEKotlinLicense  = "lens-ide-kotlin-grammar.LICENSE.txt"
-	// TOML grammatikasi (libs.versions.toml; lens ning ózi yozgan — VS Code da içki TOML yóq).
+	// TOML grammatikasi (libs.versions.toml; lens ning özi yozgan — VS Code da içki TOML yöq).
 	FileIDETomlGrammar = "lens-ide-toml.tmLanguage.json"
-	// ProGuard qoidalari grammatikasi (proguard-rules.pro; lens ning ózi yozgan).
+	// ProGuard qoidalari grammatikasi (proguard-rules.pro; lens ning özi yozgan).
 	FileIDEProguardGrammar = "lens-ide-proguard.tmLanguage.json"
 	// lens semantik tokenlari til serverlaridan ustun (exclusive selektor; lens-docs/38 24-qaror).
 	FileIDESemanticExclusive = "lens-ide-semantic-exclusive.js"
@@ -122,7 +122,7 @@ var ideFiles = []struct{ Context, Name string }{
 	{FileIDETestPaths, "test-paths.js"},
 }
 
-// ideContents — build kontekstidagi IDE fayllari mazmuni (BuildFiles va ideVersion uçun bitta róyxat).
+// ideContents — build kontekstidagi IDE fayllari mazmuni (BuildFiles va ideVersion uçun bitta röyxat).
 func ideContents() map[string]string {
 	return map[string]string{
 		FileIDEPackage: idePackage, FileIDEExtension: ideExtension, FileIDEIcon: ideIcon,
@@ -152,7 +152,7 @@ var IDEFonts = []IDEFont{
 	{"JetBrainsMono-BoldItalic.woff2", "3a013466c0eee979fb9d42c2d7a8887cd3645dc8b897cfc5b71781cf982efc5a"},
 }
 
-// URL — şrift fayli manzili (relizi tegi bóyiça — ózgarmaydi).
+// URL — şrift fayli manzili (relizi tegi böyiça — özgarmaydi).
 func (f IDEFont) URL() string {
 	return "https://raw.githubusercontent.com/JetBrains/JetBrainsMono/" + ideFontVersion + "/fonts/webfonts/" + f.File
 }
@@ -162,13 +162,13 @@ type IDEExtension struct {
 	ID      string
 	Version string
 	SHA256  string
-	// Platform — platformaga xos .vsix (masalan "linux-x64": redhat.java óz JRE si bilan); "" — universal.
+	// Platform — platformaga xos .vsix (masalan "linux-x64": redhat.java öz JRE si bilan); "" — universal.
 	Platform string
 }
 
 // IDEExtensions — JetBrains ga yaqinlik uçun (2026-11-23 da tekşirilgan, hammasi stabil versiya). Webview li
-// kengaytmalar (Git Graph, GitLens) yóq: IDE http da, brauzer secure context bermaydi — webview oynalari bóş
-// oçiladi (GitLens ning bóş oynalarini yaşirib bólmadi). Blame, fayl tarixi, git log — VS Code ning ózida.
+// kengaytmalar (Git Graph, GitLens) yöq: IDE http da, brauzer secure context bermaydi — webview oynalari böş
+// oçiladi (GitLens ning böş oynalarini yaşirib bölmadi). Blame, fayl tarixi, git log — VS Code ning özida.
 var IDEExtensions = []IDEExtension{
 	// IntelliJ IDEA klaviaturasi (MIT).
 	{"k--kato.intellij-idea-keybindings", "1.7.8", "b5d779545eb4f755c4ebdf6f362fbe5120441fd5298627f14235165fea1c6cc1", ""},
@@ -180,9 +180,9 @@ var IDEExtensions = []IDEExtension{
 	{"samuelcolvin.jinjahtml", "0.21.0", "95783cb21336d858b4d12da6f45055df26372959c34d0e8818582908c9eccc1d", ""},
 }
 
-// ideVersion — IDE tóplami versiyasi: tóplam build kontekstining (Dockerfile — hamma versiya va sha256 lar, lens
+// ideVersion — IDE töplami versiyasi: töplam build kontekstining (Dockerfile — hamma versiya va sha256 lar, lens
 // kengaytmasi fayllari, til serverlari sozlamalari, işga tuşiriş skripti) hash i. Til serverlari faqat config dagi
-// steklar uçun: masalan Java kengaytmasi yangilansa Go konteynerlari uçun tóplam ózgarmaydi.
+// steklar uçun: masalan Java kengaytmasi yangilansa Go konteynerlari uçun töplam özgarmaydi.
 func ideVersion(stacks []Stack) string {
 	files := bundleFiles(languagesOf(stacks))
 	h := sha256.New()
@@ -210,16 +210,16 @@ func (e IDEExtension) URL() string {
 	return fmt.Sprintf("https://open-vsx.org/api/%s/%s/%s/file/%s", publisher, name, e.Version, e.vsixName())
 }
 
-// installedPrefix — code-server órnatgan papka nomining boşi (kiçik harf; platformaga xosida davomi bor).
+// installedPrefix — code-server örnatgan papka nomining boşi (kiçik harf; platformaga xosida davomi bor).
 func (e IDEExtension) installedPrefix() string { return strings.ToLower(e.ID) + "-" + e.Version }
 
 // ideWorkbenchCSS — code-server sahifasi stillari (Explorer dagi git ranglari tuzatişi — ideStage).
 const ideWorkbenchCSS = "/usr/lib/code-server/lib/vscode/out/vs/code/browser/workbench/workbench.css"
 
-// Explorer da tanlangan qator git rangini yóqotardi (owner 2026-11-29: "M çiqadi, fayl nomining rangi ózgarmaydi"):
-// VS Code ning `.monaco-list:focus .selected .monaco-icon-label{color:inherit!important}` qoidasi róyxat fokusda bólganda
-// (fayl bosilganda doim şunday) tanlangan ózgargan faylning nomini ham, M belgisini ham oq qiladi. JetBrains da
-// tanlangan fayl ham kók qoladi — qoida git rangi bor yorliqlarga (monaco-decoration-itemColor) qóllanmaydi. Qoida
+// Explorer da tanlangan qator git rangini yöqotardi (owner 2026-11-29: "M çiqadi, fayl nomining rangi özgarmaydi"):
+// VS Code ning `.monaco-list:focus .selected .monaco-icon-label{color:inherit!important}` qoidasi röyxat fokusda bölganda
+// (fayl bosilganda doim şunday) tanlangan özgargan faylning nomini ham, M belgisini ham oq qiladi. JetBrains da
+// tanlangan fayl ham kök qoladi — qoida git rangi bor yorliqlarga (monaco-decoration-itemColor) qöllanmaydi. Qoida
 // topilmasa (code-server yangilanib şakli boşqa) — build yiqiladi.
 const (
 	ideSelectedRuleOld = `.monaco-list:focus .selected .monaco-icon-label,.monaco-list:focus .selected .monaco-icon-label:after{color:inherit!important}`
@@ -233,8 +233,8 @@ func sedPattern(s string) string {
 }
 
 // ideStage — kengaytmalar alohida bosqiçda (code-server image ida curl va code-server bor): .vsix keş papkada
-// (sha256 mos kelsa qayta yuklanmaydi), tekşiriladi, code-server ózi oçadi; natija — faqat kengaytma papkalari.
-// Til serveri kengaytmalari (config steklari bóyiça, lsp.go) ham şu yerda; ularning ranglarga tegadigan qismlari
+// (sha256 mos kelsa qayta yuklanmaydi), tekşiriladi, code-server özi oçadi; natija — faqat kengaytma papkalari.
+// Til serveri kengaytmalari (config steklari böyiça, lsp.go) ham şu yerda; ularning ranglarga tegadigan qismlari
 // (grammatika, semantik token turlari, boşqa tillarning fayllari) olib taşlanadi — ide/lsp-strip.js.
 func ideStage(b *strings.Builder, langs []IDELanguage) {
 	const dir = "/opt/lens-ide-ext"
@@ -264,8 +264,8 @@ func ideStage(b *strings.Builder, langs []IDELanguage) {
 		b.WriteString("; \\\n")
 	}
 	fmt.Fprintf(b, "    rm -f %s/extensions.json %s/.obsolete\n", dir, dir)
-	// Şrift: code-server ning statik papkasiga va sahifaga (workbench.css dan keyin) — sahifa ózgarmagan bólsa (code-server
-	// yangilanib şakli boşqa) build yiqiladi, jim ótib ketmaydi. Explorer dagi tanlangan qator git rangi — xuddi şunday.
+	// Şrift: code-server ning statik papkasiga va sahifaga (workbench.css dan keyin) — sahifa özgarmagan bölsa (code-server
+	// yangilanib şakli boşqa) build yiqiladi, jim ötib ketmaydi. Explorer dagi tanlangan qator git rangi — xuddi şunday.
 	fmt.Fprintf(b, "RUN --mount=type=cache,id=lens-dev-fonts,target=/cache set -eu; mkdir -p %s; \\\n", IDEFontsDir)
 	for _, f := range IDEFonts {
 		c := "/cache/" + ideFontVersion + "-" + f.File
@@ -278,7 +278,7 @@ func ideStage(b *strings.Builder, langs []IDELanguage) {
 	fmt.Fprintf(b, "    grep -qF '%s' %s\n", ideSelectedRuleNew, ideWorkbenchCSS)
 	fmt.Fprintf(b, "COPY --chmod=644 %s %s/fonts.css\n", FileIDEFontsCSS, IDEFontsDir)
 	// lens kengaytmasi (va til serverlari sozlamalari) — boşqa kengaytmalar yonida; papkalar 755 (COPY --chmod yaratgan
-	// papkaga ham qóyiladi).
+	// papkaga ham qöyiladi).
 	own := "/opt/lens-ide-ext/lens.lens-ide"
 	for _, f := range ideFiles {
 		fmt.Fprintf(b, "COPY --chmod=644 %s %s/%s\n", f.Context, own, f.Name)
@@ -289,8 +289,8 @@ func ideStage(b *strings.Builder, langs []IDELanguage) {
 	lspGopls(b, langs)
 }
 
-// bundleFinal — tóplamning ózi (FROM scratch: faqat fayllar; dev-runner `docker build --output type=local` bilan
-// papkaga çiqaradi, konteynerga IDEMountDir sifatida faqat óqiş uçun ulanadi): code-server (yamoqlari bilan),
+// bundleFinal — töplamning özi (FROM scratch: faqat fayllar; dev-runner `docker build --output type=local` bilan
+// papkaga çiqaradi, konteynerga IDEMountDir sifatida faqat öqiş uçun ulanadi): code-server (yamoqlari bilan),
 // builtin kengaytmalar, işga tuşiriş skripti va stek til serverlari.
 func bundleFinal(b *strings.Builder, langs []IDELanguage) {
 	b.WriteString("FROM scratch\n")
@@ -300,34 +300,34 @@ func bundleFinal(b *strings.Builder, langs []IDELanguage) {
 	lspFinal(b, langs)
 }
 
-// IDEMountDir — konteynerdagi IDE tóplami (faqat óqiş): code-server, kengaytmalar, til serverlari, start.
+// IDEMountDir — konteynerdagi IDE töplami (faqat öqiş): code-server, kengaytmalar, til serverlari, start.
 const IDEMountDir = "/opt/lens-ide"
 
-// FileIDEStart — tóplamdagi işga tuşiriş skripti (build konteksti nomi).
+// FileIDEStart — töplamdagi işga tuşiriş skripti (build konteksti nomi).
 const FileIDEStart = "lens-ide-start.sh"
 
 // ideReconnectGraceSec — brauzer oynasi uzilgandan keyin code-server extension host ni (va til serverlarini) şunça
 // saqlaydi (standart 3 soat — har yopilgan/qayta yuklangan oyna jdtls, kotlin-language-server ni 3 soat uşlab, 4 GB
 // çegaraga yetkazardi; owner 2026-11-29). 10 daqiqa: telefon uxlab qolsa yoki tarmoq qisqa uzilsa sessiya tiklanadi,
-// taşlab ketilgan oyna esa tez bóşaydi.
+// taşlab ketilgan oyna esa tez böşaydi.
 const ideReconnectGraceSec = 600
 
-// startScript — tóplamdagi start: stek holati (lspInit) va code-server (parolsiz — port faqat Tailscale IP da,
-// owner qarori 2026-11-22). --disable-workspace-trust: /workspace — proyektning ózi, Restricted Mode da git va
-// kengaytmalar óçiq qolardi. Tóplamda — bayroqlar ham konteyner qayta yaratilmasdan yangilanadi.
+// startScript — töplamdagi start: stek holati (lspInit) va code-server (parolsiz — port faqat Tailscale IP da,
+// owner qarori 2026-11-22). --disable-workspace-trust: /workspace — proyektning özi, Restricted Mode da git va
+// kengaytmalar öçiq qolardi. Töplamda — bayroqlar ham konteyner qayta yaratilmasdan yangilanadi.
 func startScript(langs []IDELanguage) string {
 	var b strings.Builder
-	b.WriteString("#!/bin/sh\n# lens brauzer IDE (lens-docs/38 24-qaror): dev-runner ning versiyali tóplamidan.\nset -eu\n")
+	b.WriteString("#!/bin/sh\n# lens brauzer IDE (lens-docs/38 24-qaror): dev-runner ning versiyali töplamidan.\nset -eu\n")
 	b.WriteString(lspInit(langs))
 	fmt.Fprintf(&b, "exec %s/code-server/bin/code-server --bind-addr 0.0.0.0:%d --auth none --disable-telemetry "+
 		"--disable-update-check --disable-workspace-trust --reconnection-grace-time %d %s\n", IDEMountDir, IDEContainerPort, ideReconnectGraceSec, WorkspaceDir)
 	return b.String()
 }
 
-// bundleFiles — tóplam build konteksti.
+// bundleFiles — töplam build konteksti.
 func bundleFiles(langs []IDELanguage) map[string]string {
 	var b strings.Builder
-	b.WriteString("# lens brauzer IDE tóplami (lens-docs/38 24-qaror) — dev-runner config steklaridan yaratgan.\n")
+	b.WriteString("# lens brauzer IDE töplami (lens-docs/38 24-qaror) — dev-runner config steklaridan yaratgan.\n")
 	ideStage(&b, langs)
 	bundleFinal(&b, langs)
 	files := map[string]string{FileDockerfile: b.String(), FileIDEStart: startScript(langs)}
@@ -340,7 +340,7 @@ func bundleFiles(langs []IDELanguage) map[string]string {
 	return files
 }
 
-// IDEBundleFiles — config uçun IDE tóplami build konteksti (IDE siz config — nil).
+// IDEBundleFiles — config uçun IDE töplami build konteksti (IDE siz config — nil).
 func IDEBundleFiles(c Config) map[string]string {
 	if !c.IDE {
 		return nil
@@ -348,7 +348,7 @@ func IDEBundleFiles(c Config) map[string]string {
 	return bundleFiles(languagesOf(Stacks(c)))
 }
 
-// IDEBundleVersion — config uçun IDE tóplami versiyasi (12 hex; IDE siz — ""): bir xil steklar — bitta tóplam.
+// IDEBundleVersion — config uçun IDE töplami versiyasi (12 hex; IDE siz — ""): bir xil steklar — bitta töplam.
 func IDEBundleVersion(c Config) string {
 	if !c.IDE {
 		return ""

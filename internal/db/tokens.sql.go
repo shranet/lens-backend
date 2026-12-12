@@ -134,8 +134,8 @@ type ListTokensRow struct {
 	Oauth      bool
 }
 
-// Faqat OAuth ruxsatlari (Claude Code): tirik refresh tokeni bor ekan kórinadi (aks holda u allaqaçon ólik). Eski
-// şaxsiy tokenlar (client_id NULL) işlamaydi va kórsatilmaydi.
+// Faqat OAuth ruxsatlari (Claude Code): tirik refresh tokeni bor ekan körinadi (aks holda u allaqaçon ölik). Eski
+// şaxsiy tokenlar (client_id NULL) işlamaydi va körsatilmaydi.
 func (q *Queries) ListTokens(ctx context.Context, userID int64) ([]ListTokensRow, error) {
 	rows, err := q.db.Query(ctx, listTokens, userID)
 	if err != nil {

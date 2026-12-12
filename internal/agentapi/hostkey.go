@@ -17,7 +17,7 @@ var hostKeyTypes = map[string]bool{
 
 var b64Pattern = regexp.MustCompile(`^[A-Za-z0-9+/]+={0,2}$`)
 
-// ParseHostKey — "tur base64" (qóşimça maydonsiz) → HostKey (Fingerprint — OpenSSH SHA256:… kórinişi).
+// ParseHostKey — "tur base64" (qöşimça maydonsiz) → HostKey (Fingerprint — OpenSSH SHA256:… körinişi).
 func ParseHostKey(typ, key string) (HostKey, error) {
 	if !hostKeyTypes[typ] {
 		return HostKey{}, fmt.Errorf("kalit turi qabul qilinmaydi: %q", typ)
@@ -33,7 +33,7 @@ func ParseHostKey(typ, key string) (HostKey, error) {
 	return HostKey{Type: typ, Key: key, Fingerprint: "SHA256:" + base64.RawStdEncoding.EncodeToString(sum[:])}, nil
 }
 
-// ParseHostKeys — Server.HostKey matni (har qatorda "tur base64"; bóş qatorlar taşlanadi).
+// ParseHostKeys — Server.HostKey matni (har qatorda "tur base64"; böş qatorlar taşlanadi).
 func ParseHostKeys(text string) ([]HostKey, error) {
 	var out []HostKey
 	for line := range strings.SplitSeq(text, "\n") {

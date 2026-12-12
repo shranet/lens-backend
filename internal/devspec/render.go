@@ -6,15 +6,15 @@ import (
 	"strings"
 )
 
-// Build fayllari — tekşirilgan config dan (Validate dan ótmagan config bilan çaqirilmaydi). Hamma qiymat qolip
+// Build fayllari — tekşirilgan config dan (Validate dan ötmagan config bilan çaqirilmaydi). Hamma qiymat qolip
 // bilan tekşirilgan, şuning uçun qoçirişsiz yoziladi.
 
-// basePackages — har dev image da: git (push uçun ssh mijozi bilan), sertifikatlar, ps. SSH server yóq: konteynerga
+// basePackages — har dev image da: git (push uçun ssh mijozi bilan), sertifikatlar, ps. SSH server yöq: konteynerga
 // faqat brauzer IDE orqali kiriladi (owner qarori 2026-12-11).
 var basePackages = []string{"ca-certificates", "git", "less", "openssh-client", "procps"}
 
 // basePath — sessiyalardagi PATH (/etc/environment va profile.d ham). VenvDir/bin birinçi: pip dagi requirements image
-// içidagi venv da, terminal ham, basedpyright ("python.pythonPath": "python3") ham uni topadi; venv yóq bólsa — tizim
+// içidagi venv da, terminal ham, basedpyright ("python.pythonPath": "python3") ham uni topadi; venv yöq bölsa — tizim
 // python3.
 const basePath = VenvDir + "/bin:/usr/local/go/bin:/root/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
@@ -23,9 +23,9 @@ func GoImage(v string) string   { return "golang:" + v + "-trixie" }
 func NodeImage(v string) string { return "node:" + v + "-trixie-slim" }
 
 // githubKnownHosts — github.com host kalitlari (2026-12-11 da ssh-keyscan bilan olingan, barmoq izlari GitHub ning
-// rasmiy róyxati bilan bir xil: ED25519 SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU, ECDSA
+// rasmiy röyxati bilan bir xil: ED25519 SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU, ECDSA
 // SHA256:p2QAMXNIC1TJYWeIOttrVc98/R1BUFWu3/LiyKgUfQM, RSA SHA256:uNiVztksCsDhcc0u9e8BujQXVUpKZIDTMczCvj3tD2s): git push
-// birinçi ulanişda kalit sóramaydi va almaştirilgan kalitga ulanmaydi.
+// birinçi ulanişda kalit söramaydi va almaştirilgan kalitga ulanmaydi.
 const githubKnownHosts = `github.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=
 github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
 github.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=
@@ -35,9 +35,9 @@ github.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+V
 const FileKnownHosts = "ssh_known_hosts"
 
 // BuildFiles — dev image build konteksti: fayl nomi → mazmun. Brauzer IDE (code-server, kengaytmalar, til serverlari)
-// image da yóq — dev-runner uni alohida versiyali tóplam sifatida quradi va konteynerga IDEMountDir ga ulaydi
+// image da yöq — dev-runner uni alohida versiyali töplam sifatida quradi va konteynerga IDEMountDir ga ulaydi
 // (bundle.go, lens-docs/38 24-qaror): IDE yangilansa image qayta qurilmaydi va konteyner qayta yaratilmaydi.
-// reqs — c.Pip dagi requirements matnlari (óşa tartibda; agent proyekt papkasidan óqiydi).
+// reqs — c.Pip dagi requirements matnlari (öşa tartibda; agent proyekt papkasidan öqiydi).
 func BuildFiles(c Config, reqs ...string) map[string]string {
 	f := map[string]string{
 		FileDockerfile:  Dockerfile(c),
@@ -55,7 +55,7 @@ func BuildFiles(c Config, reqs ...string) map[string]string {
 // requirementsFile — build kontekstidagi i-requirements fayli.
 func requirementsFile(i int) string { return fmt.Sprintf("lens-req-%d.txt", i) }
 
-// Dockerfile — syntax direktivasi yóq (BuildKit ning içki frontendi; taşqi frontend image i tortilmasin).
+// Dockerfile — syntax direktivasi yöq (BuildKit ning içki frontendi; taşqi frontend image i tortilmasin).
 func Dockerfile(c Config) string {
 	var b strings.Builder
 	b.WriteString("# lens dev konteyner (lens-docs/38-devcontainer.md) — lens-dev-agent config dan yaratgan.\n")
@@ -92,14 +92,14 @@ func Dockerfile(c Config) string {
 		b.WriteString("\n")
 	}
 	if c.IDE {
-		// code-server — IDE tóplamida (start da ulanadi); terminaldagi `code-server` buyruǵi uçun havola.
+		// code-server — IDE töplamida (start da ulanadi); terminaldagi `code-server` buyruği uçun havola.
 		fmt.Fprintf(&b, "RUN ln -sf %s/code-server/bin/code-server /usr/local/bin/code-server\n", IDEMountDir)
 	}
 	fmt.Fprintf(&b, "COPY --chmod=755 %s /usr/local/sbin/lens-entrypoint\n", FileEntrypoint)
 	fmt.Fprintf(&b, "COPY --chmod=644 %s /etc/profile.d/lens-dev.sh\n", FileProfile)
 	fmt.Fprintf(&b, "COPY --chmod=644 %s /etc/environment\n", FileEnvironment)
 	fmt.Fprintf(&b, "COPY --chmod=644 %s /etc/ssh/ssh_known_hosts\n", FileKnownHosts)
-	// /workspace — proyekt papkasining ózi (bind): egasi konteynerda boşqa uid kórinişida bólişi mumkin.
+	// /workspace — proyekt papkasining özi (bind): egasi konteynerda boşqa uid körinişida bölişi mumkin.
 	b.WriteString("RUN git config --system safe.directory '*'\n")
 	fmt.Fprintf(&b, "RUN mkdir -p %s\n", WorkspaceDir)
 	fmt.Fprintf(&b, "ENV PATH=%s\n", basePath)
@@ -115,15 +115,15 @@ func Dockerfile(c Config) string {
 }
 
 // entrypoint — git push kaliti (/root volume da bir marta) va brauzer IDE oldingi planda (PID 1 — --init dagi tini):
-// tóplamdagi start (IDEMountDir/start: code-server, parolsiz — port faqat Tailscale IP da, owner qarori 2026-11-22)
-// yiqilsa qayta kótariladi. IDE siz config da konteyner faqat uxlaydi (slens agenti IDE ni doim yoqadi).
+// töplamdagi start (IDEMountDir/start: code-server, parolsiz — port faqat Tailscale IP da, owner qarori 2026-11-22)
+// yiqilsa qayta kötariladi. IDE siz config da konteyner faqat uxlaydi (slens agenti IDE ni doim yoqadi).
 func entrypoint(ide bool) string {
 	var b strings.Builder
 	b.WriteString(`#!/bin/sh
 # lens dev konteyner (lens-docs/38-devcontainer.md): brauzer IDE oldingi planda.
 set -eu
-# git push uçun konteynerning óz kaliti (/root volume da qoladi): owner ning ssh-agent i konteynerga berilmaydi — public
-# kalitni foydalanuvçi GitHub ga ózi qóşadi (panel «Dev konteyner» da kórinadi).
+# git push uçun konteynerning öz kaliti (/root volume da qoladi): owner ning ssh-agent i konteynerga berilmaydi — public
+# kalitni foydalanuvçi GitHub ga özi qöşadi (panel «Dev konteyner» da körinadi).
 if [ ! -s /root/.ssh/id_ed25519 ]; then
 	mkdir -p /root/.ssh && chmod 700 /root/.ssh
 	ssh-keygen -q -t ed25519 -N '' -C "slens-dev@$(hostname)" -f /root/.ssh/id_ed25519
@@ -141,7 +141,7 @@ done
 	return b.String()
 }
 
-// profile — login shell lar uçun (qiymatlarda apostrof yóq — Validate).
+// profile — login shell lar uçun (qiymatlarda apostrof yöq — Validate).
 func profile(env map[string]string) string {
 	var b strings.Builder
 	b.WriteString("# lens dev konteyner (lens-docs/38-devcontainer.md)\n")

@@ -33,7 +33,7 @@ func TestIgnored(t *testing.T) {
 		{"shop-backend/storage", false, false, "papka qoidasi faylga emas"},
 		{"other/storage", true, false, "ildizdan boşqa joyda emas"},
 		{"logs/app.log", false, true, "*.log"},
-		{"shop-backend/config/prod.php", false, true, "aniq yól"},
+		{"shop-backend/config/prod.php", false, true, "aniq yöl"},
 		{"shop-backend/config/dev.php", false, false, "boşqa fayl"},
 		{"a/b/fixtures/users.csv", false, true, "**"},
 		{"fixtures/users.csv", false, true, "** — 0 qism"},
@@ -50,7 +50,7 @@ func TestIgnored(t *testing.T) {
 		}
 	}
 	if _, err := ParseIgnore(strings.Repeat("a\n", MaxIgnoreSize)); err == nil {
-		t.Error("katta fayl ótdi")
+		t.Error("katta fayl ötdi")
 	}
 }
 
@@ -110,7 +110,7 @@ func TestSync(t *testing.T) {
 	if st.Files != 3 || !slices.Equal(st.TooBig, []string{"big.bin"}) || !slices.Contains(st.Suspicious, "app/secret_notes.txt") {
 		t.Fatalf("stats = %+v", st)
 	}
-	// Ózgargan fayl yangilanadi, óçirilgani nusxadan ham ketadi.
+	// Özgargan fayl yangilanadi, öçirilgani nusxadan ham ketadi.
 	write(t, filepath.Join(src, "app/main.go"), "package main // yangi\n")
 	if err := os.Remove(filepath.Join(src, "app/secret_notes.txt")); err != nil {
 		t.Fatal(err)
@@ -146,7 +146,7 @@ func TestParseAndClean(t *testing.T) {
 	}
 	for _, good := range []string{"[kod olib taşlandi]", "SELECT count(*) FROM orders", "Xulosa: bonus 5%."} {
 		if !strings.Contains(r.Answer, good) {
-			t.Errorf("javobda %q yóq:\n%s", good, r.Answer)
+			t.Errorf("javobda %q yöq:\n%s", good, r.Answer)
 		}
 	}
 	if _, err := Parse([]byte(`{"subtype":"error_max_turns","is_error":true,"num_turns":30}`)); err == nil ||
@@ -158,7 +158,7 @@ func TestParseAndClean(t *testing.T) {
 		t.Fatalf("401: %v", err)
 	}
 	if _, err := Parse([]byte("emas json")); err == nil {
-		t.Fatal("json emas ótdi")
+		t.Fatal("json emas ötdi")
 	}
 	if long := Clean(strings.Repeat("a", MaxAnswer+10)); !strings.HasSuffix(long, "[qirqildi]") {
 		t.Fatal("uzun javob qirqilmadi")
@@ -169,7 +169,7 @@ func TestParseAndClean(t *testing.T) {
 	args := strings.Join(Args(), " ")
 	for _, want := range []string{"--restricted", "--strict-mcp-config", "--tools Read,Grep,Glob", "--model sonnet", "--max-turns 30"} {
 		if !strings.Contains(args, want) {
-			t.Errorf("args da %q yóq", want)
+			t.Errorf("args da %q yöq", want)
 		}
 	}
 }

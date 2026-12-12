@@ -100,11 +100,11 @@ func securityHeaders(h http.Handler) http.Handler {
 
 type handlerFunc func(w http.ResponseWriter, r *http.Request, u core.User) error
 
-// user — sessiya cookie si; ózgartiradigan sórovlarda JSON va Origin tekşiruvi (CSRF).
+// user — sessiya cookie si; özgartiradigan sörovlarda JSON va Origin tekşiruvi (CSRF).
 func (s *Server) user(h handlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet && !sameOrigin(r) {
-			writeErr(w, http.StatusForbidden, "csrf", "Sórov boşqa saytdan keldi.")
+			writeErr(w, http.StatusForbidden, "csrf", "Sörov boşqa saytdan keldi.")
 			return
 		}
 		c, err := r.Cookie(cookieName)
@@ -136,7 +136,7 @@ func (s *Server) admin(h handlerFunc) http.HandlerFunc {
 	})
 }
 
-// sameOrigin — Origin bólsa Host bilan bir xil; Content-Type JSON (DELETE da tana yóq).
+// sameOrigin — Origin bölsa Host bilan bir xil; Content-Type JSON (DELETE da tana yöq).
 func sameOrigin(r *http.Request) bool {
 	if o := r.Header.Get("Origin"); o != "" {
 		host := strings.TrimPrefix(strings.TrimPrefix(o, "https://"), "http://")
@@ -189,12 +189,12 @@ func readJSON(r *http.Request, v any) error {
 	dec := json.NewDecoder(io.LimitReader(r.Body, maxBody))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(v); err != nil {
-		return bad("Sórov yaroqsiz: " + err.Error())
+		return bad("Sörov yaroqsiz: " + err.Error())
 	}
 	return nil
 }
 
-// clientIP — web (caddy) qóygan X-Real-IP (backend porti taşqariga oçilmagan, faqat web orqali keladi).
+// clientIP — web (caddy) qöygan X-Real-IP (backend porti taşqariga oçilmagan, faqat web orqali keladi).
 func clientIP(r *http.Request) string {
 	if ip := net.ParseIP(r.Header.Get("X-Real-IP")); ip != nil {
 		return ip.String()
@@ -206,10 +206,10 @@ func clientIP(r *http.Request) string {
 	return host
 }
 
-// login — parol; IP va login bóyiça çeklov.
+// login — parol; IP va login böyiça çeklov.
 func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	if !sameOrigin(r) {
-		writeErr(w, http.StatusForbidden, "csrf", "Sórov boşqa saytdan keldi.")
+		writeErr(w, http.StatusForbidden, "csrf", "Sörov boşqa saytdan keldi.")
 		return
 	}
 	var in struct {
@@ -222,17 +222,17 @@ func (s *Server) login(w http.ResponseWriter, r *http.Request) {
 	}
 	in.Login = strings.ToLower(strings.TrimSpace(in.Login))
 	if !s.loginIP.Allow(clientIP(r)) || !s.loginName.Allow(in.Login) {
-		writeErr(w, http.StatusTooManyRequests, "rate_limited", "Juda kóp urinişlar — 10 daqiqadan keyin.")
+		writeErr(w, http.StatusTooManyRequests, "rate_limited", "Juda köp urinişlar — 10 daqiqadan keyin.")
 		return
 	}
 	row, err := s.core.Q.GetUserByLogin(r.Context(), in.Login)
 	if err != nil {
 		core.CheckDummy(in.Password)
-		writeErr(w, http.StatusUnauthorized, "bad_credentials", "Login yoki parol notóǵri.")
+		writeErr(w, http.StatusUnauthorized, "bad_credentials", "Login yoki parol notöğri.")
 		return
 	}
 	if !core.CheckPassword(row.PasswordHash, in.Password) || row.BlockedAt.Valid {
-		writeErr(w, http.StatusUnauthorized, "bad_credentials", "Login yoki parol notóǵri.")
+		writeErr(w, http.StatusUnauthorized, "bad_credentials", "Login yoki parol notöğri.")
 		return
 	}
 	token, hash, err := core.NewToken("")

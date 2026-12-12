@@ -1,13 +1,13 @@
 // lens dev konteyneri brauzer IDE si (lens-docs/38-devcontainer.md, 19-qaror).
-// 1) "Commit" oynasi — JetBrains dagi Commit tool window kabi: faqat ózgarişi bor repolar (toza repo kórinmaydi),
+// 1) "Commit" oynasi — JetBrains dagi Commit tool window kabi: faqat özgarişi bor repolar (toza repo körinmaydi),
 //    repo → fayllar; fayl bosilsa HEAD ↔ işçi nusxa diff; belgilangan fayllar commit qilinadi (index ga qaralmaydi).
-//    Status bar dagi "Ózgarişlar (N)" tugmasi oynani oçadi/yopadi; diff da — oldingi/keyingi ózgargan fayl.
-//    Sarlavhadagi kóz tugmasi test fayllarni yaşiradi (test-paths.js): yaşirilgan, lekin belgilangan test ham
-//    commit ga kiradi — commit oynasi sarlavhasida soni kórinadi.
+//    Status bar dagi "Özgarişlar (N)" tugmasi oynani oçadi/yopadi; diff da — oldingi/keyingi özgargan fayl.
+//    Sarlavhadagi köz tugmasi test fayllarni yaşiradi (test-paths.js): yaşirilgan, lekin belgilangan test ham
+//    commit ga kiradi — commit oynasi sarlavhasida soni körinadi.
 // 2) "Mobil rejim" — telefon ekraniga mos sozlamalar (status bar tugmasi); qayta bosilsa oldingi qiymatlar qaytadi.
 // 3) Go semantik ranglari GoLand dagidek: paket, konstanta, qabul qiluvçi, izohdagi nom (go-packages.js).
-// 4) Diff ranglari GoLand dagidek: ózgargan qator va sózlar kók (diff-colors.js).
-// 5) Explorer dagi "Android" kórinişi (Android Studio dagidek) va Java/Kotlin semantik ranglari (android-view.js,
+// 4) Diff ranglari GoLand dagidek: özgargan qator va sözlar kök (diff-colors.js).
+// 5) Explorer dagi "Android" körinişi (Android Studio dagidek) va Java/Kotlin semantik ranglari (android-view.js,
 //    android-semantic.js); Python içki nomlari PyCharm dagidek (python-semantic.js).
 'use strict';
 const vscode = require('vscode');
@@ -24,8 +24,8 @@ const Status = {
   INDEX_MODIFIED: 0, INDEX_ADDED: 1, INDEX_DELETED: 2, INDEX_RENAMED: 3, INDEX_COPIED: 4,
   MODIFIED: 5, DELETED: 6, UNTRACKED: 7, IGNORED: 8, INTENT_TO_ADD: 9, INTENT_TO_RENAME: 10, TYPE_CHANGED: 11,
 };
-// Rollback faqat şu holatlarda: fayl HEAD dagi holatiga qaytadi. Yangi, nomi ózgargan va ziddiyatli fayllar —
-// yóq (rollback ularni óçirib yuborişi mumkin edi).
+// Rollback faqat şu holatlarda: fayl HEAD dagi holatiga qaytadi. Yangi, nomi özgargan va ziddiyatli fayllar —
+// yöq (rollback ularni öçirib yuborişi mumkin edi).
 const ROLLBACK = new Set([Status.INDEX_MODIFIED, Status.INDEX_DELETED, Status.MODIFIED, Status.DELETED, Status.TYPE_CHANGED]);
 const ADDED = new Set([Status.INDEX_ADDED, Status.UNTRACKED, Status.INTENT_TO_ADD, Status.INDEX_COPIED]);
 const DELETED = new Set([Status.INDEX_DELETED, Status.DELETED]);
@@ -34,10 +34,10 @@ const REFRESH_DELAY_MS = 200;
 const HIDE_TESTS_KEY = 'lens.changes.hideTests';
 
 // MOBILE — telefon uçun sozlamalar. Sozlamalar konteyner user ida (telefon va kompyuter uçun bitta), extension
-// globalState esa brauzerda — şuning uçun holat sozlamalarning ózidan aniqlanadi, oldingi qiymatlar — konteynerdagi
+// globalState esa brauzerda — şuning uçun holat sozlamalarning özidan aniqlanadi, oldingi qiymatlar — konteynerdagi
 // faylda (globalStorageUri, server tomonda).
-// Activity bar çapda qoladi: tepada (yon panel içida) bólsa, panel yopilganda ikonkalar ham yóqolardi.
-// Diff da qator óralmaydi va şrift kiçik — ekranga kóproq kod siǵadi.
+// Activity bar çapda qoladi: tepada (yon panel içida) bölsa, panel yopilganda ikonkalar ham yöqolardi.
+// Diff da qator öralmaydi va şrift kiçik — ekranga köproq kod siğadi.
 const MOBILE = {
   'workbench.activityBar.location': 'default',
   'workbench.editor.showTabs': 'single',
@@ -55,7 +55,7 @@ const MOBILE = {
   'diffEditor.renderMarginRevertIcon': false,
   'scm.defaultViewMode': 'list',
 };
-// LEGACY_MOBILE — mobil rejimning oldingi versiyasi qiymatlari: "oldingi qiymat" sifatida saqlanmaydi (óçirilganda
+// LEGACY_MOBILE — mobil rejimning oldingi versiyasi qiymatlari: "oldingi qiymat" sifatida saqlanmaydi (öçirilganda
 // standartga qaytadi).
 const LEGACY_MOBILE = { 'workbench.activityBar.location': 'top', 'editor.fontSize': 14, 'diffEditor.wordWrap': 'on' };
 const MOBILE_PREVIOUS_FILE = 'mobile-previous.json';
@@ -79,7 +79,7 @@ async function activate(context) {
     vscode.commands.registerCommand('lens.changes.diffAll', (r) => diffAll(changes.api, r)),
     vscode.commands.registerCommand('lens.changes.rollback', (f) => rollback(f)),
     vscode.commands.registerCommand('lens.changes.commit', (r) => commit(changes, r)),
-    // Git Log — VS Code ning óz grafigi (daraxt; webview siz — http da ham işlaydi).
+    // Git Log — VS Code ning öz grafigi (daraxt; webview siz — http da ham işlaydi).
     vscode.commands.registerCommand('lens.changes.log', () => vscode.commands.executeCommand('workbench.scm.history.focus')),
     // Kutilmaydi: tugma darhol javob beradi, sozlamalar fonda yoziladi.
     vscode.commands.registerCommand('lens.mobile.toggle', () => {
@@ -94,9 +94,9 @@ async function activate(context) {
     pythonSemantic.register(),
   );
   if (mobile.on) {
-    vscode.commands.executeCommand('workbench.view.extension.lens-commit'); // telefonda birinçi ekran — ózgarişlar
+    vscode.commands.executeCommand('workbench.view.extension.lens-commit'); // telefonda birinçi ekran — özgarişlar
   }
-  // Restricted Mode da git óçiq: papkaga işonilgaç git kengaytmasi biroz keyin yoqiladi (extensions.onDidChange) —
+  // Restricted Mode da git öçiq: papkaga işonilgaç git kengaytmasi biroz keyin yoqiladi (extensions.onDidChange) —
   // şunda ulanadi (oyna qayta yuklanmaydi).
   const connect = () => changes.connect(context).catch(() => undefined);
   context.subscriptions.push(vscode.workspace.onDidGrantWorkspaceTrust(connect), vscode.extensions.onDidChange(connect));
@@ -113,18 +113,18 @@ class ChangesProvider {
     this.emitter = new vscode.EventEmitter();
     this.onDidChangeTreeData = this.emitter.event;
     this.watched = new Map(); // repo → state obunasi
-    // checked — user ózgartirgan belgilar (fayl yóli → bool); qolganlari standart: kuzatilgan fayl — belgilangan,
-    // yangi (untracked) — yóq (JetBrains dagi "Unversioned Files" kabi).
+    // checked — user özgartirgan belgilar (fayl yöli → bool); qolganlari standart: kuzatilgan fayl — belgilangan,
+    // yangi (untracked) — yöq (JetBrains dagi "Unversioned Files" kabi).
     this.checked = new Map();
     this.timer = undefined;
-    this.current = undefined; // diff da oçilgan fayl yóli (oldingi/keyingi fayl uçun)
-    // statusItem — "Ózgarişlar (N)": oynani oçadi/yopadi (telefonda yon panel yopiq bólganda ham kórinadi).
+    this.current = undefined; // diff da oçilgan fayl yöli (oldingi/keyingi fayl uçun)
+    // statusItem — "Özgarişlar (N)": oynani oçadi/yopadi (telefonda yon panel yopiq bölganda ham körinadi).
     this.statusItem = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 1001);
     this.statusItem.command = 'lens.changes.toggleView';
     this.updateBadge();
   }
 
-  // allFiles — oynada kórinadigan ózgargan fayllar, oynadagi tartibda.
+  // allFiles — oynada körinadigan özgargan fayllar, oynadagi tartibda.
   allFiles() {
     return this.repos().flatMap((r) => r.files);
   }
@@ -169,8 +169,8 @@ class ChangesProvider {
     }, REFRESH_DELAY_MS);
   }
 
-  // repos — faqat ózgarişi bor repolar, nomi bóyiça. all — hamma ózgargan fayllar (commit şundan oladi),
-  // files — oynada kórinadiganlari (testlar yaşirilgan bólsa — ularsiz).
+  // repos — faqat özgarişi bor repolar, nomi böyiça. all — hamma özgargan fayllar (commit şundan oladi),
+  // files — oynada körinadiganlari (testlar yaşirilgan bölsa — ularsiz).
   repos() {
     if (!this.api) {
       return [];
@@ -197,12 +197,12 @@ class ChangesProvider {
     const hidden = repos.reduce((n, r) => n + r.all.length, 0) - shown;
     const extra = hidden > 0 ? ` (+${hidden} test)` : '';
     this.statusItem.text = `$(git-commit) ${shown}${extra}`;
-    this.statusItem.tooltip = `Ózgarişlar: ${shown} ta fayl${extra} — Commit oynasini oçiş/yopiş`;
+    this.statusItem.tooltip = `Özgarişlar: ${shown} ta fayl${extra} — Commit oynasini oçiş/yopiş`;
     this.statusItem.show();
     vscode.commands.executeCommand('setContext', 'lens.changes.count', shown);
     vscode.commands.executeCommand('setContext', HIDE_TESTS_KEY, this.hideTests);
     if (this.view) {
-      this.view.badge = shown > 0 ? { value: shown, tooltip: `${shown} ta ózgargan fayl${extra}` } : undefined;
+      this.view.badge = shown > 0 ? { value: shown, tooltip: `${shown} ta özgargan fayl${extra}` } : undefined;
       this.view.description = hidden > 0 ? `+${hidden} test yaşirilgan` : undefined;
     }
   }
@@ -255,13 +255,13 @@ class ChangesProvider {
   }
 }
 
-// boxFiles — repo belgisi ta'sir qiladigan fayllar: kórinadiganlari; hammasi yaşirilgan test bólsa — óşalar
-// (aks holda repo belgisi heç narsani ózgartirmasdi).
+// boxFiles — repo belgisi ta'sir qiladigan fayllar: körinadiganlari; hammasi yaşirilgan test bölsa — öşalar
+// (aks holda repo belgisi heç narsani özgartirmasdi).
 function boxFiles(r) {
   return r.files.length > 0 ? r.files : r.all;
 }
 
-// filesOf — repo dagi ózgargan fayllar (index + işçi nusxa + yangi + ziddiyat), bitta fayl bir marta.
+// filesOf — repo dagi özgargan fayllar (index + işçi nusxa + yangi + ziddiyat), bitta fayl bir marta.
 function filesOf(repo) {
   const byPath = new Map();
   const s = repo.state;
@@ -290,8 +290,8 @@ function repoName(repo) {
   return rel || path.basename(repo.rootUri.fsPath);
 }
 
-// openDiff — JetBrains kabi: çapda HEAD, óngda işçi nusxa (index alohida kórsatilmaydi). Mobil rejimda yon panel
-// yopiladi — diff butun ekranda; róyxatga qaytiş — Commit ikonkasi.
+// openDiff — JetBrains kabi: çapda HEAD, öngda işçi nusxa (index alohida körsatilmaydi). Mobil rejimda yon panel
+// yopiladi — diff butun ekranda; röyxatga qaytiş — Commit ikonkasi.
 async function openDiff(changes, f, mobile) {
   const api = changes.api;
   changes.current = f.uri.fsPath;
@@ -320,7 +320,7 @@ function openSibling(changes, step, mobile) {
   return openDiff(changes, files[next], mobile);
 }
 
-// toggleView — Commit oynasi kórinib turgan bólsa yon panel yopiladi, aks holda oyna oçiladi.
+// toggleView — Commit oynasi körinib turgan bölsa yon panel yopiladi, aks holda oyna oçiladi.
 function toggleView(view) {
   return vscode.commands.executeCommand(view.visible ? 'workbench.action.closeSidebar' : 'workbench.view.extension.lens-commit');
 }
@@ -331,12 +331,12 @@ function diffAll(api, r) {
     return;
   }
   const resources = files.map((f) => [f.uri, api.toGitUri(f.originalUri || f.uri, 'HEAD'), f.uri]);
-  return vscode.commands.executeCommand('vscode.changes', `${repoName(r.repo)}: ózgarişlar`, resources);
+  return vscode.commands.executeCommand('vscode.changes', `${repoName(r.repo)}: özgarişlar`, resources);
 }
 
 async function rollback(f) {
   const rel = path.relative(f.repo.rootUri.fsPath, f.uri.fsPath);
-  const ok = await vscode.window.showWarningMessage(`${rel} HEAD dagi holatiga qaytarilsinmi? Ózgarişlar yóqoladi.`,
+  const ok = await vscode.window.showWarningMessage(`${rel} HEAD dagi holatiga qaytarilsinmi? Özgarişlar yöqoladi.`,
     { modal: true }, 'Rollback');
   if (ok !== 'Rollback') {
     return;
@@ -345,18 +345,18 @@ async function rollback(f) {
     await f.repo.revert([f.uri.fsPath]); // index dan
     await f.repo.clean([f.uri.fsPath]); // işçi nusxadan
   } catch (err) {
-    vscode.window.showErrorMessage(`Rollback bólmadi: ${gitReason(err)}`);
+    vscode.window.showErrorMessage(`Rollback bölmadi: ${gitReason(err)}`);
   }
 }
 
-// commit — belgilangan fayllar commit qilinadi: belgilanmaganlari index dan çiqariladi (mazmuni ózgarmaydi),
-// belgilanganlari qóşiladi. Push — alohida (status bar dagi sinxronlaş yoki Git Graph).
+// commit — belgilangan fayllar commit qilinadi: belgilanmaganlari index dan çiqariladi (mazmuni özgarmaydi),
+// belgilanganlari qöşiladi. Push — alohida (status bar dagi sinxronlaş yoki Git Graph).
 async function commit(changes, r) {
   const target = r || changes.repos()[0];
   if (!target) {
     return;
   }
-  // Yaşirilgan testlar ham olinadi (belgisi saqlanadi) — sarlavhada soni aytiladi, kórmasdan commit bólmasin.
+  // Yaşirilgan testlar ham olinadi (belgisi saqlanadi) — sarlavhada soni aytiladi, körmasdan commit bölmasin.
   const picked = target.all.filter((f) => changes.isChecked(f));
   if (picked.length === 0) {
     vscode.window.showInformationMessage('Commit uçun fayl belgilanmagan.');
@@ -367,7 +367,7 @@ async function commit(changes, r) {
     title: `${repoName(target.repo)}: ${picked.length} ta fayl` +
       (hiddenPicked > 0 ? `, şundan ${hiddenPicked} tasi yaşirilgan test` : ''),
     prompt: 'Commit xabari',
-    validateInput: (v) => (v.trim() ? undefined : "Xabar bóş bólmasin"),
+    validateInput: (v) => (v.trim() ? undefined : "Xabar böş bölmasin"),
   });
   if (!message) {
     return;
@@ -384,7 +384,7 @@ async function commit(changes, r) {
     picked.forEach((f) => changes.checked.delete(f.uri.fsPath));
     vscode.window.showInformationMessage(`${repoName(repo)}: commit qilindi (${picked.length} ta fayl).`);
   } catch (err) {
-    vscode.window.showErrorMessage(`Commit bólmadi: ${gitReason(err)}`);
+    vscode.window.showErrorMessage(`Commit bölmadi: ${gitReason(err)}`);
   }
 }
 
@@ -402,7 +402,7 @@ function gitReason(err) {
 
 // --- Mobil rejim ----------------------------------------------------------------------------------------------------
 
-// MobileMode — holat sozlamalarning ózidan (hamma mobil sozlama user darajasida mobil qiymatda); tugma darhol
+// MobileMode — holat sozlamalarning özidan (hamma mobil sozlama user darajasida mobil qiymatda); tugma darhol
 // javob beradi (aylanuvçi belgi), sozlamalar fonda parallel yoziladi, yozilayotganda qayta bosiş e'tiborga olinmaydi.
 class MobileMode {
   constructor(context) {
@@ -414,7 +414,7 @@ class MobileMode {
     this.show();
     this.sub = vscode.workspace.onDidChangeConfiguration((e) => {
       if (!this.busy && Object.keys(MOBILE).some((key) => e.affectsConfiguration(key))) {
-        this.on = this.read(); // boşqa qurilmada almaştirilgan bólsa ham
+        this.on = this.read(); // boşqa qurilmada almaştirilgan bölsa ham
         this.show();
       }
     });
@@ -435,7 +435,7 @@ class MobileMode {
       this.item.tooltip = 'Mobil rejim almaştirilmoqda…';
     } else {
       this.item.text = this.on ? '$(device-mobile) Mobil' : '$(device-desktop)';
-      this.item.tooltip = this.on ? "Mobil rejim yoqilgan — bosing: óçiriş" : 'Mobil rejim (telefon ekrani uçun)';
+      this.item.tooltip = this.on ? "Mobil rejim yoqilgan — bosing: öçiriş" : 'Mobil rejim (telefon ekrani uçun)';
     }
     this.item.show();
   }
@@ -475,7 +475,7 @@ class MobileMode {
   }
 
   async disable() {
-    // Oldingi qiymatlar fayli yóq bólsa (boşqa versiyada yoqilgan) — mobil qiymatlar olib taşlanadi (standartga).
+    // Oldingi qiymatlar fayli yöq bölsa (boşqa versiyada yoqilgan) — mobil qiymatlar olib taşlanadi (standartga).
     const previous = await vscode.workspace.fs.readFile(this.file()).then((raw) => JSON.parse(Buffer.from(raw).toString()), () => ({}));
     await this.write(previous);
     await vscode.workspace.fs.delete(this.file()).then(undefined, () => undefined);

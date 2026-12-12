@@ -1,4 +1,4 @@
-// Package core — panel API va MCP uçun umumiy mantiq: kim qaysi proyektni kóradi, çeklovlar, audit, agentga sórov.
+// Package core — panel API va MCP uçun umumiy mantiq: kim qaysi proyektni köradi, çeklovlar, audit, agentga sörov.
 package core
 
 import (
@@ -58,7 +58,7 @@ type Core struct {
 
 	dbRate, logRate *window
 	busy            *counter
-	// askWake — yangi savol: bóş worker darhol olsin (bufer 1, ortiqçasi taşlanadi).
+	// askWake — yangi savol: böş worker darhol olsin (bufer 1, ortiqçasi taşlanadi).
 	askWake chan struct{}
 	pyRate  *window
 	py      pyJobs
@@ -70,7 +70,7 @@ func New(pool *pgxpool.Pool, agent *agentapi.Client, log *slog.Logger) *Core {
 		askWake: make(chan struct{}, 1), pyRate: newWindow(pyRateN, pyRatePer), py: pyJobs{m: map[string]*pyJob{}}}
 }
 
-// Project — user kóra oladigan proyekt (admin — hammasi).
+// Project — user köra oladigan proyekt (admin — hammasi).
 func (c *Core) Project(ctx context.Context, u User, folder string) (db.Project, error) {
 	p, err := c.Q.GetProject(ctx, folder)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -100,7 +100,7 @@ func (c *Core) Projects(ctx context.Context, u User) ([]db.Project, error) {
 	return c.Q.ListUserProjects(ctx, u.ID)
 }
 
-// Audit — yozib bólmasa xato (DB sórov va loglar audit siz bajarilmaydi).
+// Audit — yozib bölmasa xato (DB sörov va loglar audit siz bajarilmaydi).
 func (c *Core) Audit(ctx context.Context, u User, folder, action string, ok bool, detail map[string]any) error {
 	if detail == nil {
 		detail = map[string]any{}
@@ -127,7 +127,7 @@ func (c *Core) Server(ctx context.Context, p db.Project) (agentapi.Server, error
 	return agentapi.Server{Name: s.Name, Host: s.Host, Port: int(s.Port), HostKey: s.HostKey}, nil
 }
 
-// DB — prod bazaga sórov: aʼzolik, server, qóllangan db-read.conf, çeklovlar, audit, agent.
+// DB — prod bazaga sörov: aʼzolik, server, qöllangan db-read.conf, çeklovlar, audit, agent.
 func (c *Core) DB(ctx context.Context, u User, folder string, req agentapi.DBRequest) (agentapi.DBResult, error) {
 	p, err := c.Project(ctx, u, folder)
 	if err != nil {
@@ -140,11 +140,11 @@ func (c *Core) DB(ctx context.Context, u User, folder string, req agentapi.DBReq
 		return agentapi.DBResult{}, err
 	}
 	if !c.dbRate.allow("u:" + u.Login) {
-		return agentapi.DBResult{}, errLimit("10 daqiqada kópi bilan 60 ta sórov — biroz kuting.")
+		return agentapi.DBResult{}, errLimit("10 daqiqada köpi bilan 60 ta sörov — biroz kuting.")
 	}
 	release, err := c.busy.take(map[string]int{"db:u:" + u.Login: 1, "db:p:" + folder: 2})
 	if err != nil {
-		return agentapi.DBResult{}, errLimit("Oldingi sórov hali tugamadi — kuting.")
+		return agentapi.DBResult{}, errLimit("Oldingi sörov hali tugamadi — kuting.")
 	}
 	defer release()
 	req.Folder = folder
@@ -154,20 +154,20 @@ func (c *Core) DB(ctx context.Context, u User, folder string, req agentapi.DBReq
 	}
 	if err := c.Audit(ctx, u, folder, "db_"+req.Kind, true, detail); err != nil {
 		c.Log.Error("audit", "err", err)
-		return agentapi.DBResult{}, &Error{Status: http.StatusInternalServerError, Code: "internal", Message: "Audit yozilmadi — sórov bajarilmadi."}
+		return agentapi.DBResult{}, &Error{Status: http.StatusInternalServerError, Code: "internal", Message: "Audit yozilmadi — sörov bajarilmadi."}
 	}
 	actx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	return c.Agent.DB(actx, req)
 }
 
-// appliedDBConf — admin qóllagan db-read.conf matni (git dagisi emas).
+// appliedDBConf — admin qöllagan db-read.conf matni (git dagisi emas).
 func (c *Core) appliedDBConf(ctx context.Context, projectID int64) (string, error) {
 	applied, err := c.Q.GetDBApplied(ctx, projectID)
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return "", &Error{Status: http.StatusConflict, Code: "not_applied",
-			Message: "Bu proyektda prod bazani óqiş hali yoqilmagan: admin Ma'lumot bólimida db-read.conf ni «Qóllaş» qilişi kerak."}
+			Message: "Bu proyektda prod bazani öqiş hali yoqilmagan: admin Ma'lumot bölimida db-read.conf ni «Qöllaş» qilişi kerak."}
 	case err != nil:
 		return "", err
 	}
@@ -187,7 +187,7 @@ func (c *Core) Logs(ctx context.Context, u User, folder string, req agentapi.Log
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		return agentapi.LogsResult{}, &Error{Status: http.StatusConflict, Code: "not_applied",
-			Message: "Bu proyekt loglari hali yoqilmagan: admin Ma'lumot bólimida log-read.conf ni «Qóllaş» qilişi kerak."}
+			Message: "Bu proyekt loglari hali yoqilmagan: admin Ma'lumot bölimida log-read.conf ni «Qöllaş» qilişi kerak."}
 	case err != nil:
 		return agentapi.LogsResult{}, err
 	}
@@ -196,11 +196,11 @@ func (c *Core) Logs(ctx context.Context, u User, folder string, req agentapi.Log
 		return agentapi.LogsResult{}, err
 	}
 	if !c.logRate.allow("u:" + u.Login) {
-		return agentapi.LogsResult{}, errLimit("10 daqiqada kópi bilan 30 ta log sórovi — biroz kuting.")
+		return agentapi.LogsResult{}, errLimit("10 daqiqada köpi bilan 30 ta log sörovi — biroz kuting.")
 	}
 	release, err := c.busy.take(map[string]int{"log:p:" + folder: 2})
 	if err != nil {
-		return agentapi.LogsResult{}, errLimit("Bu proyekt loglari hozir óqilyapti — kuting.")
+		return agentapi.LogsResult{}, errLimit("Bu proyekt loglari hozir öqilyapti — kuting.")
 	}
 	defer release()
 	req.Folder = folder
@@ -208,14 +208,14 @@ func (c *Core) Logs(ctx context.Context, u User, folder string, req agentapi.Log
 		"lines": req.Lines, "grep": req.Grep, "full_pii": req.FullPII}
 	if err := c.Audit(ctx, u, folder, "logs", true, detail); err != nil {
 		c.Log.Error("audit", "err", err)
-		return agentapi.LogsResult{}, &Error{Status: http.StatusInternalServerError, Code: "internal", Message: "Audit yozilmadi — sórov bajarilmadi."}
+		return agentapi.LogsResult{}, &Error{Status: http.StatusInternalServerError, Code: "internal", Message: "Audit yozilmadi — sörov bajarilmadi."}
 	}
 	actx, cancel := context.WithTimeout(ctx, 70*time.Second)
 	defer cancel()
 	return c.Agent.Logs(actx, req)
 }
 
-// window — kalit bóyiça sirpanuvçi oyna.
+// window — kalit böyiça sirpanuvçi oyna.
 type window struct {
 	mu  sync.Mutex
 	n   int

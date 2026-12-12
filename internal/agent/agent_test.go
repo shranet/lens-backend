@@ -22,7 +22,7 @@ func TestSinceGrepSources(t *testing.T) {
 	}
 	for _, in := range []string{"0m", "25h", "1d", "abc"} {
 		if _, ok := SinceSeconds(in); ok {
-			t.Errorf("%q ótdi", in)
+			t.Errorf("%q ötdi", in)
 		}
 	}
 	for in, want := range map[string]bool{"": true, "request_id=abc": true, "Xato 500": true, "-v": false, "$(id)": false, "a;b": false} {
@@ -34,12 +34,12 @@ func TestSinceGrepSources(t *testing.T) {
 		t.Errorf("sources = %v", s)
 	}
 	if _, ok := normSources([]string{"shell"}); ok {
-		t.Error("nomaʼlum manba ótdi")
+		t.Error("nomaʼlum manba ötdi")
 	}
 }
 
 func TestParseSections(t *testing.T) {
-	out := "# shop: app,redis\n=== app: ok\nqator 1\nqator 2\n\n=== redis: source_missing\nXATO: redis yóq\n=== boşqa: ok\nx\n"
+	out := "# shop: app,redis\n=== app: ok\nqator 1\nqator 2\n\n=== redis: source_missing\nXATO: redis yöq\n=== boşqa: ok\nx\n"
 	got := parseSections(out, []string{"app", "redis", "nginx-error"})
 	if len(got) != 3 || got[0].Content != "qator 1\nqator 2" || got[1].Status != "source_missing" || got[2].Status != "error" {
 		t.Fatalf("%+v", got)
@@ -51,13 +51,13 @@ func TestTCPActive(t *testing.T) {
 	loop := hdr + "   0: 0100007F:1F90 0100007F:9C40 01 0\n"
 	ext := hdr + "   1: 020011AC:1F90 010011AC:D2C4 01 0\n"
 	listen := hdr + "   2: 00000000:1F90 00000000:0000 0A 0\n"
-	ssh := hdr + "   3: 020011AC:0016 010011AC:D2C4 01 0\n" // SSH yóq — 22 port faollik emas
+	ssh := hdr + "   3: 020011AC:0016 010011AC:D2C4 01 0\n" // SSH yöq — 22 port faollik emas
 	if tcpActive(loop) || tcpActive(listen) || tcpActive(ssh) || !tcpActive(ext) {
 		t.Fatal("tcpActive")
 	}
 }
 
-// scriptsDir — agentdagi namuna nusxasi (owner kóçirgan papka kabi).
+// scriptsDir — agentdagi namuna nusxasi (owner köçirgan papka kabi).
 func scriptsDir(t *testing.T) string {
 	t.Helper()
 	dir := t.TempDir()
@@ -80,7 +80,7 @@ func TestRemoteScript(t *testing.T) {
 	}
 	for _, fn := range []string{"log_tozala()", "pg_readonly_grants()", "redis_holati()", "root_kerak()"} {
 		if !strings.Contains(s, fn) {
-			t.Errorf("%s yóq", fn)
+			t.Errorf("%s yöq", fn)
 		}
 	}
 	for _, c := range []string{"logs_read", "readonly_session", "readonly_set", "readonly_grants", "server_check"} {
@@ -98,15 +98,15 @@ func TestRemoteScript(t *testing.T) {
 			t.Fatalf("%s: bash -n: %v %s", c, err, out)
 		}
 	}
-	// Papkadan óqiladi (namunadan emas): owner ózgartirgani işlaydi, yóq fayl — scripts_missing.
+	// Papkadan öqiladi (namunadan emas): owner özgartirgani işlaydi, yöq fayl — scripts_missing.
 	write(t, filepath.Join(dir, "cmd_readonly_set.sh"), "echo owner nusxasi\n")
 	if s, _ := remoteScript(dir, "readonly_set", libsPG, nil); !strings.Contains(s, "echo owner nusxasi") {
-		t.Fatal("papkadagi fayl óqilmadi")
+		t.Fatal("papkadagi fayl öqilmadi")
 	}
 	_ = os.Remove(filepath.Join(dir, "pg_host.sh"))
 	var f *agentapi.Failure
 	if _, err := remoteScript(dir, "readonly_set", libsPG, nil); !asFailure(err, &f) || f.Code != agentapi.CodeScriptsMissing || !strings.Contains(f.Message, "pg_host.sh") {
-		t.Fatalf("yóq skript: %v", err)
+		t.Fatalf("yöq skript: %v", err)
 	}
 	if _, err := remoteFS.ReadFile("remote/cmd_readonly_get.sh"); err == nil {
 		t.Fatal("cmd_readonly_get.sh hali bor")
@@ -147,7 +147,7 @@ func TestLoadProject(t *testing.T) {
 	git(t, docs, "commit", "-qm", "init")
 	git(t, back, "add", ".")
 	git(t, back, "commit", "-qm", "init")
-	// Commit qilinmagan ózgariş hisobga olinmaydi.
+	// Commit qilinmagan özgariş hisobga olinmaydi.
 	write(t, filepath.Join(docs, "deploy/db-read.conf"), "db shop_main\n")
 	write(t, filepath.Join(root, "file.txt"), "papka emas\n")
 
@@ -171,7 +171,7 @@ func TestLoadProject(t *testing.T) {
 		t.Fatalf("log/devbox: %+v %q", i, p.workspaceFile)
 	}
 
-	// Papkaning ózi repo (workspace), içida servis repolari va *docs (eskiz-smsv2): conf docs repo ildizida.
+	// Papkaning özi repo (workspace), içida servis repolari va *docs (eskiz-smsv2): conf docs repo ildizida.
 	ws := filepath.Join(root, "eskiz-sms")
 	write(t, filepath.Join(ws, "go.work"), "go 1.26\n")
 	git(t, ws, "init", "-q")
@@ -205,11 +205,11 @@ func TestLoadProject(t *testing.T) {
 	}
 
 	if _, err := a.loadProject(context.Background(), "../etc"); err == nil {
-		t.Fatal("yaroqsiz papka ótdi")
+		t.Fatal("yaroqsiz papka ötdi")
 	}
 	var f *agentapi.Failure
 	if _, err := a.loadProject(context.Background(), "yoq-papka"); err == nil || !asFailure(err, &f) || f.Code != agentapi.CodeNotConfigured {
-		t.Fatalf("yóq papka: %v", err)
+		t.Fatalf("yöq papka: %v", err)
 	}
 }
 
@@ -219,7 +219,7 @@ func asFailure(err error, f **agentapi.Failure) bool {
 	return ok
 }
 
-// .slensignore (git HEAD) va standart róyxat: nusxaga sirlar kirmaydi; token yóq — tahlilçi işlamaydi.
+// .slensignore (git HEAD) va standart röyxat: nusxaga sirlar kirmaydi; token yöq — tahlilçi işlamaydi.
 func TestAskFiles(t *testing.T) {
 	root := t.TempDir()
 	docs := filepath.Join(root, "ruvex-shop", "shop-docs")
@@ -240,7 +240,7 @@ func TestAskFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// shop-docs/.slensignore, shop-backend/app.go, shop-backend/api_token.txt; .git, .env, storage — yóq.
+	// shop-docs/.slensignore, shop-backend/app.go, shop-backend/api_token.txt; .git, .env, storage — yöq.
 	if res.Source != "git" || res.Path != "shop-docs/"+analyst.IgnoreFile || res.Files != 3 ||
 		!slices.Equal(res.Suspicious, []string{"shop-backend/api_token.txt"}) {
 		t.Fatalf("git: %+v", res)
@@ -256,6 +256,6 @@ func TestAskFiles(t *testing.T) {
 	t.Setenv(analyst.TokenEnv, "")
 	var f *agentapi.Failure
 	if _, err := a.handleAsk(ctx, agentapi.AskRequest{Folder: "ruvex-shop", Question: "?"}); !asFailure(err, &f) || f.Code != agentapi.CodeNotConfigured {
-		t.Fatalf("token yóq: %v", err)
+		t.Fatalf("token yöq: %v", err)
 	}
 }

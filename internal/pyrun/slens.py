@@ -1,10 +1,10 @@
-"""slens — python_run içida prod bazaga óqiş so'rovlari (proksi orqali; parol va tarmoq yóq).
+"""slens — python_run içida prod bazaga öqiş sörovlari (proksi orqali; parol va tarmoq yöq).
 
     from slens import query, query_df, databases
     rows = query("adbus2", "SELECT id, status FROM ads_adcampaign LIMIT 10")   # list[dict]
     df = query_df("adbus2", "SELECT created_at, price FROM orders")              # pandas.DataFrame
 
-Har so'rov db_query qoidalaridan ótadi: bitta SELECT, ruxsat etilgan funksiyalar, faqat ochiq ustunlar, 15 s.
+Har sörov db_query qoidalaridan ötadi: bitta SELECT, ruxsat etilgan funksiyalar, faqat oçiq ustunlar, 15 s.
 Xato — QueryError (sabab bilan).
 """
 
@@ -18,7 +18,7 @@ _SOCKET = "/run/slens/q.sock"
 
 
 class QueryError(Exception):
-    """So'rov rad etildi yoki bajarilmadi (sabab — matnda)."""
+    """Sörov rad etildi yoki bajarilmadi (sabab — matnda)."""
 
 
 class _UnixConnection(http.client.HTTPConnection):
@@ -45,7 +45,7 @@ def _post(path, payload):
 
 
 def databases():
-    """Óqiş mumkin bólgan bazalar (db-read.conf)."""
+    """Öqiş mumkin bölgan bazalar (db-read.conf)."""
     return _post("/databases", {})["databases"]
 
 
@@ -54,7 +54,7 @@ def _raw(db, sql):
 
 
 def query(db, sql):
-    """SELECT natijasi: list[dict]; NULL — None, qiymatlar — matn (PostgreSQL text kórinişi)."""
+    """SELECT natijasi: list[dict]; NULL — None, qiymatlar — matn (PostgreSQL text körinişi)."""
     r = _raw(db, sql)
     cols = r["columns"]
     return [dict(zip(cols, row)) for row in r["rows"]]

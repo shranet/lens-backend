@@ -1,5 +1,5 @@
--- log-read.conf: admin «Qóllaş» bosgan qiymat. Loglar git dagi oxirgi faylni emas, faqat şuni işlatadi (AI faylni
--- ózgartirib óşa serverdagi boşqa proyekt loglarini óqiy olmasin).
+-- log-read.conf: admin «Qöllaş» bosgan qiymat. Loglar git dagi oxirgi faylni emas, faqat şuni işlatadi (AI faylni
+-- özgartirib öşa serverdagi boşqa proyekt loglarini öqiy olmasin).
 CREATE TABLE log_applied (
     project_id  bigint PRIMARY KEY REFERENCES projects (id) ON DELETE CASCADE,
     log_project text NOT NULL,

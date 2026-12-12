@@ -1,8 +1,8 @@
 package agent
 
 // Tahlilçi (project_ask): proyekt papkasining filtrlangan nusxasi (/state/ask/<papka>, sirlar va .slensignore siz)
-// bir martalik konteynerga faqat óqiş uçun ulanadi, claude -p (--restricted: Read, Grep, Glob) savolga javob beradi.
-// Konteynerda SSH kaliti, docker socket va proyekt papkasining ózi yóq; javobdan kod va token olib taşlanadi.
+// bir martalik konteynerga faqat öqiş uçun ulanadi, claude -p (--restricted: Read, Grep, Glob) savolga javob beradi.
+// Konteynerda SSH kaliti, docker socket va proyekt papkasining özi yöq; javobdan kod va token olib taşlanadi.
 
 import (
 	"bytes"
@@ -33,7 +33,7 @@ const (
 	askPids   = "256"
 )
 
-// askLocks — papka başiga: nusxa yangilanayotganda (Lock) uni óqiyotgan tahlilçi (RLock) yóq.
+// askLocks — papka başiga: nusxa yangilanayotganda (Lock) uni öqiyotgan tahlilçi (RLock) yöq.
 type askLocks struct {
 	mu sync.Mutex
 	m  map[string]*sync.RWMutex
@@ -51,7 +51,7 @@ func (l *askLocks) get(folder string) *sync.RWMutex {
 	return l.m[folder]
 }
 
-// askMatcher — proyektning .slensignore (git HEAD) bilan qoidalar; ignore berilsa — óşa matn (tekşiruv uçun).
+// askMatcher — proyektning .slensignore (git HEAD) bilan qoidalar; ignore berilsa — öşa matn (tekşiruv uçun).
 func askMatcher(p *project, ignore *string) (*analyst.Matcher, string, error) {
 	switch {
 	case ignore != nil:
@@ -144,8 +144,8 @@ func (a *Agent) handleAsk(ctx context.Context, req agentapi.AskRequest) (agentap
 	return agentapi.AskResult{Answer: r.Answer, CostUSD: r.CostUSD, Turns: r.Turns, DurationMS: r.DurationMS, Files: st.Files}, nil
 }
 
-// runAnalyst — bir martalik konteyner: nusxa faqat óqiş, fayl tizimi faqat óqiş (HOME va /tmp — tmpfs), imtiyozsiz,
-// token faqat nomi bilan (-e NAME: qiymat agent muhitidan, buyruq qatorida kórinmaydi); savol stdin dan.
+// runAnalyst — bir martalik konteyner: nusxa faqat öqiş, fayl tizimi faqat öqiş (HOME va /tmp — tmpfs), imtiyozsiz,
+// token faqat nomi bilan (-e NAME: qiymat agent muhitidan, buyruq qatorida körinmaydi); savol stdin dan.
 func (a *Agent) runAnalyst(ctx context.Context, folder, question string) ([]byte, error) {
 	b := make([]byte, 6)
 	_, _ = rand.Read(b)
@@ -165,7 +165,7 @@ func (a *Agent) runAnalyst(ctx context.Context, folder, question string) ([]byte
 	setGroup(cmd)
 	err := cmd.Run()
 	if ctx.Err() != nil {
-		// docker CLI óldirilsa ham konteyner qolmasin.
+		// docker CLI öldirilsa ham konteyner qolmasin.
 		rctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 		_ = exec.CommandContext(rctx, "docker", "rm", "-f", name).Run()
@@ -176,7 +176,7 @@ func (a *Agent) runAnalyst(ctx context.Context, folder, question string) ([]byte
 	return stdout.Bytes(), err
 }
 
-// ensureAnalystImage — image yóq bólsa yiǵiladi (birinçi savol biroz uzoq).
+// ensureAnalystImage — image yöq bölsa yiğiladi (birinçi savol biroz uzoq).
 func (a *Agent) ensureAnalystImage(ctx context.Context) error {
 	image := analyst.Image()
 	if _, err := a.dockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {

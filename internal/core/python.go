@@ -1,8 +1,8 @@
 package core
 
 // python_run: AI kodi agentdagi tarmoqsiz konteynerda (pyrun); bazaga — faqat proksi orqali, db_query qoidalari bilan.
-// Iş 2 daqiqagaça çozilişi mumkin, MCP sórovi esa PVDS da 60 s da uziladi: iş xotirada yuradi, PythonWait qisqa kutadi,
-// natijani python_run_result oladi. Natija xotirada pyJobTTL turadi (backend qayta işga tuşsa yóqoladi).
+// Iş 2 daqiqagaça çozilişi mumkin, MCP sörovi esa PVDS da 60 s da uziladi: iş xotirada yuradi, PythonWait qisqa kutadi,
+// natijani python_run_result oladi. Natija xotirada pyJobTTL turadi (backend qayta işga tuşsa yöqoladi).
 
 import (
 	"context"
@@ -25,7 +25,7 @@ const (
 	pyAgentOverhead = 30 * time.Second
 )
 
-// ErrPythonNotFound — iş yóq, muddati ótgan yoki boşqa user niki (farqi aytilmaydi).
+// ErrPythonNotFound — iş yöq, muddati ötgan yoki boşqa user niki (farqi aytilmaydi).
 var ErrPythonNotFound = &Error{Status: http.StatusNotFound, Code: "not_found", Message: "Python işi topilmadi (natija 15 daqiqa saqlanadi)."}
 
 // PythonJob — iş holati (egasiga).
@@ -37,7 +37,7 @@ type PythonJob struct {
 	Error string `json:"error,omitempty"`
 }
 
-// pyJob — xotiradagi iş; res/err done yopilgandan keyin óqiladi.
+// pyJob — xotiradagi iş; res/err done yopilgandan keyin öqiladi.
 type pyJob struct {
 	id      string
 	userID  int64
@@ -53,14 +53,14 @@ type pyJobs struct {
 	m  map[string]*pyJob
 }
 
-// PythonStart — aʼzolik, server, qóllangan db-read.conf, limitlar; iş fonda boşlanadi.
+// PythonStart — aʼzolik, server, qöllangan db-read.conf, limitlar; iş fonda boşlanadi.
 func (c *Core) PythonStart(ctx context.Context, u User, folder, code string) (string, error) {
 	p, err := c.Project(ctx, u, folder)
 	if err != nil {
 		return "", err
 	}
 	if strings.TrimSpace(code) == "" || len(code) > pyrun.MaxCode {
-		return "", &Error{Status: http.StatusBadRequest, Code: "bad_request", Message: "Kod bóş yoki 20 KB dan katta."}
+		return "", &Error{Status: http.StatusBadRequest, Code: "bad_request", Message: "Kod böş yoki 20 KB dan katta."}
 	}
 	srv, err := c.Server(ctx, p)
 	if err != nil {
@@ -71,7 +71,7 @@ func (c *Core) PythonStart(ctx context.Context, u User, folder, code string) (st
 		return "", err
 	}
 	if !c.pyRate.allow("u:" + u.Login) {
-		return "", errLimit("10 daqiqada kópi bilan 20 ta Python işi — biroz kuting.")
+		return "", errLimit("10 daqiqada köpi bilan 20 ta Python işi — biroz kuting.")
 	}
 	release, err := c.busy.take(map[string]int{"py:u:" + u.Login: 1})
 	if err != nil {
@@ -94,7 +94,7 @@ func (c *Core) PythonStart(ctx context.Context, u User, folder, code string) (st
 	return j.id, nil
 }
 
-// PythonWait — iş tugaguncha yoki wait ótguncha; faqat egasiga.
+// PythonWait — iş tugaguncha yoki wait ötguncha; faqat egasiga.
 func (c *Core) PythonWait(ctx context.Context, u User, id string, wait time.Duration) (PythonJob, error) {
 	j := c.py.get(id)
 	if j == nil || j.userID != u.ID {

@@ -1,8 +1,8 @@
-// Android loyihasi tuzilmasi — Android Studio dagi "Android" kórinişi uçun (android-view.js). vscode siz: faqat fayl
-// yóllari róyxati va Gradle skriptlari matni bilan işlaydi (node --test bilan sinaladi).
+// Android loyihasi tuzilmasi — Android Studio dagi "Android" körinişi uçun (android-view.js). vscode siz: faqat fayl
+// yöllari röyxati va Gradle skriptlari matni bilan işlaydi (node --test bilan sinaladi).
 //
-// Gradle skriptlari matn bóyiça óqiladi (Groovy va Kotlin DSL — ikkalasi ham): android plagini, productFlavors,
-// buildTypes, sourceSets. Gradle işga tuşirilmaydi (konteynerda JDK/SDK şart emas); óqib bólmasa — src/ dagi
+// Gradle skriptlari matn böyiça öqiladi (Groovy va Kotlin DSL — ikkalasi ham): android plagini, productFlavors,
+// buildTypes, sourceSets. Gradle işga tuşirilmaydi (konteynerda JDK/SDK şart emas); öqib bölmasa — src/ dagi
 // hamma papkalar source set deb olinadi.
 'use strict';
 
@@ -16,7 +16,7 @@ const RES_DIR = 'res';
 const ASSETS_DIR = 'assets';
 const MANIFEST = 'AndroidManifest.xml';
 
-// stripComments — // va /* */ izohlarini bóş joy bilan almaştiradi (satrlar içidagilar qoladi), uzunlik ózgarmaydi.
+// stripComments — // va /* */ izohlarini böş joy bilan almaştiradi (satrlar içidagilar qoladi), uzunlik özgarmaydi.
 function stripComments(text) {
   let out = '';
   let i = 0;
@@ -59,7 +59,7 @@ function blockEnd(text, open) {
   return -1;
 }
 
-// blocks — `name {` yoki `name(...) {` kórinişidagi bloklar mazmuni (birinçi daraja: içma-iç nomlar ham topiladi).
+// blocks — `name {` yoki `name(...) {` körinişidagi bloklar mazmuni (birinçi daraja: içma-iç nomlar ham topiladi).
 function blocks(text, name) {
   const out = [];
   const re = new RegExp('(?:^|[^\\w.])' + name + '\\s*(?:\\([^)]*\\)\\s*)?\\{', 'g');
@@ -72,13 +72,13 @@ function blocks(text, name) {
 }
 
 // topLevelEntries — blok içidagi birinçi darajali elementlar: Groovy `dev { ... }`, KTS `create("dev") { ... }`,
-// `register("dev")`, `getByName("release")`, `maybeCreate("x")`, `named("x")`, Groovy `dev` (qavssiz bitta sóz) emas.
+// `register("dev")`, `getByName("release")`, `maybeCreate("x")`, `named("x")`, Groovy `dev` (qavssiz bitta söz) emas.
 function topLevelEntries(body) {
   const names = [];
   let depth = 0;
   let i = 0;
   const top = [];
-  // Faqat 0-darajadagi matnni yiǵamiz (içki bloklar órniga bóş joy).
+  // Faqat 0-darajadagi matnni yiğamiz (içki bloklar örniga böş joy).
   while (i < body.length) {
     const c = body[i];
     if (c === '"' || c === "'") {
@@ -106,7 +106,7 @@ function quoted(text) {
   return [...text.matchAll(/(["'])((?:(?!\1)[^\\\n]|\\.)*)\1/g)].map((m) => m[2]);
 }
 
-// sourceSetDirs — sourceSets { main { java.srcDirs(...) } } va sourceSets["main"].java.srcDir(...) dagi qóşimça papkalar:
+// sourceSetDirs — sourceSets { main { java.srcDirs(...) } } va sourceSets["main"].java.srcDir(...) dagi qöşimça papkalar:
 // { setName: { java: [...], res: [...], assets: [...], manifest: [...] } } (modul papkasiga nisbatan).
 function sourceSetDirs(text) {
   const out = {};
@@ -139,7 +139,7 @@ function sourceSetDirs(text) {
   return out;
 }
 
-// parseGradle — modul build skripti: android plagini, flavor lar, build type lar, qóşimça papkalar.
+// parseGradle — modul build skripti: android plagini, flavor lar, build type lar, qöşimça papkalar.
 function parseGradle(text) {
   const src = stripComments(text || '');
   // `alias(libs.plugins.android.application) apply false` — ildiz skriptidagi e'lon, modul emas.
@@ -156,7 +156,7 @@ function parseGradle(text) {
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 // splitSourceSet — source set nomini qismlarga ajratadi: "androidTestDevDebug" → { prefix: 'androidTest', parts: ['dev', 'debug'] }.
-// Nom ma'lum qismlardan (flavor, build type) tuzilmagan bólsa — null.
+// Nom ma'lum qismlardan (flavor, build type) tuzilmagan bölsa — null.
 function splitSourceSet(name, known) {
   let prefix = '';
   let rest = name;
@@ -179,7 +179,7 @@ function splitSourceSet(name, known) {
 }
 
 // sourceSets — modul uçun source set lar: [{ name, label, test, dirs: { java: [..], res: [..], assets: [..], manifest: [..] } }].
-// srcNames — modul src/ papkasidagi mavjud papkalar nomi. gradle — parseGradle natijasi (null — óqib bólmadi).
+// srcNames — modul src/ papkasidagi mavjud papkalar nomi. gradle — parseGradle natijasi (null — öqib bölmadi).
 function sourceSets(srcNames, gradle) {
   const known = gradle ? [...gradle.flavors, ...gradle.buildTypes] : [];
   const sets = new Map();
@@ -204,7 +204,7 @@ function sourceSets(srcNames, gradle) {
       for (const [kind, dirs] of Object.entries(kinds)) if (set.dirs[kind]) set.dirs[kind].push(...dirs.map(normalize));
     }
   }
-  // main birinçi, keyin işlab çiqariş set lari, keyin testlar (nom bóyiça).
+  // main birinçi, keyin işlab çiqariş set lari, keyin testlar (nom böyiça).
   return [...sets.values()].sort((a, b) => (a.name === 'main' ? -1 : b.name === 'main' ? 1 : 0) || (a.test - b.test) || a.name.localeCompare(b.name));
 }
 
@@ -212,8 +212,8 @@ function normalize(p) {
   return p.replace(/\\/g, '/').replace(/^\.\//, '').replace(/\/+$/, '');
 }
 
-// findModules — Gradle modullari (fayl róyxatidan): build skripti bor papka; Android — plagin yoki src/main/AndroidManifest.xml.
-// files — işçi papkaga nisbatan yóllar; texts — { yól: build skripti matni }.
+// findModules — Gradle modullari (fayl röyxatidan): build skripti bor papka; Android — plagin yoki src/main/AndroidManifest.xml.
+// files — işçi papkaga nisbatan yöllar; texts — { yöl: build skripti matni }.
 function findModules(files, texts) {
   const dirs = new Map();
   for (const f of files) {
@@ -261,7 +261,7 @@ function fileNode(path, label, notes) {
   return { kind: 'file', label, description: n.length ? `(${n.join(', ')})` : '', path };
 }
 
-// packageTree — java/kotlin fayllari paketlar bóyiça: bitta bolali paketlar birlaştiriladi (com.example.demo).
+// packageTree — java/kotlin fayllari paketlar böyiça: bitta bolali paketlar birlaştiriladi (com.example.demo).
 function packageTree(entries, suffix) {
   const root = { children: new Map(), files: [] };
   for (const e of entries) {
@@ -336,7 +336,7 @@ function moduleTree(module, files) {
     children.push({ kind: 'group', id: 'java', label, path: base + 'src/main/java', children: kids });
   }
 
-  // res — tur bóyiça (layout, values, drawable…), bir nomli fayllar kvalifikatorlari bilan bitta guruhda.
+  // res — tur böyiça (layout, values, drawable…), bir nomli fayllar kvalifikatorlari bilan bitta guruhda.
   const types = new Map();
   for (const s of sets) {
     for (const d of s.dirs.res) {
@@ -408,7 +408,7 @@ function folderTree(entries) {
 const stem = (name) => name.replace(/\..*$/, '');
 
 // gradleScripts — Android Studio dagi "Gradle Scripts" guruhi: fayl va qavsdagi izoh. Tartib — Android Studio dagidek:
-// loyiha build skripti, modullar skriptlari, ProGuard qoidalari, qolganlari fayl nomi bóyiça.
+// loyiha build skripti, modullar skriptlari, ProGuard qoidalari, qolganlari fayl nomi böyiça.
 function gradleScripts(files, modules, rootName) {
   const moduleDirs = new Set(modules.map((m) => m.dir));
   const out = [];
@@ -437,8 +437,8 @@ function gradleScripts(files, modules, rootName) {
   return out.map(({ rank, ...n }) => n);
 }
 
-// buildTree — butun kóriniş: modullar (har biri manifests/java/res/assets) va oxirida "Gradle Scripts".
-// Android moduli yóq bólsa — bóş róyxat (kóriniş yaşiriladi).
+// buildTree — butun köriniş: modullar (har biri manifests/java/res/assets) va oxirida "Gradle Scripts".
+// Android moduli yöq bölsa — böş röyxat (köriniş yaşiriladi).
 function buildTree(files, texts, rootName) {
   const clean = files.map(normalize).filter((f) => !/(^|\/)(build|\.gradle|\.git|\.idea|node_modules|\.cxx)\//.test(f));
   const modules = findModules(clean, texts || {});

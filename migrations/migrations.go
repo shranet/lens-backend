@@ -1,4 +1,4 @@
-// Package migrations — SQL migratsiyalar (golang-migrate), binarga qóşilgan.
+// Package migrations — SQL migratsiyalar (golang-migrate), binarga qöşilgan.
 package migrations
 
 import "embed"

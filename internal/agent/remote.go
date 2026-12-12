@@ -1,13 +1,13 @@
 package agent
 
 // Serverda bajariladigan skriptlar: remote/*.sh (ruvex-deploy lib/remote dan, VDS qismi) va buyruq tanalari
-// (remote/cmd_*.sh). Matn "asosiy() { ... }; asosiy ARG..." kórinişida stdin orqali "ssh root@server bash -s" ga
-// beriladi: funksiya tóliq óqilmagunça heç narsa bajarilmaydi, serverda fayl yaratilmaydi. Maxfiy yoki katta
-// maʼlumot argument emas, skript boşidagi NOM_B64 ózgaruvçisida (serverdagi ps da kórinmaydi).
+// (remote/cmd_*.sh). Matn "asosiy() { ... }; asosiy ARG..." körinişida stdin orqali "ssh root@server bash -s" ga
+// beriladi: funksiya töliq öqilmagunça heç narsa bajarilmaydi, serverda fayl yaratilmaydi. Maxfiy yoki katta
+// maʼlumot argument emas, skript boşidagi NOM_B64 özgaruvçisida (serverdagi ps da körinmaydi).
 //
 // Bajariladigan matn — faqat owner nazoratidagi papkadan (AGENT_SCRIPTS_DIR, compose da ~/.config/slens/scripts, ro),
-// har çaqiruvda óqiladi (owner yangilasa — qayta işga tuşirişsiz). Agentga kompilyatsiya qilingan nusxa (remoteFS) —
-// faqat soliştiriş uçun namuna: AI kodni ózgartirsa ham owner papkaga kóçirmagunça serverda eski matn işlaydi.
+// har çaqiruvda öqiladi (owner yangilasa — qayta işga tuşirişsiz). Agentga kompilyatsiya qilingan nusxa (remoteFS) —
+// faqat soliştiriş uçun namuna: AI kodni özgartirsa ham owner papkaga köçirmagunça serverda eski matn işlaydi.
 
 import (
 	"bytes"
@@ -31,20 +31,20 @@ import (
 //go:embed remote/*.sh
 var remoteFS embed.FS
 
-// Kutubxonalar tóplami (ruvex-deploy MASOFAVIY_KUTUBXONALAR, VDS).
+// Kutubxonalar töplami (ruvex-deploy MASOFAVIY_KUTUBXONALAR, VDS).
 var (
 	libsPG   = []string{"pg", "pg_host"}
 	libsLogs = []string{"pg", "redis", "pg_host", "redis_host", "logs", "logs_vds"}
 )
 
-// safeArg — serverga argument sifatida boradigan qiymatlar (oldindan tekşirilgan; qóşimça himoya).
+// safeArg — serverga argument sifatida boradigan qiymatlar (oldindan tekşirilgan; qöşimça himoya).
 var safeArg = regexp.MustCompile(`^[A-Za-z0-9_.,:-]{0,100}$`)
 
 var serverNamePattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,39}$`)
 
-const msgScriptsMissing = "Agent skriptlari papkasida %s yóq. Owner: admin panel → «Tizim holati» dagi buyruq bilan skriptlarni kóçirsin."
+const msgScriptsMissing = "Agent skriptlari papkasida %s yöq. Owner: admin panel → «Tizim holati» dagi buyruq bilan skriptlarni köçirsin."
 
-// remoteScript — skriptlar papkasidan (dir) yiǵilgan matn.
+// remoteScript — skriptlar papkasidan (dir) yiğilgan matn.
 func remoteScript(dir, cmd string, libs []string, data map[string]string) (string, error) {
 	var b strings.Builder
 	for k, v := range data {
@@ -77,7 +77,7 @@ type target struct {
 // addr — "IPv4:port" (tunnel va parol keşi kaliti).
 func (t target) addr() string { return net.JoinHostPort(t.ip, t.port) }
 
-// checkServer — backend dan kelgan server: IPv4, port, tasdiqlangan host kalitlari (bóş — server_unverified).
+// checkServer — backend dan kelgan server: IPv4, port, tasdiqlangan host kalitlari (böş — server_unverified).
 func checkServer(s agentapi.Server) (target, error) {
 	ip := net.ParseIP(s.Host)
 	if !serverNamePattern.MatchString(s.Name) || ip == nil || ip.To4() == nil || s.Port < 1 || s.Port > 65535 {
@@ -183,7 +183,7 @@ func (a *Agent) runRemote(ctx context.Context, t target, cmd string, libs []stri
 	return run, nil
 }
 
-// remoteErr — runRemote ning Go xatosi: skript yóqligi (Failure) óz holiça, qolgani — içki xato.
+// remoteErr — runRemote ning Go xatosi: skript yöqligi (Failure) öz holiça, qolgani — içki xato.
 func (a *Agent) remoteErr(op string, err error) error {
 	var f *agentapi.Failure
 	if errors.As(err, &f) {
@@ -208,7 +208,7 @@ func (w *limitWriter) Write(p []byte) (int, error) {
 	return n, nil
 }
 
-// lastOut — skript xatosining oxirgi qatori (stderr, bóş bólsa stdout).
+// lastOut — skript xatosining oxirgi qatori (stderr, böş bölsa stdout).
 func lastOut(r remoteRun) string {
 	if strings.TrimSpace(r.stderr) != "" {
 		return r.stderr
@@ -217,7 +217,7 @@ func lastOut(r remoteRun) string {
 }
 
 // sshConfig — ~/.ssh/config ning 0600 nusxasi (rootless docker da mount qilingan fayl egasi/ruxsati ssh ga
-// yoqmaydi: "Bad owner or permissions"). Fayl yóq bólsa /dev/null. Har çaqiruvda yangilanadi (owner ózgartirsa).
+// yoqmaydi: "Bad owner or permissions"). Fayl yöq bölsa /dev/null. Har çaqiruvda yangilanadi (owner özgartirsa).
 func sshConfig() string {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -247,5 +247,5 @@ var sshConfigMu sync.Mutex
 
 // sshFail — ssh ulana olmadi (kod 255): sabab stderr oxirgi qatoridan (IP siz).
 func sshFail(stderr string) *agentapi.Failure {
-	return failure(agentapi.CodeServerUnreachable, "Serverga SSH ulanib bólmadi: "+short(stderr))
+	return failure(agentapi.CodeServerUnreachable, "Serverga SSH ulanib bölmadi: "+short(stderr))
 }

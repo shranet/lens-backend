@@ -37,7 +37,7 @@ type AddUserMembershipsParams struct {
 	Folders []string
 }
 
-// Admin qóşgan proyektlardan (folder bo'yiça); qatorlar soni — topilganlari (yóq folder — rad etiladi).
+// Admin qöşgan proyektlardan (folder böyiça); qatorlar soni — topilganlari (yöq folder — rad etiladi).
 func (q *Queries) AddUserMemberships(ctx context.Context, arg AddUserMembershipsParams) (int64, error) {
 	result, err := q.db.Exec(ctx, addUserMemberships, arg.UserID, arg.Folders)
 	if err != nil {
@@ -338,7 +338,7 @@ type ListServerDBAppliedRow struct {
 	ConfText string
 }
 
-// Şu serverdagi boşqa proyektlarning qóllangan db-read.conf matnlari («Qóllaş» da birlaştiriladi).
+// Şu serverdagi boşqa proyektlarning qöllangan db-read.conf matnlari («Qöllaş» da birlaştiriladi).
 func (q *Queries) ListServerDBApplied(ctx context.Context, arg ListServerDBAppliedParams) ([]ListServerDBAppliedRow, error) {
 	rows, err := q.db.Query(ctx, listServerDBApplied, arg.ServerID, arg.ExceptID)
 	if err != nil {

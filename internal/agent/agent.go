@@ -1,6 +1,6 @@
 // Package agent — serverga (SSH root), docker socket va proyektlar papkasiga kira oladigan yagona jarayon. Backend
-// bilan faqat unix socket orqali (agentapi); tarmoq porti yóq. Har sórovni ózi tekşiradi: backend buzilsa ham
-// serverda ixtiyoriy buyruq bajarib, ixtiyoriy faylni óqib yoki ixtiyoriy konteyner işga tuşirib bólmaydi.
+// bilan faqat unix socket orqali (agentapi); tarmoq porti yöq. Har sörovni özi tekşiradi: backend buzilsa ham
+// serverda ixtiyoriy buyruq bajarib, ixtiyoriy faylni öqib yoki ixtiyoriy konteyner işga tuşirib bölmaydi.
 package agent
 
 import (
@@ -24,7 +24,7 @@ import (
 	"github.com/shranet/lens-backend/internal/agentapi"
 )
 
-// Config — muhit ózgaruvçilaridan (cmd/lens-agent).
+// Config — muhit özgaruvçilaridan (cmd/lens-agent).
 type Config struct {
 	Socket        string
 	ProjectsDir   string
@@ -60,7 +60,7 @@ func New(cfg Config, log *slog.Logger) *Agent {
 		pySem: make(chan struct{}, 2)}
 }
 
-// setGroup — bola jarayon óz guruhida; ctx tugasa butun guruh óldiriladi (ssh, docker build qoldiqlari qolmasin).
+// setGroup — bola jarayon öz guruhida; ctx tugasa butun guruh öldiriladi (ssh, docker build qoldiqlari qolmasin).
 func setGroup(cmd *exec.Cmd) {
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error {
@@ -199,14 +199,14 @@ func (a *Agent) routes() http.Handler {
 	return mux
 }
 
-// handle — JSON sórovni óqiydi (nomaʼlum maydon — xato), fn natijasini yozadi.
+// handle — JSON sörovni öqiydi (nomaʼlum maydon — xato), fn natijasini yozadi.
 func handle[T any](a *Agent, fn func(ctx context.Context, req T) (any, error)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		var req T
 		dec := json.NewDecoder(io.LimitReader(r.Body, maxRequest))
 		dec.DisallowUnknownFields()
 		if err := dec.Decode(&req); err != nil {
-			a.fail(w, failure(agentapi.CodeRejected, "sórov yaroqsiz"))
+			a.fail(w, failure(agentapi.CodeRejected, "sörov yaroqsiz"))
 			return
 		}
 		res, err := fn(r.Context(), req)
@@ -240,8 +240,8 @@ func writeJSON(w http.ResponseWriter, v any) {
 
 var ipv4RE = regexp.MustCompile(`\b\d{1,3}(\.\d{1,3}){3}\b`)
 
-// internal — kutilmagan xato: logga tóliq (id bilan), javobga qisqa sabab (IP lar yaşirilgan, 200 belgi) va óşa id.
-// Owner panelda kórgan id bilan `docker compose logs agent | grep <id>` qila oladi.
+// internal — kutilmagan xato: logga töliq (id bilan), javobga qisqa sabab (IP lar yaşirilgan, 200 belgi) va öşa id.
+// Owner panelda körgan id bilan `docker compose logs agent | grep <id>` qila oladi.
 func (a *Agent) internal(op string, err error) *agentapi.Failure {
 	b := make([]byte, 3)
 	_, _ = rand.Read(b)

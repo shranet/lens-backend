@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// Til serverlari konteyner steki bóyiça (owner 2026-11-29, lens-docs/38 24-qaror): Python konteynerida gopls yóq,
-// Go konteynerida pyright yóq; steki yóq yoki IDE siz config ga ta'sir yóq.
+// Til serverlari konteyner steki böyiça (owner 2026-11-29, lens-docs/38 24-qaror): Python konteynerida gopls yöq,
+// Go konteynerida pyright yöq; steki yöq yoki IDE siz config ga ta'sir yöq.
 func TestStacks(t *testing.T) {
 	cases := []struct {
 		name string
@@ -26,7 +26,7 @@ func TestStacks(t *testing.T) {
 		{"node faqat", Config{Base: "node:24.11.1-trixie", Node: "24.11.1"}, nil},
 		{"aralaş", Config{Base: "debian:13.2", Go: "1.26.10", Apt: []string{"openjdk-21-jre", "python3"}},
 			[]Stack{StackGo, StackPython, StackJVM}},
-		// faqat NDK li Android konteyneri (JDK yóq) — JVM serverlari yóq.
+		// faqat NDK li Android konteyneri (JDK yöq) — JVM serverlari yöq.
 		{"ndk", Config{Base: "debian:13.2", Apt: []string{"cmake", "ninja-build", "unzip"}}, nil},
 	}
 	for _, tc := range cases {
@@ -44,7 +44,7 @@ func TestIDELanguageServers(t *testing.T) {
 	hexSum := regexp.MustCompile(`^[0-9a-f]{64}$`)
 	for _, l := range IDELanguages {
 		if len(l.Extensions) == 0 || len(l.Settings) == 0 {
-			t.Errorf("%s: kengaytma yoki sozlama yóq", l.Stack)
+			t.Errorf("%s: kengaytma yoki sozlama yöq", l.Stack)
 		}
 		for _, e := range l.Extensions {
 			if !hexSum.MatchString(e.SHA256) || !strings.Contains(e.ID, ".") || e.Version == "" || strings.Contains(e.Version, "-") {
@@ -68,10 +68,10 @@ func TestIDELanguageServers(t *testing.T) {
 		if f[FileIDELSPPackage] == "" || f[FileIDELSPStrip] == "" ||
 			!strings.Contains(d, "COPY --chmod=644 "+FileIDELSPPackage+" /opt/lens-ide-ext/lens.lens-lsp/package.json\n") ||
 			!strings.Contains(d, "/usr/lib/code-server/lib/node /opt/lens-lsp-strip.js /opt/lens-ide-ext ") {
-			t.Errorf("%s: til serveri fayllari yoki lsp-strip yóq", name)
+			t.Errorf("%s: til serveri fayllari yoki lsp-strip yöq", name)
 		}
 	}
-	// Stek bóyiça: boşqa stekning serveri image ga tuşmaydi.
+	// Stek böyiça: boşqa stekning serveri image ga tuşmaydi.
 	for _, c := range []struct {
 		name    string
 		d       string
@@ -84,25 +84,25 @@ func TestIDELanguageServers(t *testing.T) {
 	} {
 		for _, s := range c.has {
 			if !strings.Contains(c.d, s) {
-				t.Errorf("%s: Dockerfile da %q yóq", c.name, s)
+				t.Errorf("%s: Dockerfile da %q yöq", c.name, s)
 			}
 		}
 		for _, s := range c.no {
 			if strings.Contains(c.d, s) {
-				t.Errorf("%s: Dockerfile da %q bólmasin", c.name, s)
+				t.Errorf("%s: Dockerfile da %q bölmasin", c.name, s)
 			}
 		}
 	}
-	// fwcd.kotlin ning birinçi oçilişdagi sórovi (javobsiz — server işga tuşmaydi) — holat fayli oldindan.
+	// fwcd.kotlin ning birinçi oçilişdagi sörovi (javobsiz — server işga tuşmaydi) — holat fayli oldindan.
 	ep := jvm[FileIDEStart]
 	if i := strings.Index(ep, `echo '{"initialized":true}' > `+fwcdKotlinState+"/config.json"); i < 0 || i > strings.Index(ep, "code-server --bind-addr") {
 		t.Errorf("JVM start: %s", ep)
 	}
 	if strings.Contains(py[FileIDEStart], "fwcd") {
-		t.Error("Python entrypoint da Kotlin holati bólmasin")
+		t.Error("Python entrypoint da Kotlin holati bölmasin")
 	}
 	if _, ok := plain[FileIDELSPPackage]; ok {
-		t.Error("steki yóq config da lens-lsp bólmasin")
+		t.Error("steki yöq config da lens-lsp bölmasin")
 	}
 	// gopls bosqiçi lens-ide bosqiçidan keyin: kotlin-language-server buyruqlari lens-ide da qolsin.
 	mixed := IDEBundleFiles(lspConfig("golang:1.27.4-trixie", "openjdk-21-jdk-headless"))[FileDockerfile]
@@ -110,7 +110,7 @@ func TestIDELanguageServers(t *testing.T) {
 		t.Error("kotlin-language-server lens-gopls bosqiçiga tuşib qoldi")
 	}
 
-	// Sozlamalar: semantik tokenlar óçiq, işlatilmagan nom xiralaşmaydi, code lens va inlay hint yóq.
+	// Sozlamalar: semantik tokenlar öçiq, işlatilmagan nom xiralaşmaydi, code lens va inlay hint yöq.
 	var pkg struct {
 		Contributes struct {
 			ConfigurationDefaults map[string]any `json:"configurationDefaults"`
@@ -137,7 +137,7 @@ func TestIDELanguageServers(t *testing.T) {
 		}
 	}
 	if _, ok := def["[python]"]; ok {
-		t.Error("Go konteyneri sozlamalarida Python bólmasin")
+		t.Error("Go konteyneri sozlamalarida Python bölmasin")
 	}
 	pkg.Contributes.ConfigurationDefaults = nil
 	if err := json.Unmarshal([]byte(jvm[FileIDELSPPackage]), &pkg); err != nil {
@@ -149,7 +149,7 @@ func TestIDELanguageServers(t *testing.T) {
 		t.Errorf("JVM sozlamalari: %v", def)
 	}
 
-	// Tóplam versiyasi: faqat şu stek ózgarsa ózgaradi; dev image hash iga ta'sir qilmaydi.
+	// Töplam versiyasi: faqat şu stek özgarsa özgaradi; dev image hash iga ta'sir qilmaydi.
 	goCfg, jvmCfg := lspConfig("golang:1.27.4-trixie"), lspConfig("debian:13.2", "openjdk-21-jdk-headless")
 	goBefore, jvmBefore, jvmImage := IDEBundleVersion(goCfg), IDEBundleVersion(jvmCfg), Hash(jvmCfg)
 	jl := &IDELanguages[slices.IndexFunc(IDELanguages, func(l IDELanguage) bool { return l.Stack == StackJVM })]
@@ -158,18 +158,18 @@ func TestIDELanguageServers(t *testing.T) {
 	goAfter, jvmAfter, jvmImageAfter := IDEBundleVersion(goCfg), IDEBundleVersion(jvmCfg), Hash(jvmCfg)
 	jl.Extensions[0].SHA256 = old
 	if goAfter != goBefore || jvmAfter == jvmBefore || jvmImageAfter != jvmImage {
-		t.Errorf("hash: Java kengaytmasi ózgarsa faqat JVM konteyneri qayta qurilsin (go %v, jvm %v)", goAfter != goBefore, jvmAfter != jvmBefore)
+		t.Errorf("hash: Java kengaytmasi özgarsa faqat JVM konteyneri qayta qurilsin (go %v, jvm %v)", goAfter != goBefore, jvmAfter != jvmBefore)
 	}
 	plainCfg := lspConfig("debian:13.2")
 	plainBefore := IDEBundleVersion(plainCfg)
 	ideLSPStrip += " "
 	if IDEBundleVersion(goCfg) == goBefore || IDEBundleVersion(plainCfg) != plainBefore {
-		t.Error("lsp-strip.js ózgarsa faqat steki bor config hash i ózgarsin")
+		t.Error("lsp-strip.js özgarsa faqat steki bor config hash i özgarsin")
 	}
 	ideLSPStrip = strings.TrimSuffix(ideLSPStrip, " ")
 }
 
-// lens semantik tokenlari til serverlaridan ustun (exclusive selektor, proposed API) — ranglar ózgarmasin.
+// lens semantik tokenlari til serverlaridan ustun (exclusive selektor, proposed API) — ranglar özgarmasin.
 func TestIDESemanticExclusive(t *testing.T) {
 	var pkg struct {
 		EnabledAPIProposals []string `json:"enabledApiProposals"`
@@ -187,15 +187,15 @@ func TestIDESemanticExclusive(t *testing.T) {
 	}
 }
 
-// Explorer: tanlangan ózgargan fayl ham git rangida (owner 2026-11-29), staged fayl — ózgargan bilan bir xil rang.
+// Explorer: tanlangan özgargan fayl ham git rangida (owner 2026-11-29), staged fayl — özgargan bilan bir xil rang.
 func TestIDEExplorerGitColors(t *testing.T) {
 	d := IDEBundleFiles(lspConfig("debian:13.2"))[FileDockerfile]
 	if !strings.Contains(d, "sed -i 's#"+sedPattern(ideSelectedRuleOld)+"#"+ideSelectedRuleNew+"#' "+ideWorkbenchCSS) ||
 		!strings.Contains(d, "grep -qF '"+ideSelectedRuleNew+"' "+ideWorkbenchCSS+"\n") {
-		t.Fatal("workbench.css tuzatişi yóq")
+		t.Fatal("workbench.css tuzatişi yöq")
 	}
 	if strings.Contains(sedPattern(ideSelectedRuleOld), "#") || strings.Contains(ideSelectedRuleNew, "#") || strings.Contains(ideSelectedRuleNew, "'") {
-		t.Fatal("sed ajratuvçisi yoki qóştirnoq qoida içida")
+		t.Fatal("sed ajratuvçisi yoki qöştirnoq qoida içida")
 	}
 	var theme struct {
 		Colors map[string]string `json:"colors"`
@@ -219,7 +219,7 @@ func TestDevMemory(t *testing.T) {
 		{lspConfig("eclipse-temurin:21-jdk-noble"), DevMemoryJVMMB},
 		{lspConfig("golang:1.27.4-trixie"), DevMemoryMB},
 		{lspConfig("python:3.13.9-trixie"), DevMemoryMB},
-		{Config{Base: "debian:13.2", Apt: []string{"openjdk-21-jdk-headless"}}, DevMemoryMB}, // IDE siz — til serverlari yóq
+		{Config{Base: "debian:13.2", Apt: []string{"openjdk-21-jdk-headless"}}, DevMemoryMB}, // IDE siz — til serverlari yöq
 	} {
 		if got := DevMemory(tc.c); got != tc.want {
 			t.Errorf("%+v: %d, kerak %d", tc.c, got, tc.want)

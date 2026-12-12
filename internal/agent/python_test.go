@@ -16,7 +16,7 @@ import (
 	"github.com/shranet/lens-backend/internal/sqlguard"
 )
 
-// stubProxy — proksi soxta bazasi bilan: so'rovlarni eslab qoladi, turli turdagi ustunlar qaytaradi.
+// stubProxy — proksi soxta bazasi bilan: sörovlarni eslab qoladi, turli turdagi ustunlar qaytaradi.
 func stubProxy(t *testing.T, dir string) (*pyProxy, *[]string) {
 	t.Helper()
 	var seen []string
@@ -69,7 +69,7 @@ func TestPyProxy(t *testing.T) {
 		"SELECT pg_sleep(100)":          "rad etildi",
 		"SET statement_timeout = 0":     "rad etildi",
 		"SELECT 1; SELECT 2":            "rad etildi",
-		"":                              "bóş",
+		"":                              "böş",
 	} {
 		if code, out := post("/query", map[string]string{"db": "shop", "sql": sql}); code != 400 || !strings.Contains(out["error"].(string), frag) {
 			t.Errorf("%q: %d %v", sql, code, out)
@@ -86,16 +86,16 @@ func TestPyProxy(t *testing.T) {
 		t.Fatalf("query: %d %v %v", code, out, *seen)
 	}
 	px.queries = pyrun.MaxQueries
-	if code, out := post("/query", map[string]string{"db": "shop", "sql": "SELECT 1"}); code != 400 || !strings.Contains(out["error"].(string), "so'rov") {
-		t.Fatalf("so'rovlar çegarasi: %d %v", code, out)
+	if code, out := post("/query", map[string]string{"db": "shop", "sql": "SELECT 1"}); code != 400 || !strings.Contains(out["error"].(string), "sörov") {
+		t.Fatalf("sörovlar çegarasi: %d %v", code, out)
 	}
 	if q, r := px.stats(); q != pyrun.MaxQueries || r != 3 {
 		t.Fatalf("stats: %d %d", q, r)
 	}
 }
 
-// TestPythonDocker — haqiqiy image va konteyner (tarmoqsiz, faqat óqiş): slens.py, turlar, scipy, tarmoq va yoziş
-// yóqligi. Faqat SLENS_DOCKER_TEST=1 da (docker va image yiǵiş kerak).
+// TestPythonDocker — haqiqiy image va konteyner (tarmoqsiz, faqat öqiş): slens.py, turlar, scipy, tarmoq va yoziş
+// yöqligi. Faqat SLENS_DOCKER_TEST=1 da (docker va image yiğiş kerak).
 func TestPythonDocker(t *testing.T) {
 	if os.Getenv("SLENS_DOCKER_TEST") != "1" {
 		t.Skip("SLENS_DOCKER_TEST=1 bilan işga tuşiring")
@@ -130,7 +130,7 @@ except QueryError as e:
     print("err", "ruxsat etilmagan" in str(e))
 try:
     socket.create_connection(("1.1.1.1", 53), timeout=3)
-    print("net", "ochiq")
+    print("net", "oçiq")
 except OSError:
     print("net", "yoq")
 try:
@@ -153,7 +153,7 @@ except OSError:
 	for _, want := range []string{"dbs ['shop']", "dtypes Int64 float64 datetime64", "boolean", "sum 61.0 paid 1 meta 1 nulls 1",
 		"ttest True", "rows 3", "err True", "net yoq", "fs faqat-oqish"} {
 		if !strings.Contains(string(out), want) {
-			t.Errorf("%q yóq:\n%s", want, out)
+			t.Errorf("%q yöq:\n%s", want, out)
 		}
 	}
 }

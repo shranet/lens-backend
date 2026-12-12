@@ -17,8 +17,8 @@ SELECT * FROM servers WHERE id = $1;
 INSERT INTO servers (name, host, port, note) VALUES ($1, $2, $3, $4) RETURNING id;
 
 -- name: UpdateServer :one
--- host yoki port ózgarsa — tasdiqlangan host kaliti óçadi; moved — şu serverdagi proyektlarning qóllanganlarini
--- óçiriş uçun.
+-- host yoki port özgarsa — tasdiqlangan host kaliti öçadi; moved — şu serverdagi proyektlarning qöllanganlarini
+-- öçiriş uçun.
 WITH old AS (SELECT id, host, port FROM servers WHERE servers.id = sqlc.arg(id) FOR UPDATE)
 UPDATE servers s SET name = sqlc.arg(name), host = sqlc.arg(host), port = sqlc.arg(port), note = sqlc.arg(note),
     host_key = CASE WHEN old.host = sqlc.arg(host) AND old.port = sqlc.arg(port) THEN s.host_key ELSE '' END

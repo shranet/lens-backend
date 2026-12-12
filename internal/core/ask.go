@@ -1,7 +1,7 @@
 package core
 
 // Tahlilçi navbati (MCP project_ask): savol bazaga yoziladi, AskWorkers ta worker agentga navbat bilan beradi. MCP
-// sórovi uzoq kutolmaydi (PVDS nginx 60 s) — AskWait qisqa kutadi, natijani project_ask_result oladi.
+// sörovi uzoq kutolmaydi (PVDS nginx 60 s) — AskWait qisqa kutadi, natijani project_ask_result oladi.
 
 import (
 	"context"
@@ -39,7 +39,7 @@ const (
 	AskError   = "error"
 )
 
-// ErrAskNotFound — savol yóq yoki boşqa user niki (farqi aytilmaydi).
+// ErrAskNotFound — savol yöq yoki boşqa user niki (farqi aytilmaydi).
 var ErrAskNotFound = &Error{Status: http.StatusNotFound, Code: "not_found", Message: "Savol topilmadi."}
 
 // AskJob — savol holati (egasiga).
@@ -80,7 +80,7 @@ func (c *Core) AskCreate(ctx context.Context, u User, folder, question string) (
 		return 0, err
 	}
 	if n >= AskDaily {
-		return 0, errLimit(fmt.Sprintf("Sutkada kópi bilan %d ta savol — keyinroq.", AskDaily))
+		return 0, errLimit(fmt.Sprintf("Sutkada köpi bilan %d ta savol — keyinroq.", AskDaily))
 	}
 	id, err := c.Q.CreateAskJob(ctx, db.CreateAskJobParams{UserID: u.ID, ProjectID: p.ID, Question: question})
 	if err != nil {
@@ -110,7 +110,7 @@ func (c *Core) AskGet(ctx context.Context, u User, id int64) (AskJob, error) {
 	return j, nil
 }
 
-// AskWait — savol tugaguncha yoki wait ótguncha kutadi (MCP sórovi PVDS çegarasidan oşmasin).
+// AskWait — savol tugaguncha yoki wait ötguncha kutadi (MCP sörovi PVDS çegarasidan oşmasin).
 func (c *Core) AskWait(ctx context.Context, u User, id int64, wait time.Duration) (AskJob, error) {
 	deadline := time.Now().Add(wait)
 	for {
@@ -180,7 +180,7 @@ func (c *Core) runAsk(ctx context.Context, job db.ClaimAskJobRow) {
 		p.Turns = pgtype.Int4{Int32: int32(res.Turns), Valid: true}
 		p.DurationMs = pgtype.Int8{Int64: res.DurationMS, Valid: true}
 	}
-	// Server tóxtayotgan bólsa ham natija yozilsin.
+	// Server töxtayotgan bölsa ham natija yozilsin.
 	wctx, wcancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 	defer wcancel()
 	if err := c.Q.FinishAskJob(wctx, p); err != nil {
@@ -194,5 +194,5 @@ func askErrorText(err error) string {
 	if errors.As(err, &af) {
 		return af.Message
 	}
-	return "tahlilçi bilan bog'lanib bólmadi — keyinroq qayta urinib kóring"
+	return "tahlilçi bilan boğlanib bölmadi — keyinroq qayta urinib köring"
 }

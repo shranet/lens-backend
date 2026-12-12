@@ -13,7 +13,7 @@ import (
 	"golang.org/x/crypto/argon2"
 )
 
-// argon2id parametrlari (OWASP: m=19 MiB, t=2, p=1 — biz biroz kóproq).
+// argon2id parametrlari (OWASP: m=19 MiB, t=2, p=1 — biz biroz köproq).
 const (
 	argonTime    = 3
 	argonMemory  = 64 << 10
@@ -33,7 +33,7 @@ func HashPassword(pw string) (string, error) {
 		enc.EncodeToString(salt), enc.EncodeToString(key)), nil
 }
 
-// dummyHash — yóq login uçun ham bir xil vaqt.
+// dummyHash — yöq login uçun ham bir xil vaqt.
 var dummyHash, _ = HashPassword("slens-dummy-password-1")
 
 // CheckPassword — hash bilan soliştiriş (doimiy vaqt).
@@ -64,7 +64,7 @@ func CheckDummy(pw string) { CheckPassword(dummyHash, pw) }
 // ValidatePassword — kamida 10 belgi, harf va raqam.
 func ValidatePassword(pw string) error {
 	if len([]rune(pw)) < 10 || len(pw) > 200 {
-		return errors.New("parol 10..200 belgi bólsin")
+		return errors.New("parol 10..200 belgi bölsin")
 	}
 	var letter, digit bool
 	for _, r := range pw {
@@ -72,7 +72,7 @@ func ValidatePassword(pw string) error {
 		digit = digit || unicode.IsDigit(r)
 	}
 	if !letter || !digit {
-		return errors.New("parolda harf va raqam bólsin")
+		return errors.New("parolda harf va raqam bölsin")
 	}
 	return nil
 }

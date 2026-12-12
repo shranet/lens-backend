@@ -5,7 +5,7 @@ INSERT INTO oauth_clients (id, name, redirect_uris) VALUES ($1, $2, $3);
 SELECT * FROM oauth_clients WHERE id = $1;
 
 -- name: DeleteUnusedOAuthClients :exec
--- Bir kundan eski, heç qaçon token olmagan mijozlar (DCR qayta-qayta çaqirilsa yiǵilib qolmasin).
+-- Bir kundan eski, heç qaçon token olmagan mijozlar (DCR qayta-qayta çaqirilsa yiğilib qolmasin).
 DELETE FROM oauth_clients c WHERE c.created_at < now() - interval '1 day'
   AND NOT EXISTS (SELECT 1 FROM mcp_tokens t WHERE t.client_id = c.id);
 

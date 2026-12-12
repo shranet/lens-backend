@@ -1,6 +1,6 @@
 -- name: ListTokens :many
--- Faqat OAuth ruxsatlari (Claude Code): tirik refresh tokeni bor ekan kórinadi (aks holda u allaqaçon ólik). Eski
--- şaxsiy tokenlar (client_id NULL) işlamaydi va kórsatilmaydi.
+-- Faqat OAuth ruxsatlari (Claude Code): tirik refresh tokeni bor ekan körinadi (aks holda u allaqaçon ölik). Eski
+-- şaxsiy tokenlar (client_id NULL) işlamaydi va körsatilmaydi.
 SELECT t.id, t.name, t.prefix, t.created_at, t.last_used_at, (t.client_id IS NOT NULL)::boolean AS oauth
 FROM mcp_tokens t
 WHERE t.user_id = $1 AND t.revoked_at IS NULL

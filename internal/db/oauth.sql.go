@@ -124,7 +124,7 @@ DELETE FROM oauth_clients c WHERE c.created_at < now() - interval '1 day'
   AND NOT EXISTS (SELECT 1 FROM mcp_tokens t WHERE t.client_id = c.id)
 `
 
-// Bir kundan eski, heç qaçon token olmagan mijozlar (DCR qayta-qayta çaqirilsa yiǵilib qolmasin).
+// Bir kundan eski, heç qaçon token olmagan mijozlar (DCR qayta-qayta çaqirilsa yiğilib qolmasin).
 func (q *Queries) DeleteUnusedOAuthClients(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, deleteUnusedOAuthClients)
 	return err

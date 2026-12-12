@@ -1,5 +1,5 @@
-// Package readconf — db-read.conf va log-read.conf: parser (agent qóllaşda va har sórovda işlatadi), AI uçun tekşiruv
-// (xato + ogohlantirişlar) va qóllanma (MCP read_conf_guide).
+// Package readconf — db-read.conf va log-read.conf: parser (agent qöllaşda va har sörovda işlatadi), AI uçun tekşiruv
+// (xato + ogohlantirişlar) va qöllanma (MCP read_conf_guide).
 package readconf
 
 import (
@@ -13,14 +13,14 @@ import (
 	"strings"
 )
 
-// Fayllarning docs repodagi yóli va hajm çegarasi.
+// Fayllarning docs repodagi yöli va hajm çegarasi.
 const (
 	DBPath  = "deploy/db-read.conf"
 	LogPath = "deploy/log-read.conf"
 	MaxSize = 64 << 10
 )
 
-// Guide — AI uçun qóllanma (markdown).
+// Guide — AI uçun qöllanma (markdown).
 //
 //go:embed guide.md
 var Guide string
@@ -32,7 +32,7 @@ var (
 	projectName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,62}$`)
 )
 
-// SHA — matnning sha256 (hex); qóllangan holat bilan soliştiriş uçun.
+// SHA — matnning sha256 (hex); qöllangan holat bilan soliştiriş uçun.
 func SHA(text string) string {
 	h := sha256.Sum256([]byte(text))
 	return hex.EncodeToString(h[:])
@@ -48,7 +48,7 @@ type DB struct {
 
 func nameOrStar(s string) bool { return s == "*" || PGName.MatchString(s) }
 
-// line — izohsiz maydonlar va qator raqami (bóş qatorlar taşlanadi).
+// line — izohsiz maydonlar va qator raqami (böş qatorlar taşlanadi).
 type line struct {
 	n int
 	f []string
@@ -69,7 +69,7 @@ func lines(text string) []line {
 func ParseDB(text string) (DB, error) {
 	var c DB
 	if len(text) > MaxSize {
-		return c, fmt.Errorf("fayl juda katta (%d bayt, kópi bilan %d)", len(text), MaxSize)
+		return c, fmt.Errorf("fayl juda katta (%d bayt, köpi bilan %d)", len(text), MaxSize)
 	}
 	type pending struct {
 		kind string
@@ -83,12 +83,12 @@ func ParseDB(text string) (DB, error) {
 		case "server":
 		case "bypass_rls":
 			if len(f) != 1 || c.Bypass {
-				return c, fmt.Errorf("%d-qator: bypass_rls — qiymatsiz, kópi bilan bitta qator", n)
+				return c, fmt.Errorf("%d-qator: bypass_rls — qiymatsiz, köpi bilan bitta qator", n)
 			}
 			c.Bypass = true
 		case "db":
 			if len(f) != 2 || !PGName.MatchString(f[1]) {
-				return c, fmt.Errorf("%d-qator: notóǵri db qatori", n)
+				return c, fmt.Errorf("%d-qator: notöğri db qatori", n)
 			}
 			if !slices.Contains(c.DBs, f[1]) {
 				c.DBs = append(c.DBs, f[1])
@@ -99,7 +99,7 @@ func ParseDB(text string) (DB, error) {
 			}
 			parts := strings.Split(f[2], ".")
 			if len(parts) != 3 || !nameOrStar(f[1]) || !nameOrStar(parts[0]) || !nameOrStar(parts[1]) || !PGName.MatchString(parts[2]) {
-				return c, fmt.Errorf("%d-qator: notóǵri hide: %s", n, strings.Join(f, " "))
+				return c, fmt.Errorf("%d-qator: notöğri hide: %s", n, strings.Join(f, " "))
 			}
 			ps = append(ps, pending{"hide", f[1], strings.Join(parts, " ")})
 		case "view", "matview", "foreign":
@@ -108,16 +108,16 @@ func ParseDB(text string) (DB, error) {
 			}
 			parts := strings.Split(f[2], ".")
 			if len(parts) != 2 || !PGName.MatchString(f[1]) || !PGName.MatchString(parts[0]) || !PGName.MatchString(parts[1]) {
-				return c, fmt.Errorf("%d-qator: notóǵri %s: %s", n, f[0], strings.Join(f, " "))
+				return c, fmt.Errorf("%d-qator: notöğri %s: %s", n, f[0], strings.Join(f, " "))
 			}
 			kind := map[string]string{"view": "v", "matview": "m", "foreign": "f"}[f[0]]
 			ps = append(ps, pending{"open", f[1], kind + " " + strings.Join(parts, " ")})
 		default:
-			return c, fmt.Errorf("%d-qator: nomaʼlum kalit sóz: %s", n, f[0])
+			return c, fmt.Errorf("%d-qator: nomaʼlum kalit söz: %s", n, f[0])
 		}
 	}
 	if len(c.DBs) == 0 {
-		return c, errors.New("birorta db qatori yóq")
+		return c, errors.New("birorta db qatori yöq")
 	}
 	for _, db := range c.DBs {
 		c.Rules = append(c.Rules, "db "+db)
@@ -130,7 +130,7 @@ func ParseDB(text string) (DB, error) {
 			continue
 		}
 		if !slices.Contains(c.DBs, p.db) {
-			return c, fmt.Errorf("%s qatoridagi baza db róyxatida yóq: %s", p.kind, p.db)
+			return c, fmt.Errorf("%s qatoridagi baza db röyxatida yöq: %s", p.kind, p.db)
 		}
 		c.Rules = append(c.Rules, p.kind+" "+p.db+" "+p.rest)
 	}
@@ -140,7 +140,7 @@ func ParseDB(text string) (DB, error) {
 // ParseLog — log-read.conf: project NOM (majburiy); server qatori qabul qilinadi va e'tiborsiz qoladi.
 func ParseLog(text string) (string, error) {
 	if len(text) > MaxSize {
-		return "", fmt.Errorf("fayl juda katta (%d bayt, kópi bilan %d)", len(text), MaxSize)
+		return "", fmt.Errorf("fayl juda katta (%d bayt, köpi bilan %d)", len(text), MaxSize)
 	}
 	var name string
 	for _, l := range lines(text) {
@@ -148,21 +148,21 @@ func ParseLog(text string) (string, error) {
 		switch f[0] {
 		case "project":
 			if len(f) != 2 || name != "" || !projectName.MatchString(f[1]) {
-				return "", fmt.Errorf("%d-qator: notóǵri project (bitta qator, nom [a-z0-9-])", n)
+				return "", fmt.Errorf("%d-qator: notöğri project (bitta qator, nom [a-z0-9-])", n)
 			}
 			name = f[1]
 		case "server":
 		default:
-			return "", fmt.Errorf("%d-qator: nomaʼlum kalit sóz: %s", n, f[0])
+			return "", fmt.Errorf("%d-qator: nomaʼlum kalit söz: %s", n, f[0])
 		}
 	}
 	if name == "" {
-		return "", errors.New("project qatori yóq")
+		return "", errors.New("project qatori yöq")
 	}
 	return name, nil
 }
 
-// Report — AI tekşiruvi natijasi: Error bólsa fayl qóllanmaydi; Warnings — qóllanadi, lekin kórib çiqiş kerak.
+// Report — AI tekşiruvi natijasi: Error bölsa fayl qöllanmaydi; Warnings — qöllanadi, lekin körib çiqiş kerak.
 type Report struct {
 	OK       bool     `json:"ok"`
 	Error    string   `json:"error,omitempty"`
@@ -176,7 +176,7 @@ type Report struct {
 	Project string `json:"project,omitempty"`
 }
 
-// secretHints — odatda yopiladigan ustun nomlari (birortasi ham hide da bólmasa — ogohlantiriş).
+// secretHints — odatda yopiladigan ustun nomlari (birortasi ham hide da bölmasa — ogohlantiriş).
 var secretHints = []string{"password", "passwd", "hash", "salt", "token", "secret", "otp", "api_key", "private"}
 
 // CheckDB — ParseDB + ogohlantirişlar.
@@ -206,22 +206,22 @@ func CheckDB(text string) Report {
 		}
 	}
 	if len(r.Hidden) == 0 {
-		r.Warnings = append(r.Warnings, "birorta hide yóq: jadvallardagi barça ustunlar óqiladi — parol hash, token, sessiya, OTP, API kalit kabi ustunlar yopilganini tekşiring")
+		r.Warnings = append(r.Warnings, "birorta hide yöq: jadvallardagi barça ustunlar öqiladi — parol hash, token, sessiya, OTP, API kalit kabi ustunlar yopilganini tekşiring")
 	} else if !slices.ContainsFunc(r.Hidden, func(h string) bool {
 		return slices.ContainsFunc(secretHints, func(s string) bool { return strings.Contains(strings.ToLower(h), s) })
 	}) {
-		r.Warnings = append(r.Warnings, "hide larda parol/token/secret/otp kabi ustun yóq — kod va migratsiyalarda bunday ustunlar yóqligini tekşiring")
+		r.Warnings = append(r.Warnings, "hide larda parol/token/secret/otp kabi ustun yöq — kod va migratsiyalarda bunday ustunlar yöqligini tekşiring")
 	}
 	for _, o := range r.Opened {
-		r.Warnings = append(r.Warnings, o+" oçiladi: u manba jadvallarni egasining huquqi bilan óqiydi — taʼrifini (manba ustunlarini) tekşiring va yopiq ustunni boşqa nom bilan çiqarsa, uni ham hide qiling")
+		r.Warnings = append(r.Warnings, o+" oçiladi: u manba jadvallarni egasining huquqi bilan öqiydi — taʼrifini (manba ustunlarini) tekşiring va yopiq ustunni boşqa nom bilan çiqarsa, uni ham hide qiling")
 	}
 	if c.Bypass {
-		r.Warnings = append(r.Warnings, "bypass_rls: deploy_readonly RLS siyosatlarini çetlab ótadi; rol server başiga bitta — şu serverdagi boşqa proyektlarga ham taʼsir qiladi. Faqat egasi rozi bólsa")
+		r.Warnings = append(r.Warnings, "bypass_rls: deploy_readonly RLS siyosatlarini çetlab ötadi; rol server başiga bitta — şu serverdagi boşqa proyektlarga ham taʼsir qiladi. Faqat egasi rozi bölsa")
 	}
 	return r
 }
 
-// CheckLog — ParseLog + ogohlantirişlar; deployName — docs repodagi deploy/deploy.json project.name (bóş — nomaʼlum).
+// CheckLog — ParseLog + ogohlantirişlar; deployName — docs repodagi deploy/deploy.json project.name (böş — nomaʼlum).
 func CheckLog(text, deployName string) Report {
 	r := Report{Warnings: []string{}}
 	name, err := ParseLog(text)
@@ -237,9 +237,9 @@ func CheckLog(text, deployName string) Report {
 	}
 	switch {
 	case deployName == "":
-		r.Warnings = append(r.Warnings, "deploy/deploy.json topilmadi yoki unda project.name yóq: project serverdagi /opt/<nom> va compose loyihasi nomi bilan bir xilligini qólda tekşiring")
+		r.Warnings = append(r.Warnings, "deploy/deploy.json topilmadi yoki unda project.name yöq: project serverdagi /opt/<nom> va compose loyihasi nomi bilan bir xilligini qölda tekşiring")
 	case deployName != name:
-		r.Warnings = append(r.Warnings, fmt.Sprintf("project %q, deploy.json dagi project.name esa %q — serverdagi nom (/opt/<nom>) bilan bir xil bólişi kerak", name, deployName))
+		r.Warnings = append(r.Warnings, fmt.Sprintf("project %q, deploy.json dagi project.name esa %q — serverdagi nom (/opt/<nom>) bilan bir xil bölişi kerak", name, deployName))
 	}
 	return r
 }

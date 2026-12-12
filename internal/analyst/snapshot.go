@@ -20,7 +20,7 @@ const (
 	maxListed    = 50
 )
 
-// suspiciousName — yashirilmagan, lekin sirga óxşaydigan fayl nomlari (tekşiruvda ogohlantiriş).
+// suspiciousName — yashirilmagan, lekin sirga öxşaydigan fayl nomlari (tekşiruvda ogohlantiriş).
 var suspiciousName = regexp.MustCompile(`(?i)(secret|credential|passw|token|private|apikey|api_key|\.env|\.pem$|\.key$|dump|backup)`)
 
 // Stats — nusxa natijasi.
@@ -38,10 +38,10 @@ func Scan(src string, m *Matcher) (Stats, error) {
 	return walk(src, m, nil)
 }
 
-// Sync — src (proyekt papkasi) dan dst ga faqat kiradigan fayllar: ózgarganlari kóçiriladi, yóqolganlari óçiriladi.
-// Symlink lar olinmaydi; fayllar os.Root orqali óqiladi — papkadan taşqariga (masalan agentdagi ~/.ssh ga) çiqib
-// bólmaydi, orada symlink ga almaştirilsa ham. Róyxat (.slensignore) — tasodifiy oçilişdan himoya: papka içidagi
-// fayllarni claude (AI) baribir óqiy oladi, şuning uçun asosiy çegara — papkadan taşqari.
+// Sync — src (proyekt papkasi) dan dst ga faqat kiradigan fayllar: özgarganlari köçiriladi, yöqolganlari öçiriladi.
+// Symlink lar olinmaydi; fayllar os.Root orqali öqiladi — papkadan taşqariga (masalan agentdagi ~/.ssh ga) çiqib
+// bölmaydi, orada symlink ga almaştirilsa ham. Röyxat (.slensignore) — tasodifiy oçilişdan himoya: papka içidagi
+// fayllarni claude (AI) baribir öqiy oladi, şuning uçun asosiy çegara — papkadan taşqari.
 func Sync(src, dst string, m *Matcher) (Stats, error) {
 	if err := os.MkdirAll(dst, 0o755); err != nil {
 		return Stats{}, err
@@ -62,7 +62,7 @@ func Sync(src, dst string, m *Matcher) (Stats, error) {
 	return st, prune(dst, keep)
 }
 
-// walk — kiradigan oddiy fayllar (rel, "/" bilan); visit nil bólsa — faqat sanaydi.
+// walk — kiradigan oddiy fayllar (rel, "/" bilan); visit nil bölsa — faqat sanaydi.
 func walk(src string, m *Matcher, visit func(rel string, info fs.FileInfo) error) (Stats, error) {
 	st := Stats{Suspicious: []string{}, TooBig: []string{}}
 	err := filepath.WalkDir(src, func(p string, d fs.DirEntry, err error) error {
@@ -101,7 +101,7 @@ func walk(src string, m *Matcher, visit func(rel string, info fs.FileInfo) error
 		st.Files++
 		st.Bytes += info.Size()
 		if st.Bytes > MaxTotalSize {
-			return fmt.Errorf("nusxa %d MiB dan katta — keraksiz papkalarni %s ga qóşing", MaxTotalSize>>20, IgnoreFile)
+			return fmt.Errorf("nusxa %d MiB dan katta — keraksiz papkalarni %s ga qöşing", MaxTotalSize>>20, IgnoreFile)
 		}
 		if suspiciousName.MatchString(path.Base(rel)) && len(st.Suspicious) < maxListed {
 			st.Suspicious = append(st.Suspicious, rel)
@@ -114,7 +114,7 @@ func walk(src string, m *Matcher, visit func(rel string, info fs.FileInfo) error
 	return st, err
 }
 
-// copyFile — hajmi yoki vaqti ózgargan bólsa kóçiradi (root içidan, symlink siz).
+// copyFile — hajmi yoki vaqti özgargan bölsa köçiradi (root içidan, symlink siz).
 func copyFile(root *os.Root, rel, dst string, info fs.FileInfo) error {
 	if old, err := os.Lstat(dst); err == nil && old.Mode().IsRegular() && old.Size() == info.Size() && old.ModTime().Equal(info.ModTime()) {
 		return nil
@@ -131,7 +131,7 @@ func copyFile(root *os.Root, rel, dst string, info fs.FileInfo) error {
 	}
 	defer func() { _ = in.Close() }()
 	if fi, err := in.Stat(); err != nil || !li.Mode().IsRegular() || !os.SameFile(li, fi) {
-		return fmt.Errorf("%s: oddiy fayl emas yoki orada ózgardi", rel)
+		return fmt.Errorf("%s: oddiy fayl emas yoki orada özgardi", rel)
 	}
 	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
 		return err
@@ -154,7 +154,7 @@ func copyFile(root *os.Root, rel, dst string, info fs.FileInfo) error {
 	return os.Rename(tmp, dst)
 }
 
-// prune — dst dagi endi kirmaydigan fayllar va bóş papkalar óçiriladi.
+// prune — dst dagi endi kirmaydigan fayllar va böş papkalar öçiriladi.
 func prune(dst string, keep map[string]bool) error {
 	var dirs []string
 	err := filepath.WalkDir(dst, func(p string, d fs.DirEntry, err error) error {

@@ -55,7 +55,7 @@ func (s *Server) changePassword(w http.ResponseWriter, r *http.Request, u core.U
 		return err
 	}
 	if !core.CheckPassword(row.PasswordHash, in.Old) {
-		return bad("Joriy parol notóǵri.")
+		return bad("Joriy parol notöğri.")
 	}
 	if err := core.ValidatePassword(in.New); err != nil {
 		return bad(err.Error())
@@ -96,20 +96,20 @@ func (s *Server) addKey(w http.ResponseWriter, r *http.Request, u core.User) err
 	}
 	line := strings.TrimSpace(in.Key)
 	if strings.Contains(line, "PRIVATE KEY") {
-		return bad("Bu maxfiy kalit! Faqat .pub (oçiq kalit) ni qóying.")
+		return bad("Bu maxfiy kalit! Faqat .pub (oçiq kalit) ni qöying.")
 	}
 	if strings.ContainsAny(line, "\r\n") || len(line) > 16384 {
 		return bad("Bitta qator — bitta oçiq kalit.")
 	}
 	pub, comment, options, rest, err := ssh.ParseAuthorizedKey([]byte(line))
 	if err != nil || len(options) > 0 || len(rest) > 0 {
-		return bad("Oçiq kalit yaroqsiz (ssh-ed25519 AAAA… kórinişida, variantsiz).")
+		return bad("Oçiq kalit yaroqsiz (ssh-ed25519 AAAA… körinişida, variantsiz).")
 	}
 	switch pub.Type() {
 	case ssh.KeyAlgoED25519, ssh.KeyAlgoRSA, ssh.KeyAlgoECDSA256, ssh.KeyAlgoECDSA384, ssh.KeyAlgoECDSA521,
 		ssh.KeyAlgoSKED25519, ssh.KeyAlgoSKECDSA256:
 	default:
-		return bad("Bu kalit turi qóllab-quvvatlanmaydi.")
+		return bad("Bu kalit turi qöllab-quvvatlanmaydi.")
 	}
 	comment = strings.Map(func(r rune) rune {
 		if r < 0x20 || r == 0x7f {
@@ -128,7 +128,7 @@ func (s *Server) addKey(w http.ResponseWriter, r *http.Request, u core.User) err
 		Fingerprint: ssh.FingerprintSHA256(pub), Comment: comment})
 	var pg *pgconn.PgError
 	if errors.As(err, &pg) && pg.Code == "23505" {
-		return bad("Bu kalit allaqaçon qóşilgan.")
+		return bad("Bu kalit allaqaçon qöşilgan.")
 	}
 	if err != nil {
 		return err
@@ -166,7 +166,7 @@ func (s *Server) listTokens(w http.ResponseWriter, r *http.Request, u core.User)
 	return writeJSON(w, out)
 }
 
-// TokenPrefix — MCP (OAuth access) tokenlari boşi (qaysi tizimniki ekani kórinsin).
+// TokenPrefix — MCP (OAuth access) tokenlari boşi (qaysi tizimniki ekani körinsin).
 const TokenPrefix = "slens_"
 
 func (s *Server) revokeToken(w http.ResponseWriter, r *http.Request, u core.User) error {
@@ -229,7 +229,7 @@ func (s *Server) project(w http.ResponseWriter, r *http.Request, u core.User) er
 		"text": info.DBConf.Text, "path": info.DBConf.Path, "applied_sha": nil, "applied_at": nil, "applied_text": nil}
 	switch da, err := s.core.Q.GetDBApplied(r.Context(), p.ID); {
 	case err == nil:
-		// applied_text — «Qóllaş» oynasida git dagi yangi matn bilan diff uçun.
+		// applied_text — «Qöllaş» oynasida git dagi yangi matn bilan diff uçun.
 		dbConf["applied_sha"], dbConf["applied_at"], dbConf["applied_text"] = da.ConfSha, ts(da.AppliedAt), da.ConfText
 	case !errors.Is(err, pgx.ErrNoRows):
 		return err
@@ -311,8 +311,8 @@ func (s *Server) dbQuery(w http.ResponseWriter, r *http.Request, u core.User) er
 	return writeJSON(w, res)
 }
 
-// dbApply — admin: proyekt serverida ruxsatlarni órnatiş (şu serverdagi boşqa proyektlarning qóllangan qoidalari
-// bilan birga). sha — admin kórgan git dagi db-read.conf; agent HEAD bilan soliştiradi.
+// dbApply — admin: proyekt serverida ruxsatlarni örnatiş (şu serverdagi boşqa proyektlarning qöllangan qoidalari
+// bilan birga). sha — admin körgan git dagi db-read.conf; agent HEAD bilan soliştiradi.
 func (s *Server) dbApply(w http.ResponseWriter, r *http.Request, u core.User) error {
 	folder := r.PathValue("folder")
 	var in struct {
@@ -357,7 +357,7 @@ func (s *Server) dbApply(w http.ResponseWriter, r *http.Request, u core.User) er
 	return writeJSON(w, map[string]any{"ok": res.OK, "output": res.Output})
 }
 
-// logsApply — admin: git dagi log-read.conf ni tasdiqlaydi; loglar şundan keyin faqat şu project nomi bilan óqiladi.
+// logsApply — admin: git dagi log-read.conf ni tasdiqlaydi; loglar şundan keyin faqat şu project nomi bilan öqiladi.
 func (s *Server) logsApply(w http.ResponseWriter, r *http.Request, u core.User) error {
 	folder := r.PathValue("folder")
 	var in struct {
@@ -380,8 +380,8 @@ func (s *Server) logsApply(w http.ResponseWriter, r *http.Request, u core.User) 
 	case info.LogConf.Error != "":
 		return bad("log-read.conf xato: " + info.LogConf.Error)
 	case in.SHA != info.LogConf.SHA:
-		// Admin kórgan matn bilan qóllanadigan matn bir xil bólsin (orada AI commit qilgan bólsa — qayta kórsin).
-		return &core.Error{Status: http.StatusConflict, Code: "changed", Message: "log-read.conf orada ózgardi — sahifani yangilab, qayta kóring."}
+		// Admin körgan matn bilan qöllanadigan matn bir xil bölsin (orada AI commit qilgan bölsa — qayta körsin).
+		return &core.Error{Status: http.StatusConflict, Code: "changed", Message: "log-read.conf orada özgardi — sahifani yangilab, qayta köring."}
 	}
 	if err := s.core.Q.SetLogApplied(r.Context(), db.SetLogAppliedParams{ProjectID: p.ID, LogProject: info.LogProject,
 		ConfSha: info.LogConf.SHA, AppliedBy: pgtype.Int8{Int64: u.ID, Valid: true}}); err != nil {
@@ -476,7 +476,7 @@ func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request, u core.
 		Name     string `json:"name"`
 		Password string `json:"password"`
 		IsAdmin  bool   `json:"is_admin"`
-		// Projects — ruxsat beriladigan proyektlar (admin qóşganlardan, folder).
+		// Projects — ruxsat beriladigan proyektlar (admin qöşganlardan, folder).
 		Projects []string `json:"projects"`
 	}
 	if err := readJSON(r, &in); err != nil {
@@ -521,7 +521,7 @@ func (s *Server) adminCreateUser(w http.ResponseWriter, r *http.Request, u core.
 	return writeJSON(w, map[string]any{"id": row.ID})
 }
 
-// setUserProjects — user ning proyekt ruxsatlari: eskilari óçadi, berilganlari (takrorsiz) qóşiladi; admin qóşmagan
+// setUserProjects — user ning proyekt ruxsatlari: eskilari öçadi, berilganlari (takrorsiz) qöşiladi; admin qöşmagan
 // proyekt — rad (tranzaksiya içida çaqiriladi).
 func setUserProjects(ctx context.Context, q *db.Queries, userID int64, folders []string) ([]string, error) {
 	uniq := []string{}
@@ -542,12 +542,12 @@ func setUserProjects(ctx context.Context, q *db.Queries, userID int64, folders [
 		return nil, err
 	}
 	if int(n) != len(uniq) {
-		return nil, bad("Proyekt topilmadi — faqat admin qóşgan proyektlarni tanlang.")
+		return nil, bad("Proyekt topilmadi — faqat admin qöşgan proyektlarni tanlang.")
 	}
 	return uniq, nil
 }
 
-// adminSetUserProjects — user qaysi proyektlarga kira oladi (panel va MCP — core.Project şu ro'yxat bo'yiça).
+// adminSetUserProjects — user qaysi proyektlarga kira oladi (panel va MCP — core.Project şu röyxat böyiça).
 func (s *Server) adminSetUserProjects(w http.ResponseWriter, r *http.Request, u core.User) error {
 	id, err := pathID(r)
 	if err != nil {
@@ -602,7 +602,7 @@ func (s *Server) adminUpdateUser(w http.ResponseWriter, r *http.Request, u core.
 		return err
 	}
 	if id == u.ID && ((in.IsAdmin != nil && !*in.IsAdmin) || (in.Blocked != nil && *in.Blocked)) {
-		return bad("Ózingizni admin dan olib taşlay yoki bloklay olmaysiz.")
+		return bad("Özingizni admin dan olib taşlay yoki bloklay olmaysiz.")
 	}
 	if in.Name != nil {
 		n := strings.TrimSpace(*in.Name)
@@ -680,7 +680,7 @@ func (s *Server) adminScan(w http.ResponseWriter, r *http.Request, u core.User) 
 	for _, f := range fs.Folders {
 		out = append(out, map[string]any{"folder": f, "added": added[f], "server": server(f)})
 	}
-	// Papkasi óçirilgan, lekin bazada qolgan proyektlar ham kórinsin (óçirişi uçun).
+	// Papkasi öçirilgan, lekin bazada qolgan proyektlar ham körinsin (öçirişi uçun).
 	for _, p := range ps {
 		if !slices.Contains(fs.Folders, p.Folder) {
 			out = append(out, map[string]any{"folder": p.Folder, "added": true, "missing": true, "server": server(p.Folder)})
@@ -793,8 +793,8 @@ func (s *Server) adminDev(w http.ResponseWriter, r *http.Request, u core.User) e
 	return writeJSON(w, out)
 }
 
-// adminStatus — tizim holati: backend→agent aloqasi, agentning óz tekşiruvlari va skriptlar papkasi. Agent işlamasa
-// ham 200 (sahifa sababni kórsatadi; scripts — null).
+// adminStatus — tizim holati: backend→agent aloqasi, agentning öz tekşiruvlari va skriptlar papkasi. Agent işlamasa
+// ham 200 (sahifa sababni körsatadi; scripts — null).
 func (s *Server) adminStatus(w http.ResponseWriter, r *http.Request, u core.User) error {
 	out := map[string]any{"agent_ok": true, "agent_error": "", "checks": []agentapi.Check{}, "scripts": nil}
 	h, err := s.core.Agent.Health(r.Context())

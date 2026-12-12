@@ -1,12 +1,12 @@
 #!/bin/sh
-# Uçala image ni (backend, agent — şu repo HEAD; web — ../lens-web HEAD) yiǵib PC registry ga yozadi:
-#   127.0.0.1:5000/slens/{backend,agent,web}:<git sha 12>. Repolar toza va push qilingan bólişi şart.
-# AI ning óz tekşiruvi (image lar yiǵiladimi); shranet stegi bularni işlatmaydi — u scripts/shranet-build.sh bilan ózi yiǵadi.
+# Uçala image ni (backend, agent — şu repo HEAD; web — ../lens-web HEAD) yiğib PC registry ga yozadi:
+#   127.0.0.1:5000/slens/{backend,agent,web}:<git sha 12>. Repolar toza va push qilingan bölişi şart.
+# AI ning öz tekşiruvi (image lar yiğiladimi); shranet stegi bularni işlatmaydi — u scripts/shranet-build.sh bilan özi yiğadi.
 set -eu
 cd "$(dirname "$0")/.."
 reg=127.0.0.1:5000/slens
 for d in . ../lens-web; do
-	[ -z "$(git -C "$d" status --porcelain)" ] || { echo "$d: commit qilinmagan ózgariş bor" >&2; exit 1; }
+	[ -z "$(git -C "$d" status --porcelain)" ] || { echo "$d: commit qilinmagan özgariş bor" >&2; exit 1; }
 done
 tag=$(git rev-parse --short=12 HEAD)
 wtag=$(git -C ../lens-web rev-parse --short=12 HEAD)

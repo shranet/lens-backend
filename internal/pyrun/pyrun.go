@@ -1,5 +1,5 @@
 // Package pyrun — python_run: AI yuborgan Python kodi bir martalik konteynerda (tarmoqsiz) işlaydi; prod bazaga
-// faqat agent proksisi orqali (unix socket, har so'rov db_query qoidalaridan ótadi). Bu paket — image va limitlar.
+// faqat agent proksisi orqali (unix socket, har sörov db_query qoidalaridan ötadi). Bu paket — image va limitlar.
 package pyrun
 
 import (
@@ -15,15 +15,15 @@ const (
 	Timeout = 2 * time.Minute
 	// MaxCode — kod hajmi (bayt).
 	MaxCode = 20 << 10
-	// MaxQueries — bitta işda so'rovlar.
+	// MaxQueries — bitta işda sörovlar.
 	MaxQueries = 50
-	// MaxRows — bitta so'rovda qatorlar.
+	// MaxRows — bitta sörovda qatorlar.
 	MaxRows = 100_000
-	// MaxCell — bitta qiymat (belgi); uzunrog'i qirqiladi.
+	// MaxCell — bitta qiymat (belgi); uzunroği qirqiladi.
 	MaxCell = 10_000
-	// MaxQueryBytes — bitta so'rov natijasi (JSON).
+	// MaxQueryBytes — bitta sörov natijasi (JSON).
 	MaxQueryBytes = 32 << 20
-	// MaxTotalBytes — bitta işdagi hamma so'rovlar.
+	// MaxTotalBytes — bitta işdagi hamma sörovlar.
 	MaxTotalBytes = 50 << 20
 	// MaxStdout, MaxStderr — AI ga qaytadigan çiqiş.
 	MaxStdout = 32 << 10
@@ -55,7 +55,7 @@ func BuildFiles() map[string]string {
 	return map[string]string{"Dockerfile": dockerfile, "slens.py": helper}
 }
 
-// Image — image nomi (Dockerfile yoki yordamçi ózgarsa — yangi teg).
+// Image — image nomi (Dockerfile yoki yordamçi özgarsa — yangi teg).
 func Image() string {
 	h := sha256.Sum256([]byte(dockerfile + "\x00" + helper))
 	return imageRepo + ":" + hex.EncodeToString(h[:])[:12]

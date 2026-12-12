@@ -2,7 +2,7 @@
   "name": "lens-ide",
   "publisher": "lens",
   "displayName": "lens: JetBrains uslubi",
-  "description": "lens dev konteyneri (lens-docs/38): JetBrains ga yaqin standart sozlamalar, faqat ózgargan repolar kórinadigan Commit oynasi va Android Studio dagi Android kórinişi.",
+  "description": "lens dev konteyneri (lens-docs/38): JetBrains ga yaqin standart sozlamalar, faqat özgargan repolar körinadigan Commit oynasi va Android Studio dagi Android körinişi.",
   "version": "1.0.0",
   "license": "UNLICENSED",
   "engines": {
@@ -52,7 +52,7 @@
       },
       {
         "id": "mutable",
-        "description": "Kotlin: var xossa/ózgaruvçi (KOTLIN_MUTABLE_VARIABLE — tagiga çiziq)"
+        "description": "Kotlin: var xossa/özgaruvçi (KOTLIN_MUTABLE_VARIABLE — tagiga çiziq)"
       },
       {
         "id": "extension",
@@ -143,7 +143,7 @@
       "lens-commit": [
         {
           "id": "lens.changes",
-          "name": "Ózgarişlar"
+          "name": "Özgarişlar"
         }
       ],
       "explorer": [
@@ -159,12 +159,12 @@
     "viewsWelcome": [
       {
         "view": "lens.changes",
-        "contents": "Ózgariş yóq: barça repolar toza.",
+        "contents": "Özgariş yöq: barça repolar toza.",
         "when": "isWorkspaceTrusted"
       },
       {
         "view": "lens.changes",
-        "contents": "Papkaga hali işonilmagan (Restricted Mode): git óçiq.\n[Papkaga işoniş](command:workbench.trust.manage)",
+        "contents": "Papkaga hali işonilmagan (Restricted Mode): git öçiq.\n[Papkaga işoniş](command:workbench.trust.manage)",
         "when": "!isWorkspaceTrusted"
       }
     ],
@@ -205,22 +205,22 @@
       },
       {
         "command": "lens.mobile.toggle",
-        "title": "Mobil rejim (yoqiş/óçiriş)",
+        "title": "Mobil rejim (yoqiş/öçiriş)",
         "icon": "$(device-mobile)"
       },
       {
         "command": "lens.changes.previous",
-        "title": "Oldingi ózgargan fayl",
+        "title": "Oldingi özgargan fayl",
         "icon": "$(arrow-left)"
       },
       {
         "command": "lens.changes.next",
-        "title": "Keyingi ózgargan fayl",
+        "title": "Keyingi özgargan fayl",
         "icon": "$(arrow-right)"
       },
       {
         "command": "lens.changes.toggleView",
-        "title": "Ózgarişlar róyxati (oçiş/yopiş)",
+        "title": "Özgarişlar röyxati (oçiş/yopiş)",
         "icon": "$(list-tree)"
       },
       {
@@ -230,7 +230,7 @@
       },
       {
         "command": "lens.changes.showTests",
-        "title": "Testlarni kórsatiş",
+        "title": "Testlarni körsatiş",
         "icon": "$(eye)"
       },
       {
@@ -240,7 +240,7 @@
       },
       {
         "command": "lens.android.reveal",
-        "title": "Explorer da kórsatiş"
+        "title": "Explorer da körsatiş"
       }
     ],
     "menus": {

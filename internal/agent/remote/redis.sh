@@ -1,5 +1,5 @@
 # shellcheck shell=bash disable=SC2034,SC2154
-# Server tomoni: Redis holatini óqiş uçun (logs.sh redis_holati). Admin paroli REDIS_ADMIN_FAYLI da (root 600).
+# Server tomoni: Redis holatini öqiş uçun (logs.sh redis_holati). Admin paroli REDIS_ADMIN_FAYLI da (root 600).
 # Ulaniş usulini (redis_cli) redis_host.sh beradi.
 REDIS_ADMIN_FAYLI=/etc/redis/deploy-admin.pass
 

@@ -1,5 +1,5 @@
-// Package analyst — proyekt bo'yiça savolga kodni óqib javob beradigan tahlilçi (claude -p, sandbox konteyner):
-// filtrlangan nusxa (sirlar kirmaydi), image, natijani tozalaş. Kod hech qaçon tahlilçidan taşqariga çiqmaydi.
+// Package analyst — proyekt böyiça savolga kodni öqib javob beradigan tahlilçi (claude -p, sandbox konteyner):
+// filtrlangan nusxa (sirlar kirmaydi), image, natijani tozalaş. Kod heç qaçon tahlilçidan taşqariga çiqmaydi.
 package analyst
 
 import (
@@ -8,14 +8,14 @@ import (
 	"strings"
 )
 
-// IgnoreFile — docs repo ildizidagi proyekt róyxati (gitignore kabi, proyekt papkasi ildiziga nisbatan).
+// IgnoreFile — docs repo ildizidagi proyekt röyxati (gitignore kabi, proyekt papkasi ildiziga nisbatan).
 const IgnoreFile = ".slensignore"
 
 // MaxIgnoreSize — .slensignore hajmi çegarasi.
 const MaxIgnoreSize = 64 << 10
 
-// defaultPatterns — har proyektda nusxaga kirmaydi (proyekt róyxati faqat qóşadi, bularni oça olmaydi): sirlar,
-// kalitlar, baza dumplari, AI sozlamalari (tokenlar bólişi mumkin), git tarixi, katta keşlar.
+// defaultPatterns — har proyektda nusxaga kirmaydi (proyekt röyxati faqat qöşadi, bularni oça olmaydi): sirlar,
+// kalitlar, baza dumplari, AI sozlamalari (tokenlar bölişi mumkin), git tarixi, katta keşlar.
 var defaultPatterns = []string{
 	".git/", ".env", ".env.*", "*.env", ".envrc", "secrets/", ".secrets/", "secret/", "credentials*", "*.credentials",
 	"*.pem", "*.key", "*.p12", "*.pfx", "*.jks", "*.keystore", "*.kdbx", "*.gpg", "*.asc", "*.ovpn",
@@ -26,7 +26,7 @@ var defaultPatterns = []string{
 	"node_modules/", ".venv/", "venv/", "__pycache__/", ".gradle/", ".dart_tool/", ".next/", ".nuxt/", ".cache/",
 }
 
-// allowedNames — standart róyxatga tuşsa ham kiradigan namuna fayllar (sir emas, ózgaruvçi nomlari kórinadi).
+// allowedNames — standart röyxatga tuşsa ham kiradigan namuna fayllar (sir emas, özgaruvçi nomlari körinadi).
 var allowedNames = map[string]bool{".env.example": true, ".env.sample": true, ".env.dist": true, ".env.template": true}
 
 // rule — bitta qoida: anchored — "/" bilan (ildizdan), aks holda istalgan çuqurlikdagi nom; dirOnly — "/" bilan tugagan.
@@ -36,7 +36,7 @@ type rule struct {
 	dirOnly  bool
 }
 
-// Matcher — nusxaga kirmaydigan yóllar.
+// Matcher — nusxaga kirmaydigan yöllar.
 type Matcher struct{ rules []rule }
 
 // Default — faqat standart qoidalar.
@@ -51,7 +51,7 @@ func Default() *Matcher {
 // ParseIgnore — standart qoidalar + proyekt matni. Xato qator (sintaksis) — butun fayl rad etiladi.
 func ParseIgnore(text string) (*Matcher, error) {
 	if len(text) > MaxIgnoreSize {
-		return nil, fmt.Errorf("%s juda katta (%d bayt, kópi bilan %d)", IgnoreFile, len(text), MaxIgnoreSize)
+		return nil, fmt.Errorf("%s juda katta (%d bayt, köpi bilan %d)", IgnoreFile, len(text), MaxIgnoreSize)
 	}
 	m := &Matcher{}
 	for _, p := range defaultPatterns {
@@ -67,7 +67,7 @@ func ParseIgnore(text string) (*Matcher, error) {
 			continue
 		}
 		if strings.HasPrefix(line, "!") {
-			return nil, fmt.Errorf("%d-qator: «!» (qayta qóşiş) yóq — róyxat faqat yashiradi", i+1)
+			return nil, fmt.Errorf("%d-qator: «!» (qayta qöşiş) yöq — röyxat faqat yashiradi", i+1)
 		}
 		r, err := parseRule(line)
 		if err != nil {
@@ -89,7 +89,7 @@ func parseRule(p string) (rule, error) {
 	r.segs = strings.Split(p, "/")
 	for _, s := range r.segs {
 		if s == "" || s == "." || s == ".." {
-			return r, fmt.Errorf("yaroqsiz qoida (bóş, . yoki .. qism)")
+			return r, fmt.Errorf("yaroqsiz qoida (böş, . yoki .. qism)")
 		}
 		if s == "**" {
 			continue
@@ -122,7 +122,7 @@ func (m *Matcher) Ignored(rel string, isDir bool) bool {
 	return false
 }
 
-// matchSegs — naqş qismlari yól qismlariga ("**" — 0 yoki kóp qism).
+// matchSegs — naqş qismlari yöl qismlariga ("**" — 0 yoki köp qism).
 func matchSegs(pat, segs []string) bool {
 	if len(pat) == 0 {
 		return len(segs) == 0

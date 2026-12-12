@@ -5,78 +5,78 @@ Panel API va MCP (`cmd/lens`), serverlar va dev konteynerlar bilan işlaydigan a
 
 ## Işga tuşiriş (owner, shranet terminali)
 
-Image larni **shranet ózi yiǵadi** (`scripts/shranet-build.sh`): AI (claude) yiǵgan image ga işonilmaydi — agent
-prod serverlarga root kiradi. Stek AI tega olmaydigan `~/.config/slens/deploy` dan (compose.yaml — kórib çiqilgan
+Image larni **shranet özi yiğadi** (`scripts/shranet-build.sh`): AI (claude) yiğgan image ga işonilmaydi — agent
+prod serverlarga root kiradi. Stek AI tega olmaydigan `~/.config/slens/deploy` dan (compose.yaml — körib çiqilgan
 commit dan, `.env`) işlaydi.
 
 ```bash
-# bir marta: skriptni óqib çiqing va órnating (proyektlar papkasidan işga tuşmaydi — u yer AI niki)
+# bir marta: skriptni öqib çiqing va örnating (proyektlar papkasidan işga tuşmaydi — u yer AI niki)
 install -D -m 755 ~/projects/shranet-lens/lens-backend/scripts/shranet-build.sh ~/.local/bin/slens-build
-# birinçi marta .env (keyin skript uni ~/.config/slens/deploy ga kóçiradi):
+# birinçi marta .env (keyin skript uni ~/.config/slens/deploy ga köçiradi):
 cd ~/projects/shranet-lens/lens-backend && cp env.example .env && chmod 600 .env
 sed -i "s/^POSTGRES_PASSWORD=.*/POSTGRES_PASSWORD=$(openssl rand -hex 24)/" .env
-# serverda bajariladigan skriptlar (avval farqini kóring: «Skriptlar» sahifasi yoki diff):
+# serverda bajariladigan skriptlar (avval farqini köring: «Skriptlar» sahifasi yoki diff):
 diff -ru ~/.config/slens/scripts ~/projects/shranet-lens/lens-backend/internal/agent/remote
 install -d -m 755 ~/.config/slens/scripts && install -m 644 ~/projects/shranet-lens/lens-backend/internal/agent/remote/*.sh ~/.config/slens/scripts/
-# har yangilaş: ózgarişlarni kórsatadi, tasdiqdan keyin yiǵadi va işga tuşiradi
+# har yangilaş: özgarişlarni körsatadi, tasdiqdan keyin yiğadi va işga tuşiradi
 slens-build
-# birinçi admin (parol sóraladi, ekranda kórinmaydi):
+# birinçi admin (parol söraladi, ekranda körinmaydi):
 cd ~/.config/slens/deploy && read -rsp 'Parol: ' P; echo; printf '%s\n' "$P" | docker compose exec -T backend lens admin create --login shranet --name Shranet; unset P
 ```
 
-Panel: `https://long.uz` (PVDS, «Internetdan: panel va MCP»). Keyin: Admin → Serverlar → server qóşiş va «Tekşiriş» (host kaliti
-barmoq izini tasdiqlaş), Proyektlar → «Hammasini qóşiş» va har proyektga server, Userlar → yangi user, proyektga
+Panel: `https://long.uz` (PVDS, «Internetdan: panel va MCP»). Keyin: Admin → Serverlar → server qöşiş va «Tekşiriş» (host kaliti
+barmoq izini tasdiqlaş), Proyektlar → «Hammasini qöşiş» va har proyektga server, Userlar → yangi user, proyektga
 biriktiriş.
 
-Kerak bóladi:
+Kerak böladi:
 - shranet ning `~/.ssh` ida prod serverlarga root kaliti (faqat şaxsiy kalit; host kalitlari slens bazasida, `known_hosts`
   işlatilmaydi);
 - `~/.config/slens/scripts` — serverda bajariladigan skriptlar (pastda);
-- proyektlar: `~/projects` (bindfs kózgusi `/srv/data/claude/projects`, `mirror=shranet`) — rootless docker içida guruh ruxsati işlamaydi;
-- rootless docker socket `/run/user/1000/docker.sock` (boşqa joyda bólsa — `XDG_RUNTIME_DIR`).
+- proyektlar: `~/projects` (bindfs közgusi `/srv/data/claude/projects`, `mirror=shranet`) — rootless docker içida guruh ruxsati işlamaydi;
+- rootless docker socket `/run/user/1000/docker.sock` (boşqa joyda bölsa — `XDG_RUNTIME_DIR`).
 
 ## Internetdan: panel va MCP (long.uz)
 
-Panel va MCP — `https://long.uz` (PVDS → tunnel → long-router → web, Tailscale IP dagi port; himoya — slens ning óz
+Panel va MCP — `https://long.uz` (PVDS → tunnel → long-router → web, Tailscale IP dagi port; himoya — slens ning öz
 logini va OAuth tokeni). Tailscale faqat dev konteynerlar uçun (IDE portlari 26000–26999).
 
-Ulaniş (Client ID/Secret bóş — dinamik róyxatdan ótiş): user long.uz ga kiradi, keyin
+Ulaniş (Client ID/Secret böş — dinamik röyxatdan ötiş): user long.uz ga kiradi, keyin
 - claude.ai, Claude Desktop, mobil: Settings → Connectors → «Add custom connector» → `https://long.uz/mcp`;
 - Claude Code: `claude mcp add --transport http slens https://long.uz/mcp` → `/mcp` → Authenticate;
-brauzerda «Ruxsat beriş». MCP sórovlarini keyin Claude serveri token bilan yuboradi.
+brauzerda «Ruxsat beriş». MCP sörovlarini keyin Claude serveri token bilan yuboradi.
 
 ## Serverlar
 
-Admin «Serverlar» sahifasida qóşadi: nom, IPv4, SSH port. Proyektga kópi bilan bitta server, serverda kóp proyekt;
+Admin «Serverlar» sahifasida qöşadi: nom, IPv4, SSH port. Proyektga köpi bilan bitta server, serverda köp proyekt;
 db-read va log-read proyekt serveriga ulanadi (`deploy/targets/*.json` va conf lardagi `server` qatori işlatilmaydi).
 
 - **Host kaliti:** «Tekşiriş» — agent `ssh-keyscan` qiladi, admin barmoq izini serverdagi `ssh-keygen -lf
   /etc/ssh/ssh_host_ed25519_key.pub` bilan soliştirib tasdiqlaydi. Tasdiqlanmagan serverga agent ulanmaydi
   (`server_unverified`). Har ulanişda agent vaqtinçalik `known_hosts` yozadi (`StrictHostKeyChecking=yes`,
   `GlobalKnownHostsFile=/dev/null`).
-- IP yoki port ózgarsa — host kaliti óçadi, şu serverdagi proyektlarning qóllangan db-read/log-read lari ham óçadi;
-  proyekt serveri ózgarsa — óşa proyektniki óçadi (qayta «Qóllaş»).
+- IP yoki port özgarsa — host kaliti öçadi, şu serverdagi proyektlarning qöllangan db-read/log-read lari ham öçadi;
+  proyekt serveri özgarsa — öşa proyektniki öçadi (qayta «Qöllaş»).
 
 ## Skriptlar
 
-Serverga `ssh root@ip bash -s` orqali matn yuboriladi (maʼlumot base64 ózgaruvçilarda, serverda heç narsa
+Serverga `ssh root@ip bash -s` orqali matn yuboriladi (maʼlumot base64 özgaruvçilarda, serverda heç narsa
 saqlanmaydi). Agent faqat `AGENT_SCRIPTS_DIR` (compose: `~/.config/slens/scripts` → `/scripts`, ro) dagi fayllarni
-işlatadi va har çaqiruvda qayta óqiydi; `internal/agent/remote/*.sh` (binarga qóşilgan) — faqat soliştiriş uçun namuna.
-AI kodni ózgartirsa ham owner kóçirmagunça serverda eski matn işlaydi. «Tizim holati» farqni (`diff -u`) kórsatadi.
+işlatadi va har çaqiruvda qayta öqiydi; `internal/agent/remote/*.sh` (binarga qöşilgan) — faqat soliştiriş uçun namuna.
+AI kodni özgartirsa ham owner köçirmagunça serverda eski matn işlaydi. «Tizim holati» farqni (`diff -u`) körsatadi.
 
 ```bash
-diff -ru ~/.config/slens/scripts ~/projects/shranet-lens/lens-backend/internal/agent/remote   # kórib çiqiş
+diff -ru ~/.config/slens/scripts ~/projects/shranet-lens/lens-backend/internal/agent/remote   # körib çiqiş
 install -d -m 755 ~/.config/slens/scripts && install -m 644 ~/projects/shranet-lens/lens-backend/internal/agent/remote/*.sh ~/.config/slens/scripts/
 ```
 
-Fayl yóq bólsa sórov `scripts_missing` bilan rad etiladi (qayta işga tuşiriş kerak emas).
+Fayl yöq bölsa sörov `scripts_missing` bilan rad etiladi (qayta işga tuşiriş kerak emas).
 
 ## Prod baza paroli (10 daqiqa)
 
-`deploy_readonly` rolida doimiy parol yóq: «Qóllaş» rolni `PASSWORD NULL` bilan yaratadi (mavjud rol paroliga
-tegmaydi). Har sórovdan oldin agent `cmd_readonly_session` bilan yangi parol oladi (`openssl rand -hex 24`,
-`VALID UNTIL` hozir + 10 daqiqa, SQL server logiga tuşmaydi), RAM da server başiga 9 daqiqa saqlaydi. «Qóllaş» dan
-keyin keş óçadi (ruxsatlar sinovi vaqtinçalik 2 daqiqalik parol qóyadi).
+`deploy_readonly` rolida doimiy parol yöq: «Qöllaş» rolni `PASSWORD NULL` bilan yaratadi (mavjud rol paroliga
+tegmaydi). Har sörovdan oldin agent `cmd_readonly_session` bilan yangi parol oladi (`openssl rand -hex 24`,
+`VALID UNTIL` hozir + 10 daqiqa, SQL server logiga tuşmaydi), RAM da server başiga 9 daqiqa saqlaydi. «Qöllaş» dan
+keyin keş öçadi (ruxsatlar sinovi vaqtinçalik 2 daqiqalik parol qöyadi).
 
 ## Servislar
 
@@ -84,23 +84,23 @@ keyin keş óçadi (ruxsatlar sinovi vaqtinçalik 2 daqiqalik parol qóyadi).
 |---|---|---|
 | `postgres` | postgres:18.6 | lens bazasi (volume `slens_pgdata`) |
 | `backend` | slens/backend | `/api`, `/mcp`; migratsiyalar işga tuşganda |
-| `agent` | slens/agent | `~/.ssh` (ro), `~/.config/slens/scripts` (ro), proyektlar (ro), docker socket; volume `slens-state` (IDE tóplamlari, SSH kalitlari, dev holati) |
+| `agent` | slens/agent | `~/.ssh` (ro), `~/.config/slens/scripts` (ro), proyektlar (ro), docker socket; volume `slens-state` (IDE töplamlari, SSH kalitlari, dev holati) |
 | `web` | slens/web | `../lens-web`; `${LENS_BIND}:${LENS_PORT}` → 8080 |
 
 Dev konteynerlar: `slens-dev-<user>.<papka>` (`docker ps --filter label=uz.shranet.slens.dev`), `/workspace` — proyekt
 papkasi (bind), volume i `…_home`; image lar `slens-dev/devbox:<hash>`. IDE porti 26000–26999 (faqat `DEV_HOST_IP` da),
-SSH yóq.
+SSH yöq.
 
 ## Işlab çiqiş
 
-- `scripts/shranet-build.sh` — shranet uçun: toza klon, ózgarişlarni kórsatiş, tasdiq, yiǵiş (`local/slens/*`),
+- `scripts/shranet-build.sh` — shranet uçun: toza klon, özgarişlarni körsatiş, tasdiq, yiğiş (`local/slens/*`),
   `~/.config/slens/deploy` dan işga tuşiriş (yuqorida).
-- `scripts/release.sh` — AI ning óz tekşiruvi (image lar yiǵiladimi, PC registry `127.0.0.1:5000`); shranet stegi
+- `scripts/release.sh` — AI ning öz tekşiruvi (image lar yiğiladimi, PC registry `127.0.0.1:5000`); shranet stegi
   bu image larni işlatmaydi.
 
 - `scripts/test.sh` — gofmt, migratsiya, `go vet`, `go test -race` vaqtinçalik postgres:18.6 bilan (konteyner va
-  tarmoq oxirida óçadi). Bitta test: `scripts/test.sh -run TestAuth ./internal/web`.
+  tarmoq oxirida öçadi). Bitta test: `scripts/test.sh -run TestAuth ./internal/web`.
 - sqlc: `docker run --rm --network none -v "$PWD":/src -w /src sqlc/sqlc:1.31.1 generate` (`queries/` → `internal/db`).
 - `internal/agent/remote/*.sh` — ruvex-deploy `lib/remote` (VDS qismi) va buyruqlar tanalari nusxasi (namuna; serverda
-  owner kóçirgan nusxa işlaydi, «Skriptlar»); `internal/devspec` —
-  ruvex-lens devbox `helper/devspec` nusxasi (`ide-defaults.json` qóşilgan).
+  owner köçirgan nusxa işlaydi, «Skriptlar»); `internal/devspec` —
+  ruvex-lens devbox `helper/devspec` nusxasi (`ide-defaults.json` qöşilgan).

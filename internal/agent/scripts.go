@@ -23,16 +23,16 @@ const (
 	maxScript = 1 << 20
 )
 
-// scriptNameRE — kórib çiqiş sahifasi faqat şu nomlarni óqiydi (yól ajratgiç, nuqta bilan boşlaniş yóq).
+// scriptNameRE — körib çiqiş sahifasi faqat şu nomlarni öqiydi (yöl ajratgiç, nuqta bilan boşlaniş yöq).
 var scriptNameRE = regexp.MustCompile(`^[a-z0-9_]+\.sh$`)
 
-// scriptRoles — har fayl nima uçun kerak (owner kórib çiqişda: qaysi tugma qaysi skriptni işlatadi).
+// scriptRoles — har fayl nima uçun kerak (owner körib çiqişda: qaysi tugma qaysi skriptni işlatadi).
 var scriptRoles = map[string]string{
-	"cmd_server_check.sh":     "Serverlar → «Ulaniş»: OS, root, PostgreSQL, docker, Redis, deploy_readonly holati (faqat óqiydi)",
-	"cmd_readonly_set.sh":     "db-read «Qóllaş» 1-qadam: deploy_readonly rolini parolsiz yaratadi/tiklaydi",
-	"cmd_readonly_grants.sh":  "db-read «Qóllaş» 2-qadam: pg_hba bloki va ustun darajasidagi GRANT",
-	"cmd_readonly_session.sh": "Har DB sórovi oldidan: 10 daqiqalik parol (VALID UNTIL)",
-	"cmd_logs_read.sh":        "Loglar / prod_logs: manbalarni óqiydi, sirlarni maskalaydi",
+	"cmd_server_check.sh":     "Serverlar → «Ulaniş»: OS, root, PostgreSQL, docker, Redis, deploy_readonly holati (faqat öqiydi)",
+	"cmd_readonly_set.sh":     "db-read «Qöllaş» 1-qadam: deploy_readonly rolini parolsiz yaratadi/tiklaydi",
+	"cmd_readonly_grants.sh":  "db-read «Qöllaş» 2-qadam: pg_hba bloki va ustun darajasidagi GRANT",
+	"cmd_readonly_session.sh": "Har DB sörovi oldidan: 10 daqiqalik parol (VALID UNTIL)",
+	"cmd_logs_read.sh":        "Loglar / prod_logs: manbalarni öqiydi, sirlarni maskalaydi",
 	"base.sh":                 "Umumiy yordamçilar (hamma buyruqlar)",
 	"pg.sh":                   "PostgreSQL: deploy_readonly roli, pg_hba, GRANT",
 	"pg_host.sh":              "Host dagi PostgreSQL ga ulaniş (psql)",
@@ -42,8 +42,8 @@ var scriptRoles = map[string]string{
 	"redis_host.sh":           "Host dagi Redis ga ulaniş",
 }
 
-// scripts — har fayl holati: namunada bor, papkada yóq — missing; farq — differs (diff bilan); papkada ortiqça —
-// extra. Tartib — nom bóyiça.
+// scripts — har fayl holati: namunada bor, papkada yöq — missing; farq — differs (diff bilan); papkada ortiqça —
+// extra. Tartib — nom böyiça.
 func (a *Agent) scripts(ctx context.Context) agentapi.Scripts {
 	res := agentapi.Scripts{Dir: a.cfg.ScriptsDir, Files: []agentapi.ScriptFile{}}
 	embedded, _ := fs.Glob(remoteFS, "remote/*")
@@ -77,9 +77,9 @@ func (a *Agent) scripts(ctx context.Context) agentapi.Scripts {
 }
 
 // script — bitta fayl: papkadagi va namunadagi matn, holat va diff. Nom — scriptNameRE va ikki tomondan birida bor
-// bólişi kerak, aks holda not_found.
+// bölişi kerak, aks holda not_found.
 func (a *Agent) script(ctx context.Context, name string) (agentapi.ScriptDetail, error) {
-	notFound := failure(agentapi.CodeNotFound, "Bunday skript yóq.")
+	notFound := failure(agentapi.CodeNotFound, "Bunday skript yöq.")
 	if !scriptNameRE.MatchString(name) {
 		return agentapi.ScriptDetail{}, notFound
 	}
@@ -119,7 +119,7 @@ func (a *Agent) script(ctx context.Context, name string) (agentapi.ScriptDetail,
 	return d, nil
 }
 
-// readLimited — fayl boşi, kópi bilan limit bayt.
+// readLimited — fayl boşi, köpi bilan limit bayt.
 func readLimited(path string, limit int64) ([]byte, error) {
 	f, err := os.Open(path)
 	if err != nil {
@@ -131,7 +131,7 @@ func readLimited(path string, limit int64) ([]byte, error) {
 	return b.Bytes(), err
 }
 
-// unifiedDiff — `diff -u namuna papka` (busybox yoki GNU diff), kópi bilan maxDiff bayt.
+// unifiedDiff — `diff -u namuna papka` (busybox yoki GNU diff), köpi bilan maxDiff bayt.
 func unifiedDiff(ctx context.Context, name string, want []byte, have string) string {
 	dir, err := os.MkdirTemp("", "slens-diff-")
 	if err != nil {
@@ -173,7 +173,7 @@ func (a *Agent) scriptsCheck(ctx context.Context) agentapi.Check {
 	}
 	var parts []string
 	if len(missing) > 0 {
-		parts = append(parts, "yóq: "+strings.Join(missing, ", "))
+		parts = append(parts, "yöq: "+strings.Join(missing, ", "))
 	}
 	if len(differs) > 0 {
 		parts = append(parts, "farq qiladi: "+strings.Join(differs, ", "))
@@ -183,6 +183,6 @@ func (a *Agent) scriptsCheck(ctx context.Context) agentapi.Check {
 		return c
 	}
 	c.OK = false
-	c.Detail = a.cfg.ScriptsDir + ": " + strings.Join(parts, "; ") + " — «Tizim holati» dagi buyruq bilan kóçiring"
+	c.Detail = a.cfg.ScriptsDir + ": " + strings.Join(parts, "; ") + " — «Tizim holati» dagi buyruq bilan köçiring"
 	return c
 }

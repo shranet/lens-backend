@@ -1,6 +1,6 @@
 package web
 
-// MCP: db-read.conf va log-read.conf ni AI tayyorlaşi uçun — qóllanma va tekşiruv (faqat matn tahlili; serverga ulanmaydi).
+// MCP: db-read.conf va log-read.conf ni AI tayyorlaşi uçun — qöllanma va tekşiruv (faqat matn tahlili; serverga ulanmaydi).
 
 import (
 	"context"
@@ -30,7 +30,7 @@ type readConfCheckIn struct {
 }
 
 // confCheck — bitta fayl: Source — matn qayerdan (text | git | none); Git/Applied — tekşirilgan matn git dagi va admin
-// qóllagan holat bilan bir xilmi (same | differs | absent / not_applied).
+// qöllagan holat bilan bir xilmi (same | differs | absent / not_applied).
 type confCheck struct {
 	Path    string `json:"path"`
 	Source  string `json:"source"`
@@ -73,12 +73,12 @@ func (t tools) readConfCheck(ctx context.Context, req *mcp.CallToolRequest, in r
 			c.Source, text = "git", gitText
 		default:
 			c.Source, c.Applied = "none", "not_applied"
-			c.Report = readconf.Report{Error: "fayl yóq: docs repoda commit qilinmagan — matnni db_read/log_read bilan bering", Warnings: []string{}}
+			c.Report = readconf.Report{Error: "fayl yöq: docs repoda commit qilinmagan — matnni db_read/log_read bilan bering", Warnings: []string{}}
 			return c, "", false
 		}
 		return c, text, true
 	}
-	// applied — admin qóllagan sha bilan soliştiriş.
+	// applied — admin qöllagan sha bilan soliştiriş.
 	applied := func(c *confCheck, text, sha string, err error) error {
 		switch {
 		case errors.Is(err, pgx.ErrNoRows):
@@ -117,11 +117,11 @@ func (t tools) readConfCheck(ctx context.Context, req *mcp.CallToolRequest, in r
 	}
 	c.Path = logPath
 	out.LogRead = c
-	out.Next = "Xato bólsa tuzatib qayta tekşiring; warnings ni kórib çiqing. git: differs/absent — faylni docs repoda commit va " +
-		"push qiling. applied: differs/not_applied — foydalanuvçiga ayting: admin panelda proyekt → Ma'lumot → «Qóllaş» bosişi " +
-		"kerak, şundan keyin kuçga kiradi. Qóllanma — read_conf_guide."
+	out.Next = "Xato bölsa tuzatib qayta tekşiring; warnings ni körib çiqing. git: differs/absent — faylni docs repoda commit va " +
+		"push qiling. applied: differs/not_applied — foydalanuvçiga ayting: admin panelda proyekt → Ma'lumot → «Qöllaş» bosişi " +
+		"kerak, şundan keyin kuçga kiradi. Qöllanma — read_conf_guide."
 	if info.DocsRepo == "" {
-		out.Next = "Proyektda docs repo (*-docs, *docs yoki papkaning ózi) topilmadi — fayllar docs reponing deploy/ papkasida yoki ildizida bólişi kerak. " + out.Next
+		out.Next = "Proyektda docs repo (*-docs, *docs yoki papkaning özi) topilmadi — fayllar docs reponing deploy/ papkasida yoki ildizida bölişi kerak. " + out.Next
 	}
 	return nil, out, nil
 }

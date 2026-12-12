@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-// TestReadRequirements — pip fayllari faqat proyekt papkasidan (symlink bilan taşqariga çiqib bólmaydi), tekşiruv bilan.
+// TestReadRequirements — pip fayllari faqat proyekt papkasidan (symlink bilan taşqariga çiqib bölmaydi), tekşiruv bilan.
 func TestReadRequirements(t *testing.T) {
 	dir, out := t.TempDir(), t.TempDir()
 	_ = os.MkdirAll(filepath.Join(dir, "app"), 0o755)
@@ -20,9 +20,9 @@ func TestReadRequirements(t *testing.T) {
 		t.Fatalf("%v %v", reqs, err)
 	}
 	if reqs, err := readRequirements(dir, nil); err != nil || reqs != nil {
-		t.Fatalf("bóş: %v %v", reqs, err)
+		t.Fatalf("böş: %v %v", reqs, err)
 	}
-	for p, frag := range map[string]string{"yoq.txt": "óqilmadi", "bad.txt": "bad.txt:1", "link.txt": "óqilmadi"} {
+	for p, frag := range map[string]string{"yoq.txt": "öqilmadi", "bad.txt": "bad.txt:1", "link.txt": "öqilmadi"} {
 		if _, err := readRequirements(dir, []string{p}); err == nil || !strings.Contains(err.Error(), frag) {
 			t.Errorf("%s: %v", p, err)
 		}

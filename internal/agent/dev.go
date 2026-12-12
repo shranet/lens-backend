@@ -1,9 +1,9 @@
 package agent
 
-// Dev konteynerlar: har (user, proyekt) — alohida konteyner; /workspace — proyekt papkasining ózi (bind), /root va
+// Dev konteynerlar: har (user, proyekt) — alohida konteyner; /workspace — proyekt papkasining özi (bind), /root va
 // sshd host kaliti — volume lar.
-// Image va IDE tóplami — ruvex-lens devspec (devbox.sh bilan bir xil), devbox.json dan. Konteyner "docker run -d --rm":
-// tóxtasa óçadi, hamma holat volume larda qoladi. Portlar faqat DevHostIP da (Tailscale); IDE parolsiz.
+// Image va IDE töplami — ruvex-lens devspec (devbox.sh bilan bir xil), devbox.json dan. Konteyner "docker run -d --rm":
+// töxtasa öçadi, hamma holat volume larda qoladi. Portlar faqat DevHostIP da (Tailscale); IDE parolsiz.
 
 import (
 	"bufio"
@@ -90,7 +90,7 @@ func (o *devOp) tail() string {
 type devs struct {
 	mu    sync.Mutex
 	ops   map[string]*devOp
-	build sync.Mutex // bir vaqtda bitta image/tóplam qurilişi (HDD)
+	build sync.Mutex // bir vaqtda bitta image/töplam qurilişi (HDD)
 }
 
 func devName(user, folder string) string { return devPrefix + user + "." + folder }
@@ -167,7 +167,7 @@ func (a *Agent) op(name string) *devOp {
 	return o
 }
 
-// claim — nom bóyiça iş boşlanadi (boşqasi ketayotgan bólsa — band).
+// claim — nom böyiça iş boşlanadi (boşqasi ketayotgan bölsa — band).
 func (a *Agent) claim(name string) (*devOp, error) {
 	o := a.op(name)
 	o.mu.Lock()
@@ -288,7 +288,7 @@ func (a *Agent) devStart(ctx context.Context, req agentapi.DevRequest) (agentapi
 		return agentapi.DevStatus{}, err
 	}
 	if !p.info.Devbox.Present {
-		return agentapi.DevStatus{}, failure(agentapi.CodeNoDevbox, "devbox.json yóq — proyekt sessiyasiga «devbox.json yoz» deng.")
+		return agentapi.DevStatus{}, failure(agentapi.CodeNoDevbox, "devbox.json yöq — proyekt sessiyasiga «devbox.json yoz» deng.")
 	}
 	if p.info.Devbox.Error != "" {
 		return agentapi.DevStatus{}, failure(agentapi.CodeConfigInvalid, "devbox.json xato: "+p.info.Devbox.Error)
@@ -297,10 +297,10 @@ func (a *Agent) devStart(ctx context.Context, req agentapi.DevRequest) (agentapi
 		return a.devStatus(ctx, req), nil
 	}
 	if n := a.runningCount(ctx); n >= a.cfg.DevMaxRunning {
-		return agentapi.DevStatus{}, failure(agentapi.CodeBusy, fmt.Sprintf("Bir vaqtda kópi bilan %d ta dev konteyner — keyinroq urinib kóring.", a.cfg.DevMaxRunning))
+		return agentapi.DevStatus{}, failure(agentapi.CodeBusy, fmt.Sprintf("Bir vaqtda köpi bilan %d ta dev konteyner — keyinroq urinib köring.", a.cfg.DevMaxRunning))
 	}
 	if mem := devspec.DevMemory(p.devbox); memAvailableMB() < mem {
-		return agentapi.DevStatus{}, failure(agentapi.CodeBusy, fmt.Sprintf("Kompyuterda bóş xotira yetarli emas (%d MB kerak).", mem))
+		return agentapi.DevStatus{}, failure(agentapi.CodeBusy, fmt.Sprintf("Kompyuterda böş xotira yetarli emas (%d MB kerak).", mem))
 	}
 	o, err := a.claim(name)
 	if err != nil {
@@ -327,10 +327,10 @@ func (a *Agent) devStart(ctx context.Context, req agentapi.DevRequest) (agentapi
 	return s, nil
 }
 
-// devUp — image, IDE tóplami, kalitlar, klon, konteyner.
+// devUp — image, IDE töplami, kalitlar, klon, konteyner.
 func (a *Agent) devUp(ctx context.Context, o *devOp, p *project, name string, st *devState) error {
 	c := p.devbox
-	// Konteynerga faqat brauzer IDE orqali kiriladi (SSH yóq) — devbox.json dagi ide: false e'tiborsiz.
+	// Konteynerga faqat brauzer IDE orqali kiriladi (SSH yöq) — devbox.json dagi ide: false e'tiborsiz.
 	c.IDE = true
 	reqs, err := readRequirements(p.dir, c.Pip)
 	if err != nil {
@@ -360,7 +360,7 @@ func (a *Agent) devUp(ctx context.Context, o *devOp, p *project, name string, st
 			"--init", "--memory", mem, "--memory-swap", mem, "--cpus", "2", "--pids-limit", "4096",
 			"--security-opt", "no-new-privileges:true",
 			"--label", devLabel + "=" + name, "--label", devLabel + ".user=" + st.User, "--label", devLabel + ".folder=" + st.Folder,
-			// /workspace — proyekt papkasining ózi (eski devbox kabi): commit qilinmagan ózgarişlar, ichki repolar va git
+			// /workspace — proyekt papkasining özi (eski devbox kabi): commit qilinmagan özgarişlar, ichki repolar va git
 			// holati papkadagi bilan bir xil; konteyner yozgan fayllar bindfs orqali claude:claude-projects egasiga tuşadi.
 			"--mount", "type=bind,src=" + p.dir + ",dst=" + devspec.WorkspaceDir,
 			"--mount", "type=volume,src=" + name + "_home,dst=" + devspec.HomeDir,
@@ -382,7 +382,7 @@ func (a *Agent) devUp(ctx context.Context, o *devOp, p *project, name string, st
 		}
 		o.logf("port band — boşqasi tanlanadi")
 	}
-	return errors.New("bóş port topilmadi")
+	return errors.New("böş port topilmadi")
 }
 
 func cutLen(s string, n int) string {
@@ -392,7 +392,7 @@ func cutLen(s string, n int) string {
 	return s
 }
 
-// pickPort — boşqa dev konteynerlar holatida bólmagan tasodifiy IDE porti.
+// pickPort — boşqa dev konteynerlar holatida bölmagan tasodifiy IDE porti.
 func (a *Agent) pickPort(name string, st *devState) {
 	used := map[int]bool{}
 	entries, _ := os.ReadDir(filepath.Join(a.cfg.StateDir, "dev"))
@@ -414,7 +414,7 @@ func (a *Agent) pickPort(name string, st *devState) {
 }
 
 // readRequirements — devbox.json pip dagi fayllar proyekt papkasidan (os.Root: papkadan taşqariga — symlink bilan
-// ham — çiqib bólmaydi), devspec.CheckRequirements bilan.
+// ham — çiqib bölmaydi), devspec.CheckRequirements bilan.
 func readRequirements(dir string, paths []string) ([]string, error) {
 	if len(paths) == 0 {
 		return nil, nil
@@ -428,7 +428,7 @@ func readRequirements(dir string, paths []string) ([]string, error) {
 	for i, p := range paths {
 		f, err := root.Open(p)
 		if err != nil {
-			return nil, fmt.Errorf("devbox.json pip: %s óqilmadi: %w", p, err)
+			return nil, fmt.Errorf("devbox.json pip: %s öqilmadi: %w", p, err)
 		}
 		raw, err := io.ReadAll(io.LimitReader(f, devspec.MaxRequirementsBytes+1))
 		_ = f.Close()
@@ -443,7 +443,7 @@ func readRequirements(dir string, paths []string) ([]string, error) {
 	return reqs, nil
 }
 
-// ensureImage — dev image (yóq bólsa — devspec build konteksti bilan).
+// ensureImage — dev image (yöq bölsa — devspec build konteksti bilan).
 func (a *Agent) ensureImage(ctx context.Context, o *devOp, c devspec.Config, reqs []string, image string) error {
 	if _, err := a.dockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
 		return nil
@@ -465,7 +465,7 @@ func (a *Agent) ensureImage(ctx context.Context, o *devOp, c devspec.Config, req
 	return nil
 }
 
-// ensureBundle — IDE tóplami /state/ide/<versiya> da (dev konteynerga volume-subpath bilan faqat óqiş uçun ulanadi).
+// ensureBundle — IDE töplami /state/ide/<versiya> da (dev konteynerga volume-subpath bilan faqat öqiş uçun ulanadi).
 func (a *Agent) ensureBundle(ctx context.Context, o *devOp, c devspec.Config, ver string) error {
 	dst := filepath.Join(a.cfg.StateDir, "ide", ver)
 	if _, err := os.Stat(filepath.Join(dst, "start")); err == nil {
@@ -483,14 +483,14 @@ func (a *Agent) ensureBundle(ctx context.Context, o *devOp, c devspec.Config, ve
 	defer os.RemoveAll(dir)
 	tmp := dst + ".tmp"
 	_ = os.RemoveAll(tmp)
-	o.logf("== IDE tóplami quriladi: %s (bir neça daqiqa)", ver)
+	o.logf("== IDE töplami quriladi: %s (bir neça daqiqa)", ver)
 	if err := a.docker(ctx, o, "build", "--progress=plain", "--output", "type=local,dest="+tmp, dir); err != nil {
 		_ = os.RemoveAll(tmp)
-		return fmt.Errorf("IDE tóplami qurilmadi: %w", err)
+		return fmt.Errorf("IDE töplami qurilmadi: %w", err)
 	}
 	if _, err := os.Stat(filepath.Join(tmp, "start")); err != nil {
 		_ = os.RemoveAll(tmp)
-		return errors.New("IDE tóplami: start yóq")
+		return errors.New("IDE töplami: start yöq")
 	}
 	return os.Rename(tmp, dst)
 }
@@ -522,12 +522,12 @@ func (a *Agent) devStop(ctx context.Context, req agentapi.DevRequest) (agentapi.
 	o.reset()
 	o.done()
 	if err != nil {
-		return agentapi.DevStatus{}, failure(agentapi.CodeInternal, "tóxtatib bólmadi")
+		return agentapi.DevStatus{}, failure(agentapi.CodeInternal, "töxtatib bölmadi")
 	}
 	return a.devStatus(ctx, req), nil
 }
 
-// removeContainer — tóxtatadi va óçirilişini kutadi (--rm fonda óçiradi; volume larni şundan keyin óçirsa bóladi).
+// removeContainer — töxtatadi va öçirilişini kutadi (--rm fonda öçiradi; volume larni şundan keyin öçirsa böladi).
 func (a *Agent) removeContainer(ctx context.Context, o *devOp, name string) error {
 	if a.containerRunning(ctx, name) {
 		if err := a.docker(ctx, o, "stop", "-t", "10", name); err != nil {
@@ -541,10 +541,10 @@ func (a *Agent) removeContainer(ctx context.Context, o *devOp, name string) erro
 		_ = a.docker(ctx, nil, "rm", "-f", name)
 		time.Sleep(200 * time.Millisecond)
 	}
-	return errors.New("konteyner óçmadi")
+	return errors.New("konteyner öçmadi")
 }
 
-// devReset — konteyner, uning volume lari (iş nusxasi ham) va holati óçadi.
+// devReset — konteyner, uning volume lari (iş nusxasi ham) va holati öçadi.
 func (a *Agent) devReset(ctx context.Context, req agentapi.DevRequest) (agentapi.DevStatus, error) {
 	name := devName(req.User, req.Folder)
 	o, err := a.claim(name)
@@ -567,13 +567,13 @@ func (a *Agent) devReset(ctx context.Context, req agentapi.DevRequest) (agentapi
 	o.done()
 	if err != nil {
 		a.log.Warn("dev reset", "name", name, "err", err)
-		return agentapi.DevStatus{}, failure(agentapi.CodeInternal, "óçirib bólmadi — keyinroq qayta urinib kóring")
+		return agentapi.DevStatus{}, failure(agentapi.CodeInternal, "öçirib bölmadi — keyinroq qayta urinib köring")
 	}
 	return a.devStatus(ctx, req), nil
 }
 
-// devWatch — har devCheckEvery: IDE ulanişi bólsa last_active yangilanadi; DevIdle dan kóp ulanişsiz yoki
-// DevMaxUptime dan kóp işlagan konteyner tóxtatiladi (volume lar qoladi).
+// devWatch — har devCheckEvery: IDE ulanişi bölsa last_active yangilanadi; DevIdle dan köp ulanişsiz yoki
+// DevMaxUptime dan köp işlagan konteyner töxtatiladi (volume lar qoladi).
 func (a *Agent) devWatch(ctx context.Context) {
 	t := time.NewTicker(devCheckEvery)
 	defer t.Stop()
@@ -600,14 +600,14 @@ func (a *Agent) devWatch(ctx context.Context) {
 			idle := now.Sub(st.LastActiveAt) > a.cfg.DevIdle
 			old := a.cfg.DevMaxUptime > 0 && now.Sub(st.StartedAt) > a.cfg.DevMaxUptime
 			if (idle || old) && !a.op(name).isRunning() {
-				a.log.Info("dev konteyner tóxtatildi", "name", name, "idle", idle, "uptime", old)
+				a.log.Info("dev konteyner töxtatildi", "name", name, "idle", idle, "uptime", old)
 				_ = a.docker(ctx, nil, "stop", "-t", "10", name)
 			}
 		}
 	}
 }
 
-// stopAt — devWatch tóxtatadigan vaqt: oxirgi ulanişdan DevIdle yoki işga tuşgandan DevMaxUptime (qaysi biri oldin).
+// stopAt — devWatch töxtatadigan vaqt: oxirgi ulanişdan DevIdle yoki işga tuşgandan DevMaxUptime (qaysi biri oldin).
 func (a *Agent) stopAt(st devState) *time.Time {
 	t := st.LastActiveAt.Add(a.cfg.DevIdle)
 	if a.cfg.DevMaxUptime > 0 {

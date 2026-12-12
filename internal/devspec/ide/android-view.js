@@ -1,7 +1,7 @@
-// Explorer dagi "Android" kórinişi — Android Studio dagi Project → Android kabi (lens-docs/38, 23-qaror): modullar
-// bóyiça manifests, kotlin+java (source set lar birlaşgan, fayl yonida "(debug)"), res (tur bóyiça, kvalifikatorlar
+// Explorer dagi "Android" körinişi — Android Studio dagi Project → Android kabi (lens-docs/38, 23-qaror): modullar
+// böyiça manifests, kotlin+java (source set lar birlaşgan, fayl yonida "(debug)"), res (tur böyiça, kvalifikatorlar
 // bitta guruhda), assets va "Gradle Scripts". TreeView (webview emas — IDE http da). Tuzilma android-project.js da.
-// Kóriniş faqat Android moduli bólsa çiqadi (`lens.android` konteksti); fayllar ózgarsa — qayta quriladi.
+// Köriniş faqat Android moduli bölsa çiqadi (`lens.android` konteksti); fayllar özgarsa — qayta quriladi.
 'use strict';
 const vscode = require('vscode');
 const project = require('./android-project');
@@ -10,7 +10,7 @@ const VIEW_ID = 'lens.android';
 const REFRESH_DELAY_MS = 700;
 const MAX_FILES = 50000;
 const EXCLUDE = '**/{node_modules,build,.gradle,.git,.idea,.cxx,.kotlin,intermediates}/**';
-// Kórinişga ta'sir qiladigan fayllar: src/ içidagilar, Gradle skriptlari va sozlamalari.
+// Körinişga ta'sir qiladigan fayllar: src/ içidagilar, Gradle skriptlari va sozlamalari.
 const WATCH = '**/{src/**,*.gradle,*.gradle.kts,*.properties,*.toml,*.pro}';
 const SCRIPT_TEXT_LIMIT = 512 * 1024;
 
@@ -43,13 +43,13 @@ class AndroidProvider {
       item.iconPath = new vscode.ThemeIcon('package');
       item.contextValue = 'folder';
     } else if (node.kind === 'resource') {
-      // Bir nomli resurs (strings.xml (3)): ikonka — fayl turi bóyiça (mavzudagi xml/png ikonkasi).
+      // Bir nomli resurs (strings.xml (3)): ikonka — fayl turi böyiça (mavzudagi xml/png ikonkasi).
       item.resourceUri = uri;
       item.contextValue = 'resource';
     } else if (node.id === 'gradle') {
       item.iconPath = new vscode.ThemeIcon('tools');
     } else {
-      // manifests, java, res, res turlari, assets papkalari — ikonka mavzusidagi papka (nomi bóyiça).
+      // manifests, java, res, res turlari, assets papkalari — ikonka mavzusidagi papka (nomi böyiça).
       item.resourceUri = uri;
       item.iconPath = vscode.ThemeIcon.Folder;
       item.contextValue = 'folder';
@@ -106,7 +106,7 @@ class AndroidProvider {
   }
 }
 
-// link — tugmalarga ota, URI va barqaror id qóşadi (yangilanganda oçiq tugmalar oçiqligiça qoladi).
+// link — tugmalarga ota, URI va barqaror id qöşadi (yangilanganda oçiq tugmalar oçiqligiça qoladi).
 function link(node, parent, root, prefix) {
   node.parent = parent;
   node.uri = node.path ? vscode.Uri.joinPath(root, node.path) : root;
@@ -142,7 +142,7 @@ function register() {
     watcher,
     watcher.onDidCreate(schedule),
     watcher.onDidDelete(schedule),
-    // Mazmun ózgarişi faqat Gradle skriptlari uçun muhim (flavor, sourceSets).
+    // Mazmun özgarişi faqat Gradle skriptlari uçun muhim (flavor, sourceSets).
     watcher.onDidChange((uri) => { if (/\.gradle(\.kts)?$/.test(uri.path)) schedule(); }),
     vscode.workspace.onDidChangeWorkspaceFolders(schedule),
     vscode.commands.registerCommand('lens.android.refresh', () => provider.refresh()),

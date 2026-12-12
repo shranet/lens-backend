@@ -1,12 +1,12 @@
 // Go: GoLand (Islands Dark) dagi semantik ranglarning matndan topiladigan qismi — til serveri (gopls) semantik tokenlari
-// óçiq (ui.semanticTokens: false va semantic-exclusive.js, lens-docs/38 24-qaror),
+// öçiq (ui.semanticTokens: false va semantic-exclusive.js, lens-docs/38 24-qaror),
 // TextMate grammatikasi esa bularni ajrata olmaydi:
 //   - import qilingan paket nomlari (`health.Postgres`, `time.Duration`) — "namespace" (GO_PACKAGE, #AFBF7E);
 //   - fayldagi konstantalarga murojaat (`defaultTimeout`) — "variable.readonly" (GO_*_CONSTANT, kursiv binafşa);
 //   - metod qabul qiluvçisi (`func (s *Server)` va tanadagi `s`) — "parameter.receiver" (GO_METHOD_RECEIVER);
 //   - izohdagi şu fayl e'lonlari nomi (`// Server - ...`) — "commentReference" (GO_COMMENT_REFERENCE).
-// Hammasi matn bóyiça — diff ning HEAD tomoni (git: sxemasi) ham bir xil ranglanadi. Çeklov: nom bir xil bólgan
-// mahalliy ózgaruvçi ham paket/konstanta rangida çiqadi (kam uçraydi); boşqa fayldagi konstantalar kórinmaydi.
+// Hammasi matn böyiça — diff ning HEAD tomoni (git: sxemasi) ham bir xil ranglanadi. Çeklov: nom bir xil bölgan
+// mahalliy özgaruvçi ham paket/konstanta rangida çiqadi (kam uçraydi); boşqa fayldagi konstantalar körinmaydi.
 'use strict';
 const vscode = require('vscode');
 const { registerExclusive } = require('./semantic-exclusive');
@@ -28,7 +28,7 @@ const DECL_BLOCK = /^(const|var|type)\s*\(([\s\S]*?)^\)/gm;
 const TOP_DECL = /^(?:func\s+(?:\([^)]*\)\s*)?|type\s+|var\s+|const\s+)(\w+)/gm;
 const RECEIVER = /^func\s*\(\s*(\w+)\s+[^)]*\)\s*\w+/gm;
 
-// packageName — import yólidan paketning odatiy nomi: github.com/jackc/pgx/v5 → pgx, gopkg.in/yaml.v3 → yaml,
+// packageName — import yölidan paketning odatiy nomi: github.com/jackc/pgx/v5 → pgx, gopkg.in/yaml.v3 → yaml,
 // github.com/go-chi/chi → chi.
 function packageName(importPath) {
   const parts = importPath.split('/');
@@ -83,8 +83,8 @@ function declarations(text) {
 const isIdentStart = (c) => /[A-Za-z_]/.test(c);
 const isIdent = (c) => /\w/.test(c);
 
-// scan — kod identifikatorlari (oldidan nuqta bor-yóqligi bilan), `//` izohlaridagi sózlar va kod qavslari ({ }).
-// Satr, rune va blok izoh içidagilar ótkazib yuboriladi.
+// scan — kod identifikatorlari (oldidan nuqta bor-yöqligi bilan), `//` izohlaridagi sözlar va kod qavslari ({ }).
+// Satr, rune va blok izoh içidagilar ötkazib yuboriladi.
 function scan(text) {
   const idents = [];
   const comments = [];
@@ -134,7 +134,7 @@ function scan(text) {
   return { idents, comments, braces };
 }
 
-// receiverScopes — har metod uçun qabul qiluvçi nomi va [imzo boşi, tana oxiri] oraliǵi (qavslar juftlab).
+// receiverScopes — har metod uçun qabul qiluvçi nomi va [imzo boşi, tana oxiri] oraliği (qavslar juftlab).
 function receiverScopes(text, braces) {
   const scopes = [];
   for (const m of text.matchAll(RECEIVER)) {
@@ -155,7 +155,7 @@ function receiverScopes(text, braces) {
   return scopes;
 }
 
-// semanticTokens — [{line, col, length, type, modifiers}] (satr va ustun bóyiça tartiblangan).
+// semanticTokens — [{line, col, length, type, modifiers}] (satr va ustun böyiça tartiblangan).
 function semanticTokens(text) {
   const packages = importedPackages(text);
   const { constants, top } = declarations(text);
@@ -176,7 +176,7 @@ function semanticTokens(text) {
   return out;
 }
 
-// packageRefs — `paket.` kórinişidagi murojaatlar (eski API — testlar uçun).
+// packageRefs — `paket.` körinişidagi murojaatlar (eski API — testlar uçun).
 function* packageRefs(text, names) {
   for (const id of scan(text).idents) {
     if (!id.afterDot && id.beforeDot && names.has(id.word)) yield { line: id.line, col: id.col, length: id.word.length };

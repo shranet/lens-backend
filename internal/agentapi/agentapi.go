@@ -1,7 +1,7 @@
-// Package agentapi — backend va agent orasidagi sórov/javob turlari va mijoz (unix socket ustida HTTP/JSON).
+// Package agentapi — backend va agent orasidagi sörov/javob turlari va mijoz (unix socket ustida HTTP/JSON).
 //
 // Agent — serverga SSH kaliti, docker socket va proyektlar papkasi bor yagona jarayon. Backend unga faqat şu
-// paketdagi qat'iy sórovlarni yuboradi; agent har birini ózi yana tekşiradi.
+// paketdagi qat'iy sörovlarni yuboradi; agent har birini özi yana tekşiradi.
 package agentapi
 
 import "time"
@@ -28,7 +28,7 @@ const (
 	CodeNotFound          = "not_found"
 )
 
-// Failure — agentning tuşunarli xatosi (Message — userga/AI ga kórsatiladi, sir va IP siz).
+// Failure — agentning tuşunarli xatosi (Message — userga/AI ga körsatiladi, sir va IP siz).
 type Failure struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
@@ -46,8 +46,8 @@ type InfoRequest struct {
 	Folder string `json:"folder"`
 }
 
-// Server — admin qóşgan server (slens bazasidan). HostKey — tasdiqlangan host kalitlari, har qatorda "tur base64";
-// bóş bólsa agent serverga ulanmaydi (server_unverified).
+// Server — admin qöşgan server (slens bazasidan). HostKey — tasdiqlangan host kalitlari, har qatorda "tur base64";
+// böş bölsa agent serverga ulanmaydi (server_unverified).
 type Server struct {
 	Name    string `json:"name"`
 	Host    string `json:"host"`
@@ -64,7 +64,7 @@ type Conf struct {
 	Error   string `json:"error,omitempty"`
 }
 
-// ProjectInfo — proyekt papkasidan óqilgan hamma narsa.
+// ProjectInfo — proyekt papkasidan öqilgan hamma narsa.
 type ProjectInfo struct {
 	Folder   string   `json:"folder"`
 	DocsRepo string   `json:"docs_repo"`
@@ -74,21 +74,21 @@ type ProjectInfo struct {
 	LogConf  Conf     `json:"log_conf"`
 	// LogProject — log-read.conf dagi project (serverda /opt/<nom>).
 	LogProject string `json:"log_project"`
-	// DeployName — docs repodagi deploy/deploy.json project.name (bóş — yóq).
+	// DeployName — docs repodagi deploy/deploy.json project.name (böş — yöq).
 	DeployName string `json:"deploy_name"`
 	Devbox     Conf   `json:"devbox"`
 	// AskIgnore — docs repo dagi .slensignore (tahlilçi nusxasiga kirmaydigan fayllar).
 	AskIgnore Conf `json:"ask_ignore"`
 }
 
-// DB sórov turlari.
+// DB sörov turlari.
 const (
 	DBKindList   = "list"
 	DBKindSchema = "schema"
 	DBKindQuery  = "query"
 )
 
-// DBRequest — prod bazaga bitta sórov. Conf — admin qóllagan db-read.conf matni (db_applied dan; git dagi emas),
+// DBRequest — prod bazaga bitta sörov. Conf — admin qöllagan db-read.conf matni (db_applied dan; git dagi emas),
 // Folder — faqat log uçun.
 type DBRequest struct {
 	Server Server `json:"server"`
@@ -99,7 +99,7 @@ type DBRequest struct {
 	SQL    string `json:"sql,omitempty"`
 }
 
-// DBResult — natija (qatorlar matn kórinişida, NULL — "NULL").
+// DBResult — natija (qatorlar matn körinişida, NULL — "NULL").
 type DBResult struct {
 	Columns   []string   `json:"columns"`
 	Rows      [][]string `json:"rows"`
@@ -108,8 +108,8 @@ type DBResult struct {
 	Millis    int64      `json:"ms"`
 }
 
-// ApplyRequest — serverda deploy_readonly rol va ruxsatlarini órnatiş. Folder ning db-read.conf i git HEAD dan, SHA —
-// admin kórgan matnniki (farq qilsa — changed). Others — şu serverdagi boşqa proyektlarning qóllangan matnlari:
+// ApplyRequest — serverda deploy_readonly rol va ruxsatlarini örnatiş. Folder ning db-read.conf i git HEAD dan, SHA —
+// admin körgan matnniki (farq qilsa — changed). Others — şu serverdagi boşqa proyektlarning qöllangan matnlari:
 // ularning qoidalari ham birlaştiriladi (rol server başiga bitta).
 type ApplyRequest struct {
 	Server Server        `json:"server"`
@@ -118,7 +118,7 @@ type ApplyRequest struct {
 	Others []AppliedConf `json:"others"`
 }
 
-// AppliedConf — boşqa proyektning qóllangan db-read.conf matni.
+// AppliedConf — boşqa proyektning qöllangan db-read.conf matni.
 type AppliedConf struct {
 	Folder string `json:"folder"`
 	Text   string `json:"text"`
@@ -128,7 +128,7 @@ type AppliedConf struct {
 type ApplyResult struct {
 	OK     bool   `json:"ok"`
 	Output string `json:"output"`
-	// SHA, Text — qóllangan db-read.conf (Folder niki): backend db_applied ga yozadi.
+	// SHA, Text — qöllangan db-read.conf (Folder niki): backend db_applied ga yozadi.
 	SHA  string `json:"sha"`
 	Text string `json:"text"`
 }
@@ -139,7 +139,7 @@ var LogSources = []string{"overview", "app", "nginx-access", "nginx-error", "pos
 // LogsRequest — prod loglar.
 type LogsRequest struct {
 	Folder string `json:"folder"`
-	// Project — admin qóllagan log-read.conf dagi project (backend log_applied dan qóyadi; git dagi emas).
+	// Project — admin qöllagan log-read.conf dagi project (backend log_applied dan qöyadi; git dagi emas).
 	Project string   `json:"project"`
 	Server  Server   `json:"server"`
 	Sources []string `json:"sources"`
@@ -188,9 +188,9 @@ type DevStatus struct {
 	IDEWorkspaceURL string     `json:"ide_workspace_url,omitempty"`
 	StartedAt       *time.Time `json:"started_at,omitempty"`
 	LastActiveAt    *time.Time `json:"last_active_at,omitempty"`
-	// StopAt — ulanişsiz qolsa avtomatik tóxtaydigan vaqt (faqat running; tekşiruv har 5 daqiqada).
+	// StopAt — ulanişsiz qolsa avtomatik töxtaydigan vaqt (faqat running; tekşiruv har 5 daqiqada).
 	StopAt *time.Time `json:"stop_at,omitempty"`
-	// GitKey — konteynerning git push uçun public kaliti (/root/.ssh/id_ed25519.pub; GitHub ga foydalanuvçi qóşadi).
+	// GitKey — konteynerning git push uçun public kaliti (/root/.ssh/id_ed25519.pub; GitHub ga foydalanuvçi qöşadi).
 	GitKey  string `json:"git_key,omitempty"`
 	Image   string `json:"image,omitempty"`
 	Error   string `json:"error,omitempty"`
@@ -202,7 +202,7 @@ type DevList struct {
 	Items []DevStatus `json:"items"`
 }
 
-// Health — agentning óz tekşiruvlari (admin «Tizim holati» sahifasi).
+// Health — agentning öz tekşiruvlari (admin «Tizim holati» sahifasi).
 type Health struct {
 	Checks []Check `json:"checks"`
 }
@@ -214,7 +214,7 @@ type Check struct {
 	Detail string `json:"detail"`
 }
 
-// ScanRequest — serverning host kalitlarini óqiş (ssh-keyscan).
+// ScanRequest — serverning host kalitlarini öqiş (ssh-keyscan).
 type ScanRequest struct {
 	Host string `json:"host"`
 	Port int    `json:"port"`
@@ -230,7 +230,7 @@ type HostKey struct {
 // ScanResult — ssh-keyscan natijasi.
 type ScanResult struct {
 	Keys []HostKey `json:"keys"`
-	// Via — ~/.ssh/config dagi ProxyJump/ProxyCommand (bólsa kalitlar şu orqali olingan).
+	// Via — ~/.ssh/config dagi ProxyJump/ProxyCommand (bölsa kalitlar şu orqali olingan).
 	Via string `json:"via,omitempty"`
 }
 
@@ -261,8 +261,8 @@ type ScriptFile struct {
 	Diff   string `json:"diff"`
 }
 
-// ScriptDetail — bitta fayl kórib çiqiş uçun: Installed — papkadagi (owner órnatgan), Reference — agentdagi namuna;
-// yóq tomoni null.
+// ScriptDetail — bitta fayl körib çiqiş uçun: Installed — papkadagi (owner örnatgan), Reference — agentdagi namuna;
+// yöq tomoni null.
 type ScriptDetail struct {
 	Name      string  `json:"name"`
 	Role      string  `json:"role"`
@@ -278,13 +278,13 @@ type Scripts struct {
 	Files []ScriptFile `json:"files"`
 }
 
-// AskRequest — tahlilçiga savol (proyekt papkasining filtrlangan nusxasi bo'yiça).
+// AskRequest — tahlilçiga savol (proyekt papkasining filtrlangan nusxasi böyiça).
 type AskRequest struct {
 	Folder   string `json:"folder"`
 	Question string `json:"question"`
 }
 
-// AskResult — tozalangan javob (kod yóq) va sarf.
+// AskResult — tozalangan javob (kod yöq) va sarf.
 type AskResult struct {
 	Answer     string  `json:"answer"`
 	CostUSD    float64 `json:"cost_usd"`
@@ -312,7 +312,7 @@ type AskFilesResult struct {
 	TooBig     []string `json:"too_big"`
 }
 
-// PythonRequest — AI kodi (python_run); Conf — admin qóllagan db-read.conf (proksi faqat şu bazalarga).
+// PythonRequest — AI kodi (python_run); Conf — admin qöllagan db-read.conf (proksi faqat şu bazalarga).
 type PythonRequest struct {
 	Server Server `json:"server"`
 	Folder string `json:"folder"`

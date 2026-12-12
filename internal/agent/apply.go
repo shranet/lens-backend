@@ -1,9 +1,9 @@
 package agent
 
-// «Qóllaş»: serverda deploy_readonly rol va ruxsatlar (ruvex-deploy pg_ro.sh --project mantiǵi). Rol server başiga
-// bitta, şuning uçun şu serverdagi boşqa proyektlarning qóllangan qoidalari ham birlaştiriladi; ulardan birortasida
-// bypass_rls bólsa — rol BYPASSRLS. Proyektning óz db-read.conf i — git HEAD dan, admin kórgan sha bilan bir xil
-// bólişi şart.
+// «Qöllaş»: serverda deploy_readonly rol va ruxsatlar (ruvex-deploy pg_ro.sh --project mantiği). Rol server başiga
+// bitta, şuning uçun şu serverdagi boşqa proyektlarning qöllangan qoidalari ham birlaştiriladi; ulardan birortasida
+// bypass_rls bölsa — rol BYPASSRLS. Proyektning öz db-read.conf i — git HEAD dan, admin körgan sha bilan bir xil
+// bölişi şart.
 
 import (
 	"context"
@@ -30,10 +30,10 @@ func (a *Agent) handleApply(ctx context.Context, req agentapi.ApplyRequest) (age
 		return agentapi.ApplyResult{}, err
 	}
 	if !p.info.DBConf.Present || p.info.DBConf.Error != "" {
-		return agentapi.ApplyResult{}, failure(agentapi.CodeConfigInvalid, "db-read.conf yóq yoki xato: "+p.info.DBConf.Error)
+		return agentapi.ApplyResult{}, failure(agentapi.CodeConfigInvalid, "db-read.conf yöq yoki xato: "+p.info.DBConf.Error)
 	}
 	if req.SHA != p.info.DBConf.SHA {
-		return agentapi.ApplyResult{}, failure(agentapi.CodeChanged, "db-read.conf orada ózgardi — sahifani yangilab, qayta kóring.")
+		return agentapi.ApplyResult{}, failure(agentapi.CodeChanged, "db-read.conf orada özgardi — sahifani yangilab, qayta köring.")
 	}
 	rules := slices.Clone(p.db.Rules)
 	bypass := p.db.Bypass
@@ -44,12 +44,12 @@ func (a *Agent) handleApply(ctx context.Context, req agentapi.ApplyRequest) (age
 		}
 		oc, err := readconf.ParseDB(other.Text)
 		if err != nil {
-			fmt.Fprintf(&log, "DIQQAT: %s ning qóllangan db-read.conf i xato — hisobga olinmadi: %s\n", other.Folder, err)
+			fmt.Fprintf(&log, "DIQQAT: %s ning qöllangan db-read.conf i xato — hisobga olinmadi: %s\n", other.Folder, err)
 			continue
 		}
 		rules = append(rules, oc.Rules...)
 		bypass = bypass || oc.Bypass
-		fmt.Fprintf(&log, "Şu serverdagi %s qoidalari ham qóşildi\n", other.Folder)
+		fmt.Fprintf(&log, "Şu serverdagi %s qoidalari ham qöşildi\n", other.Folder)
 	}
 	slices.Sort(rules)
 	rules = slices.Compact(rules)

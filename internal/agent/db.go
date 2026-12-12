@@ -1,10 +1,10 @@
 package agent
 
-// Prod bazani faqat óqiş (ruvex-lens deployagent/db.go dan). Server — backend dan (admin biriktirgan), ruxsat etilgan
-// bazalar — admin qóllagan db-read.conf matnidan (git dagi emas). Ulaniş maʼlumoti — serverdan (cmd_readonly_session:
-// har safar yangi parol, PostgreSQL da 10 daqiqa amal qiladi, agentda faqat RAM da 9 daqiqa), serverga — ssh -L tunnel. Sórov READ ONLY tranzaksiyada, bitta statement, vaqt va hajm çeklangan. Maxfiy
-// ustunlarni bazaning ózi yaşiradi (deploy_readonly ga faqat ruxsat etilgan ustunlarga GRANT).
-// Bu yerdagi SQL — begona (proyekt) bazasiga katalog sórovlari, sqlc ga tegişli emas.
+// Prod bazani faqat öqiş (ruvex-lens deployagent/db.go dan). Server — backend dan (admin biriktirgan), ruxsat etilgan
+// bazalar — admin qöllagan db-read.conf matnidan (git dagi emas). Ulaniş maʼlumoti — serverdan (cmd_readonly_session:
+// har safar yangi parol, PostgreSQL da 10 daqiqa amal qiladi, agentda faqat RAM da 9 daqiqa), serverga — ssh -L tunnel. Sörov READ ONLY tranzaksiyada, bitta statement, vaqt va hajm çeklangan. Maxfiy
+// ustunlarni bazaning özi yaşiradi (deploy_readonly ga faqat ruxsat etilgan ustunlarga GRANT).
+// Bu yerdagi SQL — begona (proyekt) bazasiga katalog sörovlari, sqlc ga tegişli emas.
 
 import (
 	"context"
@@ -44,11 +44,11 @@ const (
 	pgNoDatabaseCode = "3D000"
 )
 
-var errWireCap = fmt.Errorf("natija juda katta (%d MB dan ortiq) — kamroq ustun yoki qisqaroq qiymat sórang", dbMaxWireBytes>>20)
+var errWireCap = fmt.Errorf("natija juda katta (%d MB dan ortiq) — kamroq ustun yoki qisqaroq qiymat sörang", dbMaxWireBytes>>20)
 
 const (
-	// appObjectsSQL — sórovdagi nomlardan ilova obyektlari (pg_catalog dan taşqari, kengaytmaga tegişli emas):
-	// SECURITY DEFINER ilova funksiyasi egasi huquqi bilan yopiq ustunni qaytaradi — bunday nom bólsa rad.
+	// appObjectsSQL — sörovdagi nomlardan ilova obyektlari (pg_catalog dan taşqari, kengaytmaga tegişli emas):
+	// SECURITY DEFINER ilova funksiyasi egasi huquqi bilan yopiq ustunni qaytaradi — bunday nom bölsa rad.
 	appObjectsSQL = `WITH app AS (
   SELECT p.oid, p.proname FROM pg_proc p
   WHERE p.pronamespace <> 'pg_catalog'::regnamespace
@@ -64,7 +64,7 @@ SELECT kind, name FROM (
 ) s LIMIT 1`
 	listDatabasesSQL = `SELECT datname::text FROM pg_database
 WHERE datallowconn AND NOT datistemplate AND datname = ANY($1) ORDER BY datname`
-	// schemaSQL — rol óqiy oladigan narsalar: jadval, ustunlar, indekslar (yopiq ustun nomi kórinmaydi).
+	// schemaSQL — rol öqiy oladigan narsalar: jadval, ustunlar, indekslar (yopiq ustun nomi körinmaydi).
 	schemaSQL = `WITH cols AS (
   SELECT c.oid AS relid, format('%I.%I', n.nspname, c.relname) AS obj, c.relkind, a.attnum, a.attname::text AS name,
          format_type(a.atttypid, a.atttypmod) AS typ, NOT a.attnotnull AS nullable,
@@ -96,10 +96,10 @@ SELECT tur, obj, name, typ, nullable, def, cmt FROM (
 func failure(code, msg string) *agentapi.Failure { return &agentapi.Failure{Code: code, Message: msg} }
 
 const (
-	msgUnreachable = "Prod serverga hozir ulanib bólmadi. Keyinroq qayta urinib kóring; takrorlansa owner ga ayting."
+	msgUnreachable = "Prod serverga hozir ulanib bölmadi. Keyinroq qayta urinib köring; takrorlansa owner ga ayting."
 )
 
-// handleDB — bitta sórov (list, schema, query).
+// handleDB — bitta sörov (list, schema, query).
 func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.DBResult, error) {
 	start := time.Now()
 	ctx, cancel := context.WithTimeout(ctx, dbJobTimeout)
@@ -109,11 +109,11 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 	}
 	if strings.TrimSpace(req.Conf) == "" {
 		return agentapi.DBResult{}, failure(agentapi.CodeNotConfigured,
-			"Bu proyekt uçun prod bazani óqiş yoqilmagan (db-read.conf admin tomonidan qóllanmagan).")
+			"Bu proyekt uçun prod bazani öqiş yoqilmagan (db-read.conf admin tomonidan qöllanmagan).")
 	}
 	conf, err := readconf.ParseDB(req.Conf)
 	if err != nil {
-		return agentapi.DBResult{}, failure(agentapi.CodeConfigInvalid, "qóllangan db-read.conf xato: "+err.Error())
+		return agentapi.DBResult{}, failure(agentapi.CodeConfigInvalid, "qöllangan db-read.conf xato: "+err.Error())
 	}
 	srv, err := checkServer(req.Server)
 	if err != nil {
@@ -129,13 +129,13 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 		}
 		database = req.DB
 	default:
-		return agentapi.DBResult{}, failure(agentapi.CodeRejected, "sórov turi yaroqsiz")
+		return agentapi.DBResult{}, failure(agentapi.CodeRejected, "sörov turi yaroqsiz")
 	}
 	var query sqlguard.Query
 	if req.Kind == agentapi.DBKindQuery {
 		sql := strings.TrimSpace(req.SQL)
 		if sql == "" || len(sql) > dbMaxSQL || !utf8.ValidString(sql) || strings.ContainsRune(sql, 0) {
-			return agentapi.DBResult{}, failure(agentapi.CodeRejected, "SQL bóş yoki juda uzun")
+			return agentapi.DBResult{}, failure(agentapi.CodeRejected, "SQL böş yoki juda uzun")
 		}
 		if query, err = sqlguard.Prepare(sql, dbMaxRows+1); err != nil {
 			return agentapi.DBResult{}, failure(agentapi.CodeRejected, "rad etildi: "+err.Error())
@@ -175,7 +175,7 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 	return res, nil
 }
 
-// readTx — bazaga ulaniş, READ ONLY tranzaksiya, statement_timeout; fn dan keyin rollback (hech narsa yozilmaydi).
+// readTx — bazaga ulaniş, READ ONLY tranzaksiya, statement_timeout; fn dan keyin rollback (heç narsa yozilmaydi).
 func (a *Agent) readTx(ctx context.Context, srv target, dbs []string, database string, fn func(tx pgx.Tx) error) error {
 	conn, closeFn, err := a.connect(ctx, srv, dbs, database)
 	if err != nil {
@@ -212,7 +212,7 @@ func checkAppObjects(ctx context.Context, tx pgx.Tx, n sqlguard.Names) error {
 	return failure(agentapi.CodeRejected, fmt.Sprintf("rad etildi: %s %q — ilova obyekti (egasi huquqi bilan yopiq maʼlumotni qaytarişi mumkin)", kind, name))
 }
 
-// connect — sórangan bazaga; róyxat (database bóş) — conf dagi bazalardan birinçi mavjudiga (pg_hba faqat
+// connect — sörangan bazaga; röyxat (database böş) — conf dagi bazalardan birinçi mavjudiga (pg_hba faqat
 // şularga ruxsat beradi).
 func (a *Agent) connect(ctx context.Context, server target, dbs []string, database string) (*pgx.Conn, func(), error) {
 	if database != "" {
@@ -276,7 +276,7 @@ func (a *Agent) vdsConnect(ctx context.Context, server target, database string) 
 	}, nil
 }
 
-// cappedConn — serverdan óqiladigan baytlar çegarasi.
+// cappedConn — serverdan öqiladigan baytlar çegarasi.
 type cappedConn struct {
 	net.Conn
 	left int64
@@ -377,12 +377,12 @@ func pgError(err error) error {
 	case errors.Is(err, errWireCap):
 		return failure(agentapi.CodeRejected, errWireCap.Error())
 	case errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
-		return failure(agentapi.CodeInternal, "sórov vaqti tugadi")
+		return failure(agentapi.CodeInternal, "sörov vaqti tugadi")
 	}
 	return failure(agentapi.CodeInternal, "baza: "+short(err.Error()))
 }
 
-// pgFailure — PostgreSQL xatosi (kod bóyiça tekşiriş uçun asli içida).
+// pgFailure — PostgreSQL xatosi (kod böyiça tekşiriş uçun asli içida).
 type pgFailure struct{ pg *pgconn.PgError }
 
 func (e *pgFailure) Error() string { return "PostgreSQL " + e.pg.Code + ": " + e.pg.Message }
@@ -394,7 +394,7 @@ type pgCreds struct {
 	until, serverUntil time.Time
 }
 
-// credCache — server bóyiça; fetching — server başiga bitta olinayotgan sórov.
+// credCache — server böyiça; fetching — server başiga bitta olinayotgan sörov.
 type credCache struct {
 	mu       sync.Mutex
 	m        map[string]pgCreds
@@ -441,7 +441,7 @@ func (c *credCache) drop(server string) {
 }
 
 // readonlyCreds — serverdan yangi sessiya paroli (cmd_readonly_session); natija logga tuşmaydi. Keş — server
-// manzili bóyiça, credTTL (parol serverda 10 daqiqa amal qiladi — tugaşidan oldin yangisi olinadi).
+// manzili böyiça, credTTL (parol serverda 10 daqiqa amal qiladi — tugaşidan oldin yangisi olinadi).
 func (a *Agent) readonlyCreds(ctx context.Context, srv target) (pgCreds, error) {
 	server := srv.addr()
 	for {
@@ -474,9 +474,9 @@ func (a *Agent) readonlyCreds(ctx context.Context, srv target) (pgCreds, error) 
 	case 3:
 		return pgCreds{}, failure(agentapi.CodeServerNoRoot, "Serverga kiriş huquqi yetarli emas — owner ga ayting.")
 	case 4:
-		return pgCreds{}, failure(agentapi.CodePGDown, "Prod PostgreSQL işlamayapti yoki órnatilmagan — owner ga ayting.")
+		return pgCreds{}, failure(agentapi.CodePGDown, "Prod PostgreSQL işlamayapti yoki örnatilmagan — owner ga ayting.")
 	case 5:
-		return pgCreds{}, failure(agentapi.CodeRoleMissing, "Prod bazada óqiş roli hali sozlanmagan — admin panelda «Qóllaş» ni bossin.")
+		return pgCreds{}, failure(agentapi.CodeRoleMissing, "Prod bazada öqiş roli hali sozlanmagan — admin panelda «Qöllaş» ni bossin.")
 	default:
 		return pgCreds{}, a.internal(fmt.Sprintf("bazaga kiriş parolini oliş: skript %d kod bilan tugadi", run.code), errors.New(lastOut(run)))
 	}
@@ -484,7 +484,7 @@ func (a *Agent) readonlyCreds(ctx context.Context, srv target) (pgCreds, error) 
 	if err != nil {
 		return pgCreds{}, a.internal("bazaga kiriş parolini oliş", err)
 	}
-	// Muddat — óz soatimiz bóyiça (server soati farq qilişi mumkin), serverdagi muddatdan oşmaydi.
+	// Muddat — öz soatimiz böyiça (server soati farq qilişi mumkin), serverdagi muddatdan oşmaydi.
 	cr.until = start.Add(credTTL)
 	if !cr.serverUntil.IsZero() && cr.serverUntil.Before(time.Now().Add(credTTL)) {
 		a.log.Warn("readonly_session: server muddati qisqa", "server", server, "until", cr.serverUntil)
@@ -510,7 +510,7 @@ func parseSession(out string) (pgCreds, error) {
 		}
 	}
 	if cr.user == "" || cr.password == "" {
-		return cr, errors.New("skript çiqişida PG_READONLY_USER yoki PG_READONLY_PASSWORD yóq")
+		return cr, errors.New("skript çiqişida PG_READONLY_USER yoki PG_READONLY_PASSWORD yöq")
 	}
 	return cr, nil
 }

@@ -95,7 +95,7 @@ func TestRejected(t *testing.T) {
 	}
 }
 
-// Prepare — sórov server tomonida LIMIT bilan óraladi; izoh va nuqtali vergul óramni buzolmaydi.
+// Prepare — sörov server tomonida LIMIT bilan öraladi; izoh va nuqtali vergul öramni buzolmaydi.
 func TestPrepare(t *testing.T) {
 	for _, sql := range []string{
 		"SELECT id FROM users ORDER BY id -- izoh",
@@ -113,7 +113,7 @@ func TestPrepare(t *testing.T) {
 		}
 	}
 	if _, err := sqlguard.Prepare("DELETE FROM users", 201); err == nil {
-		t.Fatal("DELETE óraldi")
+		t.Fatal("DELETE öraldi")
 	}
 	// Agent bazada tekşiradigan nomlar: funksiyalar va t.nom, operatorlar, cast turlari.
 	q, err := sqlguard.Prepare("SELECT lower(u.name), u.hash_of, 1 + 2, x::text FROM users u, (SELECT 1 AS x) s", 201)
@@ -131,8 +131,8 @@ func TestPrepare(t *testing.T) {
 	}
 }
 
-// Juda çuqur yoki uzun ifoda parser ga berilmaydi (WASM stek tólib, parser butunlay buzilardi). Hisob PostgreSQL
-// ning óz tokenizer i bilan — satr, izoh, E'…' hiylalari tokenlarni yaşira olmaydi.
+// Juda çuqur yoki uzun ifoda parser ga berilmaydi (WASM stek tölib, parser butunlay buzilardi). Hisob PostgreSQL
+// ning öz tokenizer i bilan — satr, izoh, E'…' hiylalari tokenlarni yaşira olmaydi.
 func TestDeepInputRejectedBeforeParser(t *testing.T) {
 	deep := []string{
 		"SELECT " + strings.Repeat("+", 4500) + "1 AS x",

@@ -1,5 +1,5 @@
-# lens (shranet): shranet ning rootless docker ida. Image larni shranet ózi yiǵadi va şu faylni kórib çiqilgan
-# commit dan ~/.config/slens/deploy ga qóyib, óşa yerdan işga tuşiradi (scripts/shranet-build.sh, teglar .env da).
+# lens (shranet): shranet ning rootless docker ida. Image larni shranet özi yiğadi va şu faylni körib çiqilgan
+# commit dan ~/.config/slens/deploy ga qöyib, öşa yerdan işga tuşiradi (scripts/shranet-build.sh, teglar .env da).
 name: slens
 
 services:
@@ -31,7 +31,7 @@ services:
     restart: unless-stopped
 
   # Serverlar (SSH root, shranet kaliti), docker (dev konteynerlar) va proyektlar papkasi — faqat şu yerda.
-  # Serverda bajariladigan skriptlar — faqat owner kóçirgan ~/.config/slens/scripts dan (ro; panel «Tizim holati»).
+  # Serverda bajariladigan skriptlar — faqat owner köçirgan ~/.config/slens/scripts dan (ro; panel «Tizim holati»).
   agent:
     image: ${SLENS_REGISTRY:-127.0.0.1:5001}/slens/agent:${SLENS_TAG:?.env da SLENS_TAG}
     environment:
@@ -53,9 +53,9 @@ services:
       # Faqat şaxsiy kalit kerak: serverlarning host kalitlari slens bazasida (admin «Serverlar» → «Tekşiriş»).
       - ${HOME}/.ssh:/root/.ssh:ro
       - ${HOME}/.config/slens/scripts:/scripts:ro
-      # Dev konteyner /workspace i (bind) manbasi — host dagi yól bilan bir xil bólişi şart.
-      # Rootless docker da shranet ning qóşimça guruhlari (claude-projects) yóq — /srv/data/claude/projects óqilmaydi.
-      # Şuning uçun bindfs kózgusi ~/projects (hamma fayl shranet niki bólib kórinadi), yól ham óşa.
+      # Dev konteyner /workspace i (bind) manbasi — host dagi yöl bilan bir xil bölişi şart.
+      # Rootless docker da shranet ning qöşimça guruhlari (claude-projects) yöq — /srv/data/claude/projects öqilmaydi.
+      # Şuning uçun bindfs közgusi ~/projects (hamma fayl shranet niki bölib körinadi), yöl ham öşa.
       - ${SLENS_PROJECTS:-/home/shranet/projects}:${SLENS_PROJECTS:-/home/shranet/projects}:ro
       - ${XDG_RUNTIME_DIR:-/run/user/1000}/docker.sock:/var/run/docker.sock
     mem_limit: 512m
@@ -74,5 +74,5 @@ services:
 volumes:
   pgdata: {}
   sockets: {}
-  # Nomi qatʼiy: dev konteynerlar undan volume-subpath bilan IDE tóplami va SSH kalitlarini oladi.
+  # Nomi qatʼiy: dev konteynerlar undan volume-subpath bilan IDE töplami va SSH kalitlarini oladi.
   state: {name: slens-state}

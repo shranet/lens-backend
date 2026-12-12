@@ -1,7 +1,7 @@
 package agent
 
-// python_run: AI kodi bir martalik konteynerda — tarmoqsiz (--network none), fayl tizimi faqat óqiş, imtiyozsiz.
-// Bazaga yagona yól — şu iş uçun oçilgan unix socket (proksi): har so'rov db_query qoidalaridan ótadi (qóllangan
+// python_run: AI kodi bir martalik konteynerda — tarmoqsiz (--network none), fayl tizimi faqat öqiş, imtiyozsiz.
+// Bazaga yagona yöl — şu iş uçun oçilgan unix socket (proksi): har sörov db_query qoidalaridan ötadi (qöllangan
 // db-read.conf bazalari, sqlguard, READ ONLY, statement_timeout, deploy_readonly ustun ruxsatlari). Parol, tunnel,
 // SSH kalit va proyekt fayllari konteynerga berilmaydi.
 
@@ -36,7 +36,7 @@ import (
 
 const (
 	pyLabel = "uz.shranet.slens.python"
-	// pyExitOOM — konteyner xotira çegarasida óldirildi (SIGKILL).
+	// pyExitOOM — konteyner xotira çegarasida öldirildi (SIGKILL).
 	pyExitOOM = 137
 )
 
@@ -46,15 +46,15 @@ func (a *Agent) handlePython(ctx context.Context, req agentapi.PythonRequest) (a
 		return agentapi.PythonResult{}, failure(agentapi.CodeRejected, "proyekt papkasi nomi yaroqsiz")
 	}
 	if strings.TrimSpace(req.Code) == "" || len(req.Code) > pyrun.MaxCode || !utf8.ValidString(req.Code) || strings.ContainsRune(req.Code, 0) {
-		return agentapi.PythonResult{}, failure(agentapi.CodeRejected, fmt.Sprintf("kod bóş yoki %d KB dan katta", pyrun.MaxCode>>10))
+		return agentapi.PythonResult{}, failure(agentapi.CodeRejected, fmt.Sprintf("kod böş yoki %d KB dan katta", pyrun.MaxCode>>10))
 	}
 	if strings.TrimSpace(req.Conf) == "" {
 		return agentapi.PythonResult{}, failure(agentapi.CodeNotConfigured,
-			"Bu proyekt uçun prod bazani óqiş yoqilmagan (db-read.conf admin tomonidan qóllanmagan).")
+			"Bu proyekt uçun prod bazani öqiş yoqilmagan (db-read.conf admin tomonidan qöllanmagan).")
 	}
 	conf, err := readconf.ParseDB(req.Conf)
 	if err != nil {
-		return agentapi.PythonResult{}, failure(agentapi.CodeConfigInvalid, "qóllangan db-read.conf xato: "+err.Error())
+		return agentapi.PythonResult{}, failure(agentapi.CodeConfigInvalid, "qöllangan db-read.conf xato: "+err.Error())
 	}
 	srv, err := checkServer(req.Server)
 	if err != nil {
@@ -127,7 +127,7 @@ func (a *Agent) handlePython(ctx context.Context, req agentapi.PythonRequest) (a
 	switch {
 	case ctx.Err() != nil:
 		res.Status, res.ExitCode = agentapi.PythonTimeout, -1
-		res.Stderr += fmt.Sprintf("\n[slens] %s ichida tugamadi — kod tóxtatildi", pyrun.Timeout)
+		res.Stderr += fmt.Sprintf("\n[slens] %s içida tugamadi — kod töxtatildi", pyrun.Timeout)
 	case errors.As(runErr, &exit) && exit.ExitCode() == pyExitOOM:
 		res.Status, res.ExitCode = agentapi.PythonOOM, pyExitOOM
 		res.Stderr += fmt.Sprintf("\n[slens] xotira (%s) yetmadi — kamroq qator oling yoki SQL da guruhlang", pyrun.Memory)
@@ -140,11 +140,11 @@ func (a *Agent) handlePython(ctx context.Context, req agentapi.PythonRequest) (a
 	return res, nil
 }
 
-// pyProxy — bitta iş uçun so'rovlar: soni va hajmi çeklangan, ketma-ket.
+// pyProxy — bitta iş uçun sörovlar: soni va hajmi çeklangan, ketma-ket.
 type pyProxy struct {
 	ctx context.Context
 	dbs []string
-	// exec — bitta tekşirilgan so'rov (prod da pyExec: tunnel, READ ONLY, deploy_readonly).
+	// exec — bitta tekşirilgan sörov (prod da pyExec: tunnel, READ ONLY, deploy_readonly).
 	exec func(ctx context.Context, db string, q sqlguard.Query) (pyResult, error)
 
 	mu      sync.Mutex
@@ -170,10 +170,10 @@ func (p *pyProxy) routes() http.Handler {
 			SQL string `json:"sql"`
 		}
 		if err := json.NewDecoder(io.LimitReader(r.Body, dbMaxSQL+1024)).Decode(&in); err != nil {
-			pyJSON(w, http.StatusBadRequest, map[string]string{"error": "so'rov yaroqsiz"})
+			pyJSON(w, http.StatusBadRequest, map[string]string{"error": "sörov yaroqsiz"})
 			return
 		}
-		// Bitta socket — ketma-ket: parallel so'rovlar bilan prod ni yuklab bólmasin.
+		// Bitta socket — ketma-ket: parallel sörovlar bilan prod ni yuklab bölmasin.
 		p.mu.Lock()
 		defer p.mu.Unlock()
 		res, err := p.query(in.DB, in.SQL)
@@ -186,7 +186,7 @@ func (p *pyProxy) routes() http.Handler {
 	return mux
 }
 
-// pyResult — slens.py kutgan natija: rows dagi NULL — null, qiymat — PostgreSQL matn kórinişi; types — tur nomi.
+// pyResult — slens.py kutgan natija: rows dagi NULL — null, qiymat — PostgreSQL matn körinişi; types — tur nomi.
 type pyResult struct {
 	Columns   []string `json:"columns"`
 	Types     []string `json:"types"`
@@ -197,7 +197,7 @@ type pyResult struct {
 // query — p.mu ostida.
 func (p *pyProxy) query(db, sql string) (pyResult, error) {
 	if p.queries >= pyrun.MaxQueries {
-		return pyResult{}, failure(agentapi.CodeRejected, fmt.Sprintf("bitta işda kópi bilan %d ta so'rov", pyrun.MaxQueries))
+		return pyResult{}, failure(agentapi.CodeRejected, fmt.Sprintf("bitta işda köpi bilan %d ta sörov", pyrun.MaxQueries))
 	}
 	if p.bytes >= pyrun.MaxTotalBytes {
 		return pyResult{}, failure(agentapi.CodeRejected, fmt.Sprintf("bitta işda jami %d MB natija çegarasi tugadi", pyrun.MaxTotalBytes>>20))
@@ -207,7 +207,7 @@ func (p *pyProxy) query(db, sql string) (pyResult, error) {
 	}
 	sql = strings.TrimSpace(sql)
 	if sql == "" || len(sql) > dbMaxSQL || !utf8.ValidString(sql) || strings.ContainsRune(sql, 0) {
-		return pyResult{}, failure(agentapi.CodeRejected, "SQL bóş yoki juda uzun")
+		return pyResult{}, failure(agentapi.CodeRejected, "SQL böş yoki juda uzun")
 	}
 	q, err := sqlguard.Prepare(sql, pyrun.MaxRows+1)
 	if err != nil {
@@ -231,7 +231,7 @@ func (p *pyProxy) query(db, sql string) (pyResult, error) {
 	return res, nil
 }
 
-// pyExec — so'rov prod bazada: db_query bilan bir xil yól (readTx), natija Python uçun (NULL — nil, tur nomlari).
+// pyExec — sörov prod bazada: db_query bilan bir xil yöl (readTx), natija Python uçun (NULL — nil, tur nomlari).
 func (a *Agent) pyExec(ctx context.Context, srv target, dbs []string, db string, q sqlguard.Query) (pyResult, error) {
 	var res pyResult
 	err := a.readTx(ctx, srv, dbs, db, func(tx pgx.Tx) error {
@@ -248,7 +248,7 @@ func (a *Agent) pyExec(ctx context.Context, srv target, dbs []string, db string,
 	return res, err
 }
 
-// collectPy — qatorlar (MaxRows, MaxQueryBytes gaça; ortig'i — truncated).
+// collectPy — qatorlar (MaxRows, MaxQueryBytes gaça; ortiği — truncated).
 func collectPy(rows pgx.Rows, tm *pgtype.Map) (pyResult, error) {
 	defer rows.Close()
 	res := pyResult{Columns: []string{}, Types: []string{}, Rows: [][]any{}}
@@ -294,7 +294,7 @@ func pyErrText(err error) string {
 	if errors.As(err, &pf) {
 		return pf.Error()
 	}
-	return "so'rov bajarilmadi"
+	return "sörov bajarilmadi"
 }
 
 func pyJSON(w http.ResponseWriter, status int, v any) {
@@ -319,7 +319,7 @@ func (w *tailWriter) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-// ensurePythonImage — image yóq bólsa yiǵiladi (birinçi iş biroz uzoq).
+// ensurePythonImage — image yöq bölsa yiğiladi (birinçi iş biroz uzoq).
 func (a *Agent) ensurePythonImage(ctx context.Context) error {
 	image := pyrun.Image()
 	if _, err := a.dockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {

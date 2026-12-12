@@ -28,7 +28,7 @@ test('til serveri kengaytmasi ranglarga tegmaydi: grammatika, semantik turlar va
   assert.ok(removed.includes('languages:java-properties,gradle-kotlin-dsl'));
 });
 
-test("rangsiz kengaytma ózgarmaydi", () => {
+test("rangsiz kengaytma özgarmaydi", () => {
   const pkg = { contributes: { languages: [{ id: 'python' }], commands: [] } };
   assert.deepStrictEqual(strip(pkg), []);
   assert.deepStrictEqual(pkg.contributes.languages, [{ id: 'python' }]);

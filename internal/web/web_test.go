@@ -31,7 +31,7 @@ import (
 	"github.com/shranet/lens-backend/internal/web"
 )
 
-// fakeAgent — oxirgi sórovlarni eslab qoladi. hostKey — ssh-keyscan javobi ("tur base64").
+// fakeAgent — oxirgi sörovlarni eslab qoladi. hostKey — ssh-keyscan javobi ("tur base64").
 type fakeAgent struct {
 	mu     sync.Mutex
 	db     []agentapi.DBRequest
@@ -40,7 +40,7 @@ type fakeAgent struct {
 	check  []agentapi.ServerRequest
 	ask    []agentapi.AskRequest
 	python []agentapi.PythonRequest
-	// askGate — bólsa, /v1/ask javobi undan signal kutadi (faol savol testi).
+	// askGate — bölsa, /v1/ask javobi undan signal kutadi (faol savol testi).
 	askGate chan struct{}
 	scripts []string
 	hostKey agentapi.HostKey
@@ -122,7 +122,7 @@ func (f *fakeAgent) serve(t *testing.T) string {
 		f.mu.Unlock()
 		if req.SHA != "abc" {
 			w.WriteHeader(http.StatusUnprocessableEntity)
-			js(w, agentapi.Failure{Code: agentapi.CodeChanged, Message: "db-read.conf orada ózgardi"})
+			js(w, agentapi.Failure{Code: agentapi.CodeChanged, Message: "db-read.conf orada özgardi"})
 			return
 		}
 		js(w, agentapi.ApplyResult{OK: true, Output: "NATIJA=ozgartirildi\n", SHA: "abc", Text: "db " + strings.ReplaceAll(req.Folder, "-", "_") + "\n"})
@@ -153,7 +153,7 @@ func (f *fakeAgent) serve(t *testing.T) string {
 		f.mu.Unlock()
 		if r.PathValue("name") != "pg.sh" {
 			w.WriteHeader(http.StatusUnprocessableEntity)
-			js(w, agentapi.Failure{Code: agentapi.CodeNotFound, Message: "Bunday skript yóq."})
+			js(w, agentapi.Failure{Code: agentapi.CodeNotFound, Message: "Bunday skript yöq."})
 			return
 		}
 		inst, ref := "echo a\n", "echo b\n"
@@ -161,7 +161,7 @@ func (f *fakeAgent) serve(t *testing.T) string {
 			Diff: "-echo b\n+echo a\n"})
 	})
 	mux.HandleFunc("GET /v1/health", func(w http.ResponseWriter, r *http.Request) {
-		js(w, agentapi.Health{Checks: []agentapi.Check{{Name: "ssh", OK: false, Detail: "kalit yóq"}}})
+		js(w, agentapi.Health{Checks: []agentapi.Check{{Name: "ssh", OK: false, Detail: "kalit yöq"}}})
 	})
 	srv := &http.Server{Handler: mux}
 	go func() { _ = srv.Serve(ln) }()
@@ -179,7 +179,7 @@ type env struct {
 func setup(t *testing.T) *env {
 	url := os.Getenv("TEST_DATABASE_URL")
 	if url == "" {
-		t.Skip("TEST_DATABASE_URL yóq (scripts/test.sh)")
+		t.Skip("TEST_DATABASE_URL yöq (scripts/test.sh)")
 	}
 	ctx := context.Background()
 	pool, err := pgxpool.New(ctx, url)
@@ -284,13 +284,13 @@ func TestAuthAndAccess(t *testing.T) {
 		t.Fatalf("anon /api/me = %d", code)
 	}
 	if code, _ := anon.do("POST", "/api/auth/login", map[string]string{"login": "ali", "password": "notogri-123"}); code != 401 {
-		t.Fatalf("notóǵri parol = %d", code)
+		t.Fatalf("notöğri parol = %d", code)
 	}
 	admin := e.login("admin")
 	ali := e.login("ali")
 	vali := e.login("vali")
 
-	// CSRF: boşqa Origin va JSON bólmagan POST — rad.
+	// CSRF: boşqa Origin va JSON bölmagan POST — rad.
 	req, _ := http.NewRequest("POST", e.srv.URL+"/api/me/ssh-keys", strings.NewReader(`{"key":"x"}`))
 	req.Header.Set("Content-Type", "text/plain")
 	if resp, err := ali.c.Do(req); err != nil || resp.StatusCode != 403 {
@@ -306,7 +306,7 @@ func TestAuthAndAccess(t *testing.T) {
 		t.Fatalf("scan = %v", scan)
 	}
 	if code, _ := admin.do("POST", "/api/admin/projects", map[string]any{"folders": []string{"boşqa"}}); code != 400 {
-		t.Fatalf("yóq papka qóşildi: %d", code)
+		t.Fatalf("yöq papka qöşildi: %d", code)
 	}
 	admin.json("POST", "/api/admin/projects", map[string]any{"folders": []string{"ruvex-shop", "ruvex-blog"}}, nil)
 
@@ -333,17 +333,17 @@ func TestAuthAndAccess(t *testing.T) {
 		t.Fatalf("vali proyektlari = %v", ps)
 	}
 	if code, _ := vali.do("POST", "/api/projects/ruvex-shop/db/query", map[string]string{"db": "shop_main", "sql": "SELECT 1"}); code != 404 {
-		t.Fatalf("aʼzo bólmagan sórov: %d", code)
+		t.Fatalf("aʼzo bölmagan sörov: %d", code)
 	}
 
-	// Server biriktirilmagan va db-read.conf qóllanmagan — agentga bormaydi.
+	// Server biriktirilmagan va db-read.conf qöllanmagan — agentga bormaydi.
 	if code, body := ali.do("POST", "/api/projects/ruvex-shop/db/query", map[string]string{"db": "shop_main", "sql": "SELECT 1"}); code != 409 || !strings.Contains(body, "no_server") {
 		t.Fatalf("serversiz: %d %s", code, body)
 	}
 	srv := e.server(admin, "shop", "203.0.113.7", 22)
 	admin.json("PUT", "/api/admin/projects/ruvex-shop/server", map[string]any{"server_id": srv}, nil)
 	if code, body := ali.do("POST", "/api/projects/ruvex-shop/db/query", map[string]string{"db": "shop_main", "sql": "SELECT 1"}); code != 409 || !strings.Contains(body, "not_applied") {
-		t.Fatalf("qóllanmagan: %d %s", code, body)
+		t.Fatalf("qöllanmagan: %d %s", code, body)
 	}
 	if len(e.agent.db) != 0 {
 		t.Fatalf("agentga bordi: %+v", e.agent.db)
@@ -366,9 +366,9 @@ func TestAuthAndAccess(t *testing.T) {
 	if code, _ := ali.do("POST", "/api/projects/ruvex-shop/logs", map[string]any{"sources": []string{"app"}, "full_pii": true}); code != 403 {
 		t.Fatalf("full_pii user uçun: %d", code)
 	}
-	// log-read.conf qóllanmagunça loglar yopiq; qóllaş — faqat admin, kórilgan sha bilan.
+	// log-read.conf qöllanmagunça loglar yopiq; qöllaş — faqat admin, körilgan sha bilan.
 	if code, body := admin.do("POST", "/api/projects/ruvex-shop/logs", map[string]any{"sources": []string{"app"}}); code != 409 || !strings.Contains(body, "not_applied") {
-		t.Fatalf("qóllanmagan loglar: %d %s", code, body)
+		t.Fatalf("qöllanmagan loglar: %d %s", code, body)
 	}
 	if code, _ := ali.do("POST", "/api/projects/ruvex-shop/logs/apply", map[string]string{"sha": "log1"}); code != 403 {
 		t.Fatalf("logs apply user uçun: %d", code)
@@ -404,7 +404,7 @@ func TestAuthAndAccess(t *testing.T) {
 		}
 	}
 	if !found {
-		t.Fatalf("audit da db_query yóq: %v", audit)
+		t.Fatalf("audit da db_query yöq: %v", audit)
 	}
 
 	// Bloklangan user sessiyasi işlamaydi.
@@ -436,7 +436,7 @@ func genHostKey(t *testing.T) agentapi.HostKey {
 	return k
 }
 
-// server — admin server qóşadi va host kalitini tasdiqlaydi; id qaytadi.
+// server — admin server qöşadi va host kalitini tasdiqlaydi; id qaytadi.
 func (e *env) server(admin *client, name, host string, port int) int64 {
 	var srv struct {
 		ID int64 `json:"id"`
@@ -486,7 +486,7 @@ func TestSSHKeysAndTokens(t *testing.T) {
 		return resp.StatusCode, string(raw)
 	}
 	if code, _ := call("slens_notogri", `{"jsonrpc":"2.0","id":1,"method":"tools/list"}`); code != 401 {
-		t.Fatalf("notóǵri token: %d", code)
+		t.Fatalf("notöğri token: %d", code)
 	}
 	code, body := call(tok.Token, `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`)
 	for _, name := range []string{"projects", "db_list", "db_schema", "db_query", "prod_logs", "read_conf_guide", "read_conf_check", "devbox_guide", "devbox_check", "project_ask", "project_ask_result", "ask_ignore_guide", "ask_ignore_check", "python_run", "python_run_result"} {
@@ -496,10 +496,10 @@ func TestSSHKeysAndTokens(t *testing.T) {
 	}
 	code, body = call(tok.Token, `{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"db_query","arguments":{"project":"ruvex-shop","db":"shop_main","sql":"SELECT 1"}}}`)
 	if code != 200 || !strings.Contains(body, `"isError":true`) || len(e.agent.db) != 0 {
-		t.Fatalf("aʼzo bólmagan proyekt MCP da: %d %s", code, body)
+		t.Fatalf("aʼzo bölmagan proyekt MCP da: %d %s", code, body)
 	}
 
-	// read_conf_guide / read_conf_check: aʼzo bólmasa — xato; aʼzo — git dagi va berilgan matn tekşiriladi.
+	// read_conf_guide / read_conf_check: aʼzo bölmasa — xato; aʼzo — git dagi va berilgan matn tekşiriladi.
 	check := `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"read_conf_check","arguments":{"project":"ruvex-shop"}}}`
 	if code, body = call(tok.Token, check); code != 200 || !strings.Contains(body, `"isError":true`) {
 		t.Fatalf("read_conf_check aʼzosiz: %d %s", code, body)
@@ -510,17 +510,17 @@ func TestSSHKeysAndTokens(t *testing.T) {
 	code, body = call(tok.Token, check)
 	for _, frag := range []string{`\"source\":\"git\"`, `\"path\":\"shop-docs/deploy/db-read.conf\"`, `\"applied\":\"not_applied\"`, `birorta hide`, `\"project\":\"shop\"`} {
 		if code != 200 || !strings.Contains(body, frag) {
-			t.Fatalf("read_conf_check git: %q yóq: %d %s", frag, code, body)
+			t.Fatalf("read_conf_check git: %q yöq: %d %s", frag, code, body)
 		}
 	}
 	code, body = call(tok.Token, `{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"read_conf_check","arguments":{"project":"ruvex-shop","db_read":"db shop_main\nfoo"}}}`)
-	if code != 200 || !strings.Contains(body, `\"source\":\"text\"`) || !strings.Contains(body, `\"git\":\"differs\"`) || !strings.Contains(body, `nomaʼlum kalit sóz: foo`) {
+	if code != 200 || !strings.Contains(body, `\"source\":\"text\"`) || !strings.Contains(body, `\"git\":\"differs\"`) || !strings.Contains(body, `nomaʼlum kalit söz: foo`) {
 		t.Fatalf("read_conf_check matn: %d %s", code, body)
 	}
 	code, body = call(tok.Token, `{"jsonrpc":"2.0","id":6,"method":"tools/call","params":{"name":"devbox_check","arguments":{"project":"ruvex-shop","devbox":"{\"base\":\"debian:13.2\",\"apt\":[\"python\"],\"env\":{\"PATH\":\"x\"}}"}}}`)
 	for _, frag := range []string{`\"ok\":false`, `\"field\":\"config.apt\"`, `\"suggest\":\"python3\"`, `\"field\":\"config.env\"`, `\"path\":\"shop-docs/devbox.json\"`} {
 		if code != 200 || !strings.Contains(body, frag) {
-			t.Fatalf("devbox_check: %q yóq: %d %s", frag, code, body)
+			t.Fatalf("devbox_check: %q yöq: %d %s", frag, code, body)
 		}
 	}
 	code, body = call(tok.Token, `{"jsonrpc":"2.0","id":7,"method":"tools/call","params":{"name":"devbox_check","arguments":{"project":"ruvex-shop","devbox":"{\"base\":\"debian:13.2\",\"ide\":true}"}}}`)
@@ -556,7 +556,7 @@ func TestAdminStatus(t *testing.T) {
 		} `json:"scripts"`
 	}
 	e.login("admin").json("GET", "/api/admin/status", nil, &st)
-	if !st.AgentOK || len(st.Checks) != 1 || st.Checks[0].Detail != "kalit yóq" {
+	if !st.AgentOK || len(st.Checks) != 1 || st.Checks[0].Detail != "kalit yöq" {
 		t.Fatalf("status: %+v", st)
 	}
 	if sc := st.Scripts; sc == nil || sc.Dir != "/scripts" || len(sc.Files) != 2 || sc.Files[1].Status != "differs" ||
@@ -567,7 +567,7 @@ func TestAdminStatus(t *testing.T) {
 		t.Fatalf("user status: %d", code)
 	}
 
-	// Agent socketi yóq: holat sahifasi sababni aytadi, boşqa sórovlar 503 agent_down.
+	// Agent socketi yöq: holat sahifasi sababni aytadi, boşqa sörovlar 503 agent_down.
 	log := slog.New(slog.DiscardHandler)
 	pool, _ := pgxpool.New(context.Background(), os.Getenv("TEST_DATABASE_URL"))
 	t.Cleanup(pool.Close)
@@ -577,7 +577,7 @@ func TestAdminStatus(t *testing.T) {
 	adm := e.login("admin")
 	st.Scripts = nil
 	adm.json("GET", "/api/admin/status", nil, &st)
-	if st.AgentOK || !strings.Contains(st.Error, "socketi yóq") || st.Scripts != nil {
+	if st.AgentOK || !strings.Contains(st.Error, "socketi yöq") || st.Scripts != nil {
 		t.Fatalf("down status: %+v", st)
 	}
 	if code, body := adm.do("GET", "/api/admin/dev", nil); code != 503 || !strings.Contains(body, "agent_down") {
@@ -689,12 +689,12 @@ func TestServers(t *testing.T) {
 		t.Fatalf("check: %+v %+v", chk, last)
 	}
 
-	// Ikki proyekt bitta serverda: «Qóllaş» boşqasining qóllangan matnini ham yuboradi.
+	// Ikki proyekt bitta serverda: «Qöllaş» boşqasining qöllangan matnini ham yuboradi.
 	for _, f := range []string{"ruvex-shop", "ruvex-blog"} {
 		admin.json("PUT", "/api/admin/projects/"+f+"/server", map[string]any{"server_id": a.ID}, nil)
 	}
 	if code, body := admin.do("PUT", "/api/admin/projects/ruvex-shop/server", map[string]any{"server_id": 999}); code != 400 {
-		t.Fatalf("yóq server: %d %s", code, body)
+		t.Fatalf("yöq server: %d %s", code, body)
 	}
 	var list []serverOut
 	admin.json("GET", "/api/admin/servers", nil, &list)
@@ -751,15 +751,15 @@ func TestServers(t *testing.T) {
 	}
 
 	if code, body := admin.do("DELETE", "/api/admin/servers/"+sa, nil); code != 409 || !strings.Contains(body, "in_use") {
-		t.Fatalf("band server óçdi: %d %s", code, body)
+		t.Fatalf("band server öçdi: %d %s", code, body)
 	}
-	// Faqat izoh ózgarsa — kalit va qóllanganlar qoladi.
+	// Faqat izoh özgarsa — kalit va qöllanganlar qoladi.
 	admin.json("PATCH", "/api/admin/servers/"+sa, map[string]any{"name": "shop", "host": "203.0.113.7", "port": 22, "note": "yangi"}, &a)
 	admin.json("GET", "/api/projects/ruvex-shop", nil, &p)
 	if !a.Verified || a.Note != "yangi" || p.DBConf.AppliedSHA == nil {
 		t.Fatalf("izoh: %+v %+v", a, p)
 	}
-	// Port ózgarsa — kalit tasdiqlanmagan, şu serverdagi qóllanganlar óçadi.
+	// Port özgarsa — kalit tasdiqlanmagan, şu serverdagi qöllanganlar öçadi.
 	admin.json("PATCH", "/api/admin/servers/"+sa, map[string]any{"name": "shop", "host": "203.0.113.7", "port": 2222, "note": "yangi"}, &a)
 	p = projectOut{}
 	admin.json("GET", "/api/projects/ruvex-shop", nil, &p)
@@ -770,14 +770,14 @@ func TestServers(t *testing.T) {
 		t.Fatalf("band nom: %d %s", code, body)
 	}
 
-	// Proyekt serveri ózgarsa — qóllanganlar óçadi; null — ajratiladi.
+	// Proyekt serveri özgarsa — qöllanganlar öçadi; null — ajratiladi.
 	admin.json("POST", "/api/admin/servers/"+sa+"/trust", map[string]any{"fingerprints": []string{e.agent.hostKey.Fingerprint}}, nil)
 	admin.json("POST", "/api/projects/ruvex-shop/db/apply", map[string]string{"sha": "abc"}, nil)
 	admin.json("PUT", "/api/admin/projects/ruvex-shop/server", map[string]any{"server_id": a.ID}, nil)
 	p = projectOut{}
 	admin.json("GET", "/api/projects/ruvex-shop", nil, &p)
 	if p.DBConf.AppliedSHA == nil {
-		t.Fatal("óşa server qayta biriktirilganda qóllangan óçdi")
+		t.Fatal("öşa server qayta biriktirilganda qöllangan öçdi")
 	}
 	admin.json("PUT", "/api/admin/projects/ruvex-shop/server", map[string]any{"server_id": b}, nil)
 	p = projectOut{}
@@ -798,7 +798,7 @@ func TestServers(t *testing.T) {
 	}
 	admin.json("DELETE", "/api/admin/servers/"+sa, nil, nil)
 	if code, _ := admin.do("DELETE", "/api/admin/servers/"+sa, nil); code != 404 {
-		t.Fatalf("ikkinçi óçiriş: %d", code)
+		t.Fatalf("ikkinçi öçiriş: %d", code)
 	}
 	if code, _ := e.login("ali").do("GET", "/api/admin/servers", nil); code != 403 {
 		t.Fatalf("user serverlar: %d", code)
@@ -811,12 +811,12 @@ func TestServers(t *testing.T) {
 	}
 	for _, want := range []string{"server_create", "server_update", "server_delete", "server_trust", "server_check", "project_server", "db_apply"} {
 		if !actions[want] {
-			t.Errorf("audit da %s yóq", want)
+			t.Errorf("audit da %s yöq", want)
 		}
 	}
 }
 
-// User bo'yiça proyekt ruxsati: yaratişda va keyin — panel va MCP faqat şu proyektlarni kóradi.
+// User böyiça proyekt ruxsati: yaratişda va keyin — panel va MCP faqat şu proyektlarni köradi.
 func TestUserProjects(t *testing.T) {
 	e := setup(t)
 	admin := e.login("admin")
@@ -824,7 +824,7 @@ func TestUserProjects(t *testing.T) {
 
 	if code, body := admin.do("POST", "/api/admin/users", map[string]any{"login": "sardor", "name": "Sardor", "password": password,
 		"projects": []string{"ruvex-shop", "yoq-proyekt"}}); code != 400 || !strings.Contains(body, "Proyekt topilmadi") {
-		t.Fatalf("yóq proyekt: %d %s", code, body)
+		t.Fatalf("yöq proyekt: %d %s", code, body)
 	}
 	var created struct {
 		ID int64 `json:"id"`
@@ -847,7 +847,7 @@ func TestUserProjects(t *testing.T) {
 	}
 	sardor.json("GET", "/api/projects", nil, &ps)
 	if len(ps) != 1 || ps[0]["folder"] != "ruvex-blog" {
-		t.Fatalf("ózgartirilgandan keyin: %v", ps)
+		t.Fatalf("özgartirilgandan keyin: %v", ps)
 	}
 	if code, _ := sardor.do("GET", "/api/projects/ruvex-shop", nil); code != 404 {
 		t.Fatalf("ruxsatsiz proyekt: %d", code)
@@ -859,23 +859,23 @@ func TestUserProjects(t *testing.T) {
 	admin.json("GET", "/api/admin/users", nil, &users)
 	for _, u := range users {
 		if u.Login == "sardor" && !slices.Equal(u.Projects, []string{"ruvex-blog"}) {
-			t.Fatalf("ro'yxatda: %v", u)
+			t.Fatalf("röyxatda: %v", u)
 		}
 	}
 	if code, _ := admin.do("PUT", "/api/admin/users/"+itoa(created.ID)+"/projects", map[string]any{"projects": []string{"yoq"}}); code != 400 {
-		t.Fatalf("yóq proyekt (set): %d", code)
+		t.Fatalf("yöq proyekt (set): %d", code)
 	}
 	sardor.json("GET", "/api/projects", nil, &ps)
 	if len(ps) != 1 {
-		t.Fatalf("rad etilgan set eski ruxsatni óçirmasin: %v", ps)
+		t.Fatalf("rad etilgan set eski ruxsatni öçirmasin: %v", ps)
 	}
 	if code, _ := sardor.do("PUT", "/api/admin/users/"+itoa(created.ID)+"/projects", map[string]any{"projects": []string{"ruvex-shop"}}); code != 403 {
 		t.Fatalf("admin emas: %d", code)
 	}
 }
 
-// mcpToken — Claude Code OAuth ruxsati (mijoz, 1 soatlik access token, tirik refresh token) bazaga tóǵridan-tóǵri:
-// MCP asboblari testlari uçun (tóliq OAuth oqimi — oauth_test.go).
+// mcpToken — Claude Code OAuth ruxsati (mijoz, 1 soatlik access token, tirik refresh token) bazaga töğridan-töğri:
+// MCP asboblari testlari uçun (töliq OAuth oqimi — oauth_test.go).
 func (e *env) mcpToken(login string) (int64, string) {
 	e.t.Helper()
 	ctx := context.Background()
@@ -906,7 +906,7 @@ func (e *env) mcpToken(login string) (int64, string) {
 	return id, tok
 }
 
-// mcpTool — MCP tools/call; javob matni (structuredContent ham shu yerda).
+// mcpTool — MCP tools/call; javob matni (structuredContent ham şu yerda).
 func (e *env) mcpTool(token, name string, args map[string]any) string {
 	e.t.Helper()
 	body, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": name, "arguments": args}})
@@ -939,7 +939,7 @@ func TestProjectAsk(t *testing.T) {
 		t.Fatalf("aʼzo emas: %s", body)
 	}
 	if body := e.mcpTool(ali, "project_ask", map[string]any{"project": "ruvex-shop", "question": "  "}); !strings.Contains(body, "Savol 1..2000") {
-		t.Fatalf("bóş savol: %s", body)
+		t.Fatalf("böş savol: %s", body)
 	}
 	e.agent.mu.Lock()
 	if len(e.agent.ask) != 0 {
@@ -950,7 +950,7 @@ func TestProjectAsk(t *testing.T) {
 	body := e.mcpTool(ali, "project_ask", map[string]any{"project": "ruvex-shop", "question": "Bonus qanday hisoblanadi?"})
 	for _, want := range []string{`"status":"done"`, "orders.bonus", `"cost_usd":0.12`, "db_query"} {
 		if !strings.Contains(body, want) {
-			t.Fatalf("javobda %q yóq: %s", want, body)
+			t.Fatalf("javobda %q yöq: %s", want, body)
 		}
 	}
 	e.agent.mu.Lock()
@@ -959,7 +959,7 @@ func TestProjectAsk(t *testing.T) {
 	}
 	e.agent.mu.Unlock()
 
-	// Faol savol: ikkinçisi rad, natijani boşqa user kóra olmaydi.
+	// Faol savol: ikkinçisi rad, natijani boşqa user köra olmaydi.
 	gate := make(chan struct{})
 	e.agent.mu.Lock()
 	e.agent.askGate = gate
@@ -990,7 +990,7 @@ func TestProjectAsk(t *testing.T) {
 	}
 }
 
-// python_run: aʼzolik, server va qóllangan db-read.conf şart; agentga qóllangan matn ketadi; natija faqat egasiga;
+// python_run: aʼzolik, server va qöllangan db-read.conf şart; agentga qöllangan matn ketadi; natija faqat egasiga;
 // bir vaqtda bitta iş.
 func TestPythonRun(t *testing.T) {
 	e := setup(t)
@@ -1008,12 +1008,12 @@ func TestPythonRun(t *testing.T) {
 		t.Fatalf("aʼzo emas: %s", body)
 	}
 	if body := run(ali); !strings.Contains(body, "server biriktirilmagan") {
-		t.Fatalf("server yóq: %s", body)
+		t.Fatalf("server yöq: %s", body)
 	}
 	sid := e.server(admin, "shop", "203.0.113.7", 22)
 	admin.json("PUT", "/api/admin/projects/ruvex-shop/server", map[string]any{"server_id": sid}, nil)
-	if body := run(ali); !strings.Contains(body, "Qóllaş") {
-		t.Fatalf("qóllanmagan: %s", body)
+	if body := run(ali); !strings.Contains(body, "Qöllaş") {
+		t.Fatalf("qöllanmagan: %s", body)
 	}
 	admin.json("POST", "/api/projects/ruvex-shop/db/apply", map[string]string{"sha": "abc"}, nil)
 	e.agent.mu.Lock()
@@ -1029,10 +1029,10 @@ func TestPythonRun(t *testing.T) {
 	got := e.agent.python[0]
 	e.agent.mu.Unlock()
 	if got.Folder != "ruvex-shop" || got.Conf != "db ruvex_shop\n" || got.Server.Name != "shop" || got.Code != code {
-		t.Fatalf("agent so'rovi: %+v", got)
+		t.Fatalf("agent sörovi: %+v", got)
 	}
 
-	// Birinçi iş agentda tóxtab turibdi — ikkinçisi rad; natija faqat egasiga.
+	// Birinçi iş agentda töxtab turibdi — ikkinçisi rad; natija faqat egasiga.
 	gate := make(chan struct{})
 	e.agent.mu.Lock()
 	e.agent.askGate = gate

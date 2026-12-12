@@ -1,7 +1,7 @@
 package agent
 
-// Prod loglar: bitta SSH ulanişda serverda cmd_logs_read (ruvex-deploy logs_read). Maskalaş serverning ózida
-// (log_tozala), grep dan oldin. Server — backend dan (admin biriktirgan), /opt/<loyiha> — qóllangan log-read.conf dan.
+// Prod loglar: bitta SSH ulanişda serverda cmd_logs_read (ruvex-deploy logs_read). Maskalaş serverning özida
+// (log_tozala), grep dan oldin. Server — backend dan (admin biriktirgan), /opt/<loyiha> — qöllangan log-read.conf dan.
 
 import (
 	"context"
@@ -48,7 +48,7 @@ func SinceSeconds(s string) (int, bool) {
 	return n, n >= 60 && n <= 86400
 }
 
-// GrepAllowed — oddiy matn: harf, raqam, bóş joy va ._:/@=+,%-; boşida "-" yóq.
+// GrepAllowed — oddiy matn: harf, raqam, böş joy va ._:/@=+,%-; boşida "-" yöq.
 func GrepAllowed(s string) bool {
 	return s == "" || (utf8.ValidString(s) && grepPattern.MatchString(s))
 }
@@ -95,7 +95,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 		return agentapi.LogsResult{}, failure(agentapi.CodeRejected, "lines: 1..1000")
 	}
 	if !GrepAllowed(req.Grep) {
-		return agentapi.LogsResult{}, failure(agentapi.CodeRejected, "grep: 200 belgigaça harf, raqam, bóş joy va ._:/@=+,%-")
+		return agentapi.LogsResult{}, failure(agentapi.CodeRejected, "grep: 200 belgigaça harf, raqam, böş joy va ._:/@=+,%-")
 	}
 	if req.App != "" && (!appPattern.MatchString(req.App) || !slices.Contains(sources, "app")) {
 		return agentapi.LogsResult{}, failure(agentapi.CodeRejected, "app: servis nomi, faqat app manbasi bilan")
@@ -105,7 +105,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	}
 	if req.Project == "" {
 		return agentapi.LogsResult{}, failure(agentapi.CodeNotConfigured,
-			"Bu proyekt uçun loglar hali yoqilmagan: log-read.conf ni admin panelda «Qóllaş» bilan tasdiqlaşi kerak.")
+			"Bu proyekt uçun loglar hali yoqilmagan: log-read.conf ni admin panelda «Qöllaş» bilan tasdiqlaşi kerak.")
 	}
 	if !folderPattern.MatchString(req.Project) {
 		return agentapi.LogsResult{}, failure(agentapi.CodeRejected, "project nomi yaroqsiz")
@@ -123,10 +123,10 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	run, err := a.runRemote(ctx, srv, "logs_read", libsLogs, map[string]string{"QIDIRUV": req.Grep},
 		req.Project, strings.Join(sources, ","), strconv.Itoa(secs), strconv.Itoa(lines), pii, req.App)
 	if err != nil {
-		return agentapi.LogsResult{}, a.remoteErr("loglarni óqiş", err)
+		return agentapi.LogsResult{}, a.remoteErr("loglarni öqiş", err)
 	}
 	if ctx.Err() != nil {
-		return agentapi.LogsResult{}, failure(agentapi.CodeInternal, "loglar vaqtida kelmadi — kamroq manba yoki qisqaroq since bilan qayta urinib kóring")
+		return agentapi.LogsResult{}, failure(agentapi.CodeInternal, "loglar vaqtida kelmadi — kamroq manba yoki qisqaroq since bilan qayta urinib köring")
 	}
 	switch run.code {
 	case 0:
@@ -138,7 +138,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	case 6:
 		return agentapi.LogsResult{}, failure(agentapi.CodeNotDeployed, "Proyekt "+req.Project+" bu serverga deploy qilinmagan.")
 	case 4:
-		return agentapi.LogsResult{}, failure(agentapi.CodeSourceMissing, sources[0]+" serverda yóq yoki işlamayapti.")
+		return agentapi.LogsResult{}, failure(agentapi.CodeSourceMissing, sources[0]+" serverda yöq yoki işlamayapti.")
 	case 7:
 		return agentapi.LogsResult{}, failure(agentapi.CodeAppNotFound, firstLine(lastXato(run.stdout)))
 	default:
@@ -147,7 +147,7 @@ func (a *Agent) handleLogs(ctx context.Context, req agentapi.LogsRequest) (agent
 	return agentapi.LogsResult{Sections: parseSections(run.stdout, sources), Millis: time.Since(start).Milliseconds()}, nil
 }
 
-// parseSections — "=== MANBA: HOLAT" sarlavhalari bóyiça; har bólim kópi bilan logMaxSection (oxiri).
+// parseSections — "=== MANBA: HOLAT" sarlavhalari böyiça; har bölim köpi bilan logMaxSection (oxiri).
 func parseSections(out string, sources []string) []agentapi.LogSection {
 	got := map[string]*agentapi.LogSection{}
 	var cur *agentapi.LogSection

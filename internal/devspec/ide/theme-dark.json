@@ -132,7 +132,7 @@
       }
     },
     {
-      "name": "Kalit sóz",
+      "name": "Kalit söz",
       "scope": [
         "keyword",
         "storage.type",
@@ -280,7 +280,7 @@
       }
     },
     {
-      "name": "Ózgaruvçi, parametr",
+      "name": "Özgaruvçi, parametr",
       "scope": [
         "variable",
         "variable.parameter",
@@ -328,7 +328,7 @@
       }
     },
     {
-      "name": "Go: kalit sózlar",
+      "name": "Go: kalit sözlar",
       "scope": [
         "keyword.package.go",
         "keyword.import.go",
@@ -347,7 +347,7 @@
       }
     },
     {
-      "name": "Go: import yóli — satr (GoLand)",
+      "name": "Go: import yöli — satr (GoLand)",
       "scope": [
         "entity.name.import.go"
       ],
@@ -365,7 +365,7 @@
       }
     },
     {
-      "name": "Go: içki tiplar va konstantalar (nil, true) — GoLand da kalit sózdan tóqroq",
+      "name": "Go: içki tiplar va konstantalar (nil, true) — GoLand da kalit sözdan töqroq",
       "scope": [
         "storage.type.boolean.go",
         "storage.type.byte.go",
@@ -385,7 +385,7 @@
       }
     },
     {
-      "name": "Go: çaqiruv — matn rangi (GoLand), faqat içki funksiyalar (make, len) kók",
+      "name": "Go: çaqiruv — matn rangi (GoLand), faqat içki funksiyalar (make, len) kök",
       "scope": [
         "entity.name.function.support.go"
       ],
@@ -575,7 +575,7 @@
       }
     },
     {
-      "name": "JS/TS: global ózgaruvçi",
+      "name": "JS/TS: global özgaruvçi",
       "scope": [
         "support.variable.object.process",
         "support.variable.object.node"
@@ -747,7 +747,7 @@
       }
     },
     {
-      "name": "Jinja: ózgaruvçi",
+      "name": "Jinja: özgaruvçi",
       "scope": [
         "variable.other.jinja",
         "variable.other.jinja.block",
@@ -770,7 +770,7 @@
       }
     },
     {
-      "name": "Jinja: til sózlari",
+      "name": "Jinja: til sözlari",
       "scope": [
         "constant.language.jinja",
         "variable.language.jinja",
@@ -1037,7 +1037,7 @@
       }
     },
     {
-      "name": "Python: docstring qóştirnoqlari",
+      "name": "Python: docstring qöştirnoqlari",
       "scope": [
         "string.quoted.docstring punctuation.definition.string",
         "string.quoted.docstring.multi.python"
@@ -1057,7 +1057,7 @@
       }
     },
     {
-      "name": "Regexp: tóliq (çegaralar va bayroqlar bilan)",
+      "name": "Regexp: töliq (çegaralar va bayroqlar bilan)",
       "scope": [
         "string.regexp punctuation.definition.string",
         "string.regexp keyword.other"
@@ -1168,7 +1168,7 @@
       }
     },
     {
-      "name": "Java/Kotlin/Groovy (Android Studio, Islands Dark): package va import yóli — matn rangi",
+      "name": "Java/Kotlin/Groovy (Android Studio, Islands Dark): package va import yöli — matn rangi",
       "scope": [
         "storage.modifier.package.java",
         "storage.modifier.import.java",
@@ -1181,7 +1181,7 @@
       }
     },
     {
-      "name": "Java: tip nomi — matn rangi (primitivlar — kalit sóz)",
+      "name": "Java: tip nomi — matn rangi (primitivlar — kalit söz)",
       "scope": [
         "storage.type.java",
         "storage.type.generic.java",
@@ -1218,7 +1218,7 @@
       }
     },
     {
-      "name": "Java/Kotlin: metod çaqiruvi — matn rangi (e'lon — kók)",
+      "name": "Java/Kotlin: metod çaqiruvi — matn rangi (e'lon — kök)",
       "scope": [
         "meta.method-call.java entity.name.function.java",
         "meta.function-call.java entity.name.function.java",
@@ -1254,7 +1254,7 @@
       }
     },
     {
-      "name": "Java: super, this — kalit sóz",
+      "name": "Java: super, this — kalit söz",
       "scope": [
         "variable.language.java",
         "variable.language.this.kotlin",
@@ -1292,7 +1292,7 @@
       }
     },
     {
-      "name": "Kotlin: satr şabloni — `$` va `${ }` kalit sóz rangida, içidagi kod — matn",
+      "name": "Kotlin: satr şabloni — `$` va `${ }` kalit söz rangida, içidagi kod — matn",
       "scope": [
         "variable.string-escape.kotlin",
         "string.quoted.double.kotlin punctuation.definition.template-expression",
@@ -1332,7 +1332,7 @@
       }
     },
     {
-      "name": "TOML (libs.versions.toml): jadval va kalit — kalit sóz rangida",
+      "name": "TOML (libs.versions.toml): jadval va kalit — kalit söz rangida",
       "scope": [
         "entity.name.table.toml",
         "support.type.property-name.toml"
@@ -1362,7 +1362,7 @@
       }
     },
     {
-      "name": "ProGuard (proguard-rules.pro): bayroq — matn rangi, Java sózlari — kalit sóz, atributlar — satr",
+      "name": "ProGuard (proguard-rules.pro): bayroq — matn rangi, Java sözlari — kalit söz, atributlar — satr",
       "scope": [
         "keyword.other.flag.proguard"
       ],

@@ -102,7 +102,7 @@ const FILES = [
   'app/src/main/res/mipmap-hdpi/ic_launcher.webp', 'app/src/main/res/mipmap-xhdpi/ic_launcher.webp',
   'app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml', 'app/src/main/res/drawable/bg.xml',
   'app/src/main/assets/fonts/a.ttf', 'app/src/main/assets/data.json',
-  'app/src/generated/java/Gen.kt', // set emas — kórinmaydi
+  'app/src/generated/java/Gen.kt', // set emas — körinmaydi
   'app/build/generated/R.java', // build — taşlanadi
   'core/build.gradle', 'core/src/main/java/com/example/core/Repo.java', 'core/consumer-rules.pro',
   'lib-jvm/build.gradle.kts', 'lib-jvm/src/main/kotlin/Jvm.kt',
@@ -119,7 +119,7 @@ const labels = (nodes) => nodes.map((n) => n.label + (n.description ? ' ' + n.de
 
 test('buildTree: modullar va Gradle Scripts', () => {
   const tree = ap.buildTree(FILES, TEXTS, 'Demo');
-  // ildizdagi build.gradle.kts — "apply false" (Android plagin nomi bor, lekin src/main/AndroidManifest yóq) — modul emas
+  // ildizdagi build.gradle.kts — "apply false" (Android plagin nomi bor, lekin src/main/AndroidManifest yöq) — modul emas
   assert.deepStrictEqual(tree.map((n) => n.label), ['app', 'core', 'Gradle Scripts']);
   const scripts = find(tree, 'Gradle Scripts').children;
   assert.deepStrictEqual(labels(scripts), [

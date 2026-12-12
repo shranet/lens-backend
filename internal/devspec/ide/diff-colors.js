@@ -1,20 +1,20 @@
 // Diff ranglari GoLand dagidek (Islands Dark: DIFF_MODIFIED / DIFF_INSERTED / DIFF_DELETED). VS Code diff i faqat
-// "óçirilgan" va "qóşilgan" qatorni biladi, GoLand esa ózgargan qatorni (eski va yangi juft) kók rangda, içidagi
-// ózgargan sózlarni tóqroq kókda kórsatadi; sof qóşilgan qator yaşil, sof óçirilgan — kulrang. Şuning uçun
-// oçiq diff ning ikki tomoni (asl va ózgargan matn) şu yerda soliştiriladi: ózgargan juftlarga kók qator va sóz
-// fonlari, sof qóşilgan qatorlarga yaşil fon qóyiladi. Sof óçirilgan qatorlar — mavzudagi VS Code rangi
-// (`diffEditor.removedLineBackground`, mobil inline diff dagi óçirilgan qatorlar ham şu rangda). Çeklov: VS Code óz
-// qator fonini kengaytma bezagi ustidan çizadi (bezaklar klass nomi bóyiça tartiblanadi), şuning uçun çap
-// tomondagi ózgargan qator foni kulrang qoladi — ózgargan sózlar ikki tomonda ham kók.
+// "öçirilgan" va "qöşilgan" qatorni biladi, GoLand esa özgargan qatorni (eski va yangi juft) kök rangda, içidagi
+// özgargan sözlarni töqroq kökda körsatadi; sof qöşilgan qator yaşil, sof öçirilgan — kulrang. Şuning uçun
+// oçiq diff ning ikki tomoni (asl va özgargan matn) şu yerda soliştiriladi: özgargan juftlarga kök qator va söz
+// fonlari, sof qöşilgan qatorlarga yaşil fon qöyiladi. Sof öçirilgan qatorlar — mavzudagi VS Code rangi
+// (`diffEditor.removedLineBackground`, mobil inline diff dagi öçirilgan qatorlar ham şu rangda). Çeklov: VS Code öz
+// qator fonini kengaytma bezagi ustidan çizadi (bezaklar klass nomi böyiça tartiblanadi), şuning uçun çap
+// tomondagi özgargan qator foni kulrang qoladi — özgargan sözlar ikki tomonda ham kök.
 'use strict';
 const vscode = require('vscode');
 
-// GoLand: DIFF_MODIFIED #385570 — qator foni uning 40% i (#191A1C ustida), ózgargan sózlar — tóliq rang.
+// GoLand: DIFF_MODIFIED #385570 — qator foni uning 40% i (#191A1C ustida), özgargan sözlar — töliq rang.
 const MODIFIED_LINE = '#25323E';
 const MODIFIED_WORD = '#385570';
-// GoLand: DIFF_INSERTED (sof qóşilgan qator).
+// GoLand: DIFF_INSERTED (sof qöşilgan qator).
 const INSERTED_LINE = '#294436';
-// Juft deb hisoblaş çegarasi (sózlar óxşaşligi 0..1) va DP hajmi çegarasi.
+// Juft deb hisoblaş çegarasi (sözlar öxşaşligi 0..1) va DP hajmi çegarasi.
 const PAIR_SIMILARITY = 0.3;
 const MAX_PAIR_CELLS = 40000;
 const MAX_LINES = 20000;
@@ -60,7 +60,7 @@ function diffLines(a, b) {
   return ops.reverse();
 }
 
-// tokenLcs — ikki token róyxatining umumiy qismi: har tomonda mos kelgan tokenlar belgisi.
+// tokenLcs — ikki token röyxatining umumiy qismi: har tomonda mos kelgan tokenlar belgisi.
 function tokenLcs(ta, tb) {
   const n = ta.length;
   const m = tb.length;
@@ -88,7 +88,7 @@ function similarity(a, b) {
   return (2 * tokenLcs(ta, tb).common) / (ta.length + tb.length);
 }
 
-// pairHunk — óçirilgan va qóşilgan qatorlarni tartibni saqlab juftlaş (óxşaşlik yiǵindisi eng katta).
+// pairHunk — öçirilgan va qöşilgan qatorlarni tartibni saqlab juftlaş (öxşaşlik yiğindisi eng katta).
 function pairHunk(dels, ins, a, b) {
   if (!dels.length || !ins.length) return [];
   if (dels.length * ins.length > MAX_PAIR_CELLS) {
@@ -115,13 +115,13 @@ function pairHunk(dels, ins, a, b) {
   return out;
 }
 
-// wordRanges — juft qatorlarda ózgargan sózlar oraliǵi [boşi, oxiri] (har tomon uçun; bóşliqlar çetlardan olinadi).
+// wordRanges — juft qatorlarda özgargan sözlar oraliği [boşi, oxiri] (har tomon uçun; böşliqlar çetlardan olinadi).
 function wordRanges(la, lb) {
   const ta = tokens(la);
   const tb = tokens(lb);
   if (ta.length * tb.length > 250000) return { a: [[0, la.length]], b: [[0, lb.length]] };
   const { ka, kb } = tokenLcs(ta, tb);
-  // bóşliq bilan ajralgan ketma-ket ózgargan tokenlar bitta oraliq
+  // böşliq bilan ajralgan ketma-ket özgargan tokenlar bitta oraliq
   const ranges = (toks, keep) => {
     const out = [];
     let pos = 0;
@@ -140,7 +140,7 @@ function wordRanges(la, lb) {
   return { a: ranges(ta, ka), b: ranges(tb, kb) };
 }
 
-// diffColors — asl (a) va ózgargan (b) qatorlar uçun kók qator va sóz oraliqlari.
+// diffColors — asl (a) va özgargan (b) qatorlar uçun kök qator va söz oraliqlari.
 function diffColors(a, b) {
   const res = { a: { lines: [], words: [] }, b: { lines: [], words: [], inserted: [] } };
   if (a.length > MAX_LINES || b.length > MAX_LINES) return res;
@@ -185,7 +185,7 @@ function register() {
         const ea = byUri.get(tab.input.original.toString());
         const eb = byUri.get(tab.input.modified.toString());
         if (!eb) continue;
-        // inline (mobil) diff da asl tomon muharriri yóq — hujjat ózi oçiladi
+        // inline (mobil) diff da asl tomon muharriri yöq — hujjat özi oçiladi
         let docA = ea && ea.document;
         if (!docA) {
           try { docA = await vscode.workspace.openTextDocument(tab.input.original); } catch (e) { continue; }

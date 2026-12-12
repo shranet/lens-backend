@@ -19,7 +19,7 @@ func TestParseHostKeys(t *testing.T) {
 	}
 	for _, bad := range []string{"ssh-rsa " + key, "ssh-ed25519 " + key + " x", "ssh-dss AAAA", "ssh-ed25519 ***"} {
 		if _, err := ParseHostKeys(bad); err == nil {
-			t.Errorf("%q ótdi", bad)
+			t.Errorf("%q ötdi", bad)
 		}
 	}
 }

@@ -1,5 +1,5 @@
--- Tahlilçi savollari (MCP project_ask): navbat va natija. Javob — tozalangan (kod va token yóq). Savolni va javobni
--- faqat uni bergan user kóradi (user_id).
+-- Tahlilçi savollari (MCP project_ask): navbat va natija. Javob — tozalangan (kod va token yöq). Savolni va javobni
+-- faqat uni bergan user köradi (user_id).
 CREATE TABLE ask_jobs (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id     bigint NOT NULL REFERENCES users (id) ON DELETE CASCADE,
@@ -21,5 +21,5 @@ COMMENT ON COLUMN ask_jobs.answer IS 'tahlilçi javobi, kod bloklari va token ol
 CREATE INDEX ask_jobs_user_idx ON ask_jobs (user_id, created_at);
 -- projects FK (ON DELETE CASCADE).
 CREATE INDEX ask_jobs_project_idx ON ask_jobs (project_id);
--- Navbat: eng eski queued (ClaimAskJob) va navbatdagi órin.
+-- Navbat: eng eski queued (ClaimAskJob) va navbatdagi örin.
 CREATE INDEX ask_jobs_queued_idx ON ask_jobs (id) WHERE status = 'queued';

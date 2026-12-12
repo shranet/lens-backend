@@ -27,7 +27,7 @@ func (a *Agent) health(ctx context.Context) agentapi.Health {
 
 	fs, err := a.folders()
 	if err != nil {
-		err = fmt.Errorf("%s óqilmadi (%v): agent konteynerida mount va shranet ruxsatini tekşiring", a.cfg.ProjectsDir, err)
+		err = fmt.Errorf("%s öqilmadi (%v): agent konteynerida mount va shranet ruxsatini tekşiring", a.cfg.ProjectsDir, err)
 	}
 	add("projects", err, fmt.Sprintf("%s: %d ta papka", a.cfg.ProjectsDir, len(fs)))
 
@@ -40,7 +40,7 @@ func (a *Agent) health(ctx context.Context) agentapi.Health {
 	defer cancel()
 	out, err := exec.CommandContext(dctx, "docker", "version", "--format", "{{.Server.Version}}").CombinedOutput()
 	if err != nil {
-		err = fmt.Errorf("docker socketiga ulanib bólmadi: %s", strings.TrimSpace(lastLine(string(out), err)))
+		err = fmt.Errorf("docker socketiga ulanib bölmadi: %s", strings.TrimSpace(lastLine(string(out), err)))
 	}
 	add("docker", err, "docker "+strings.TrimSpace(string(out)))
 
@@ -48,7 +48,7 @@ func (a *Agent) health(ctx context.Context) agentapi.Health {
 	add("state", err, a.cfg.StateDir+" yoziladi")
 
 	if os.Getenv(analyst.TokenEnv) == "" {
-		err = errors.New(analyst.TokenEnv + " yóq — project_ask işlamaydi (owner: claude setup-token, .env ga yozing)")
+		err = errors.New(analyst.TokenEnv + " yöq — project_ask işlamaydi (owner: claude setup-token, .env ga yozing)")
 	} else {
 		err = nil
 	}
@@ -56,7 +56,7 @@ func (a *Agent) health(ctx context.Context) agentapi.Health {
 	return h
 }
 
-// sshKey — ~/.ssh dagi birinçi óqiladigan şaxsiy kalit (host kalitlari — slens bazasida, known_hosts kerak emas).
+// sshKey — ~/.ssh dagi birinçi öqiladigan şaxsiy kalit (host kalitlari — slens bazasida, known_hosts kerak emas).
 func sshKey() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -64,7 +64,7 @@ func sshKey() (string, error) {
 	}
 	dir := filepath.Join(home, ".ssh")
 	if _, err := os.ReadDir(dir); err != nil {
-		return "", fmt.Errorf("%s óqilmadi (%v): compose da ${HOME}/.ssh mount qilinganini tekşiring", dir, err)
+		return "", fmt.Errorf("%s öqilmadi (%v): compose da ${HOME}/.ssh mount qilinganini tekşiring", dir, err)
 	}
 	for _, n := range []string{"id_ed25519", "id_ecdsa", "id_rsa"} {
 		f, err := os.Open(filepath.Join(dir, n))
@@ -73,13 +73,13 @@ func sshKey() (string, error) {
 			return n, nil
 		}
 	}
-	return "", fmt.Errorf("%s da óqiladigan kalit yóq (id_ed25519, id_ecdsa, id_rsa)", dir)
+	return "", fmt.Errorf("%s da öqiladigan kalit yöq (id_ed25519, id_ecdsa, id_rsa)", dir)
 }
 
 func writable(dir string) error {
 	f, err := os.CreateTemp(dir, ".health-*")
 	if err != nil {
-		return fmt.Errorf("%s ga yozib bólmadi: %v", dir, err)
+		return fmt.Errorf("%s ga yozib bölmadi: %v", dir, err)
 	}
 	name := f.Name()
 	_ = f.Close()

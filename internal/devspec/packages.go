@@ -1,9 +1,9 @@
 package devspec
 
 // Asosiy image relizlari va ulardagi paket nomlari (lens-docs/38 "AI taklifi"): AI taklifi uçun aniq faktlar va
-// deterministik tekşiruv — ma'lum xato nomlar (masalan trixie da openjdk-17, "python" órniga "python3") maydon xatosi
-// bilan rad etiladi va tóǵri nom taklif qilinadi (2026-11-16 hodisasi: adbus-client2 — openjdk-17-jdk-headless
-// debian:13.2 da yóq, build_failed). Jadvalni BaseRepos bilan birga yangilang (yangi Debian/Ubuntu relizi çiqqanda).
+// deterministik tekşiruv — ma'lum xato nomlar (masalan trixie da openjdk-17, "python" örniga "python3") maydon xatosi
+// bilan rad etiladi va töğri nom taklif qilinadi (2026-11-16 hodisasi: adbus-client2 — openjdk-17-jdk-headless
+// debian:13.2 da yöq, build_failed). Jadvalni BaseRepos bilan birga yangilang (yangi Debian/Ubuntu relizi çiqqanda).
 
 import (
 	"fmt"
@@ -14,17 +14,17 @@ import (
 
 // Release — Debian/Ubuntu relizi va unda borligi tekşirilgan paket nomlari.
 type Release struct {
-	// Name — kod nomi (trixie); Distro — óqiladigan nom (Debian 13).
+	// Name — kod nomi (trixie); Distro — öqiladigan nom (Debian 13).
 	Name   string
 	Distro string
 	// JDK — openjdk-<N>-jdk-headless (birinçisi — tavsiya).
 	JDK []string
-	// Python, Build — tez-tez kerak bóladigan paketlar (bor nomlar).
+	// Python, Build — tez-tez kerak böladigan paketlar (bor nomlar).
 	Python []string
 	Build  []string
 }
 
-// releases — qóllab-quvvatlanadigan relizlar (BaseRepos image lari şulardan biriga asoslangan).
+// releases — qöllab-quvvatlanadigan relizlar (BaseRepos image lari şulardan biriga asoslangan).
 var releases = []Release{
 	{Name: "trixie", Distro: "Debian 13", JDK: []string{"openjdk-21-jdk-headless", "openjdk-25-jdk-headless"},
 		Python: []string{"python3", "python3-venv", "python3-pip", "python3-dev"}, Build: []string{"build-essential", "pkg-config", "libssl-dev"}},
@@ -36,7 +36,7 @@ var releases = []Release{
 		Python: []string{"python3", "python3-venv", "python3-pip", "python3-dev"}, Build: []string{"build-essential", "pkg-config", "libssl-dev"}},
 }
 
-// versionReleases — teg versiyasi bóyiça (debian:13.2 → trixie, ubuntu:24.04 → noble).
+// versionReleases — teg versiyasi böyiça (debian:13.2 → trixie, ubuntu:24.04 → noble).
 var versionReleases = map[string]map[string]string{
 	"debian": {"13": "trixie", "12": "bookworm"},
 	"ubuntu": {"24.04": "noble", "22.04": "jammy"},
@@ -70,7 +70,7 @@ func releaseByName(name string) Release {
 	return releases[i]
 }
 
-// globalRenames — hamma relizlarda yóq (eski yoki boşqa distributiv) nomlar → tóǵrisi.
+// globalRenames — hamma relizlarda yöq (eski yoki boşqa distributiv) nomlar → töğrisi.
 var globalRenames = map[string]string{
 	"python":             "python3",
 	"python-pip":         "python3-pip",
@@ -89,7 +89,7 @@ var globalRenames = map[string]string{
 // jdkPattern — openjdk-<N>-(jdk|jre)[-headless].
 var jdkPattern = regexp.MustCompile(`^openjdk-([0-9]+)-(jdk|jre)(-headless)?$`)
 
-// AptSuggestion — paket nomi asosiy image relizida ma'lum xato bólsa — tóǵri nom. Reliz aniqlanmasa — faqat
+// AptSuggestion — paket nomi asosiy image relizida ma'lum xato bölsa — töğri nom. Reliz aniqlanmasa — faqat
 // hamma relizlarda xato nomlar tekşiriladi.
 func AptSuggestion(base, pkg string) (string, bool) {
 	rel, known := BaseRelease(base)

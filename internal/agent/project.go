@@ -1,7 +1,7 @@
 package agent
 
-// Proyekt papkasidan óqiş: repolar, docs repo, db-read.conf, log-read.conf, devbox.json. Fayllar docs
-// reponing commit qilingan holatidan (git show HEAD:<yól>) — işçi nusxadagi saqlanmagan ózgarişlar hisobga olinmaydi.
+// Proyekt papkasidan öqiş: repolar, docs repo, db-read.conf, log-read.conf, devbox.json. Fayllar docs
+// reponing commit qilingan holatidan (git show HEAD:<yöl>) — işçi nusxadagi saqlanmagan özgarişlar hisobga olinmaydi.
 
 import (
 	"bytes"
@@ -71,7 +71,7 @@ func isRepo(dir string) bool {
 	return err == nil
 }
 
-// repos — papkadagi git repolar: papkaning ózi repo bólsa — "." (birinçi), keyin içidagi repolar (bir daraja; masalan
+// repos — papkadagi git repolar: papkaning özi repo bölsa — "." (birinçi), keyin içidagi repolar (bir daraja; masalan
 // eskiz-smsv2: workspace repo va uning içida klon qilingan servis repolari).
 func repos(dir string) []string {
 	var out []string
@@ -90,7 +90,7 @@ func repos(dir string) []string {
 	return out
 }
 
-// docsCandidates — docs repo qidiruv tartibi: *-docs, keyin *docs (smsdocs), keyin papkaning ózi (".").
+// docsCandidates — docs repo qidiruv tartibi: *-docs, keyin *docs (smsdocs), keyin papkaning özi (".").
 func docsCandidates(repos []string) []string {
 	var dash, plain, root []string
 	for _, r := range repos {
@@ -109,7 +109,7 @@ func docsCandidates(repos []string) []string {
 // confPaths — docs repoda fayl qidiriladigan joylar: avval deploy/<nom>, keyin repo ildizi.
 func confPaths(file string) []string { return []string{"deploy/" + path.Base(file), path.Base(file)} }
 
-// readConfAny — birinçi topilgan joydagi fayl (hammasida yóq — Present false).
+// readConfAny — birinçi topilgan joydagi fayl (hammasida yöq — Present false).
 func readConfAny(ctx context.Context, repo, rel, file string) agentapi.Conf {
 	for _, f := range confPaths(file) {
 		if c := readConf(ctx, repo, rel, f); c.Present {
@@ -119,7 +119,7 @@ func readConfAny(ctx context.Context, repo, rel, file string) agentapi.Conf {
 	return agentapi.Conf{}
 }
 
-// errNotInGit — fayl HEAD da yóq.
+// errNotInGit — fayl HEAD da yöq.
 var errNotInGit = errors.New("fayl commit qilinmagan")
 
 // gitArgs — proyekt repolari claude (AI) niki: ularning .git/config i agent içida dastur işga tuşira olmasin
@@ -128,7 +128,7 @@ func gitArgs(repo string, args ...string) []string {
 	return append([]string{"-C", repo, "-c", "safe.directory=*", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"}, args...)
 }
 
-// gitShow — repo HEAD dagi fayl matni (git cat-file blob: textconv va filtrlar yóq).
+// gitShow — repo HEAD dagi fayl matni (git cat-file blob: textconv va filtrlar yöq).
 func gitShow(ctx context.Context, repo, file string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, gitTimeout)
 	defer cancel()
@@ -150,7 +150,7 @@ func gitShow(ctx context.Context, repo, file string) (string, error) {
 	return string(out), nil
 }
 
-// readConf — commit qilingan fayl Conf kórinişida (yóq — Present false).
+// readConf — commit qilingan fayl Conf körinişida (yöq — Present false).
 func readConf(ctx context.Context, repo, rel, file string) agentapi.Conf {
 	text, err := gitShow(ctx, repo, file)
 	switch {
@@ -198,7 +198,7 @@ func (a *Agent) loadProject(ctx context.Context, folder string) (*project, error
 				p.info.LogConf.Error = err.Error()
 			}
 		}
-		// deploy.json project.name — log-read.conf tekşiruvi uçun (serverdagi /opt/<nom>); yóq yoki xato — bóş.
+		// deploy.json project.name — log-read.conf tekşiruvi uçun (serverdagi /opt/<nom>); yöq yoki xato — böş.
 		if c := readConfAny(ctx, p.docsDir, p.info.DocsRepo, deployJSONPath); c.Present && c.Error == "" {
 			text := c.Text
 			var d struct {
@@ -218,7 +218,7 @@ func (a *Agent) loadProject(ctx context.Context, folder string) (*project, error
 	return p, nil
 }
 
-// loadDevbox — devbox.json: avval *-docs repolar (alifbo bóyiça), keyin papka ózi repo bólsa uning ildizi.
+// loadDevbox — devbox.json: avval *-docs repolar (alifbo böyiça), keyin papka özi repo bölsa uning ildizi.
 func (a *Agent) loadDevbox(ctx context.Context, p *project) {
 	for _, r := range docsCandidates(p.info.Repos) {
 		repo := filepath.Join(p.dir, r)

@@ -19,10 +19,10 @@ type Client struct {
 	http *http.Client
 }
 
-// maxResponse — agent javobi çegarasi (log bólimlari 7 × 256 KiB, DB 1 MiB).
+// maxResponse — agent javobi çegarasi (log bölimlari 7 × 256 KiB, DB 1 MiB).
 const maxResponse = 4 << 20
 
-// NewClient — socket yóli bilan.
+// NewClient — socket yöli bilan.
 func NewClient(socket string) *Client {
 	tr := &http.Transport{
 		DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
@@ -35,18 +35,18 @@ func NewClient(socket string) *Client {
 	return &Client{http: &http.Client{Transport: tr}}
 }
 
-// Unavailable — agentga ulanib bólmadi: sababi bilan (owner nima qilişni bilsin).
+// Unavailable — agentga ulanib bölmadi: sababi bilan (owner nima qilişni bilsin).
 func Unavailable(err error) *Failure {
 	reason := "agent javob bermadi"
 	switch {
 	case errors.Is(err, syscall.ENOENT):
-		reason = "agent socketi yóq: agent konteyneri işlamayapti yoki qayta işga tuşyapti"
+		reason = "agent socketi yöq: agent konteyneri işlamayapti yoki qayta işga tuşyapti"
 	case errors.Is(err, syscall.ECONNREFUSED):
-		reason = "agent socketi bor, lekin agent tinglamayapti (tóxtagan)"
+		reason = "agent socketi bor, lekin agent tinglamayapti (töxtagan)"
 	case errors.Is(err, syscall.EACCES):
-		reason = "agent socketiga ruxsat yóq"
+		reason = "agent socketiga ruxsat yöq"
 	}
-	return &Failure{Code: CodeAgentDown, Message: "Agent bilan aloqa yóq: " + reason + ". Owner: docker compose logs agent."}
+	return &Failure{Code: CodeAgentDown, Message: "Agent bilan aloqa yöq: " + reason + ". Owner: docker compose logs agent."}
 }
 
 func (c *Client) do(ctx context.Context, method, path string, in, out any) error {
@@ -66,7 +66,7 @@ func (c *Client) do(ctx context.Context, method, path string, in, out any) error
 	resp, err := c.http.Do(req)
 	if err != nil {
 		if ctx.Err() != nil {
-			return &Failure{Code: CodeInternal, Message: "Vaqt tugadi — keyinroq qayta urinib kóring."}
+			return &Failure{Code: CodeInternal, Message: "Vaqt tugadi — keyinroq qayta urinib köring."}
 		}
 		return Unavailable(err)
 	}

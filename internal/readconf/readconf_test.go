@@ -33,10 +33,10 @@ bypass_rls
 	bad := map[string]string{
 		"":                        "birorta db",
 		"db x\nfoo y":             "nomaʼlum",
-		"db x\nhide y public.t.c": "róyxatida yóq",
-		"db x\nhide x public.t":   "notóǵri hide",
-		"db x;drop":               "notóǵri db",
-		"db x\nview x public.v.w": "notóǵri view",
+		"db x\nhide y public.t.c": "röyxatida yöq",
+		"db x\nhide x public.t":   "notöğri hide",
+		"db x;drop":               "notöğri db",
+		"db x\nview x public.v.w": "notöğri view",
 	}
 	for text, frag := range bad {
 		if _, err := ParseDB(text); err == nil || !strings.Contains(err.Error(), frag) {
@@ -56,10 +56,10 @@ func TestParseLog(t *testing.T) {
 		t.Fatalf("%q %v", p, err)
 	}
 	if _, err := ParseLog("server 1.2.3.4\n"); err == nil {
-		t.Fatal("project siz ótdi")
+		t.Fatal("project siz ötdi")
 	}
 	if _, err := ParseLog("project ../x\n"); err == nil {
-		t.Fatal("yaroqsiz project ótdi")
+		t.Fatal("yaroqsiz project ötdi")
 	}
 }
 
@@ -70,7 +70,7 @@ func TestCheck(t *testing.T) {
 	}
 	for _, frag := range []string{"server e'tiborsiz", "takrorlaydi", "birorta hide", "public.v oçiladi", "bypass_rls"} {
 		if !slices.ContainsFunc(r.Warnings, func(w string) bool { return strings.Contains(w, frag) }) {
-			t.Errorf("%q yóq: %q", frag, r.Warnings)
+			t.Errorf("%q yöq: %q", frag, r.Warnings)
 		}
 	}
 	r = CheckDB("db a\nhide a public.users.password_hash\n")
@@ -93,6 +93,6 @@ func TestCheck(t *testing.T) {
 		t.Fatalf("%+v", r)
 	}
 	if r = CheckDB(strings.Repeat("#", MaxSize+1)); r.OK {
-		t.Fatal("katta fayl ótdi")
+		t.Fatal("katta fayl ötdi")
 	}
 }

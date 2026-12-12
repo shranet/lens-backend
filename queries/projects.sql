@@ -36,7 +36,7 @@ ON CONFLICT (project_id) DO UPDATE SET conf_sha = EXCLUDED.conf_sha, conf_text =
 SELECT conf_sha, conf_text, applied_at FROM db_applied WHERE project_id = $1;
 
 -- name: ListServerDBApplied :many
--- Şu serverdagi boşqa proyektlarning qóllangan db-read.conf matnlari («Qóllaş» da birlaştiriladi).
+-- Şu serverdagi boşqa proyektlarning qöllangan db-read.conf matnlari («Qöllaş» da birlaştiriladi).
 SELECT p.folder, a.conf_text FROM db_applied a JOIN projects p ON p.id = a.project_id
 WHERE p.server_id = sqlc.arg(server_id) AND p.id <> sqlc.arg(except_id) ORDER BY p.folder;
 
@@ -71,7 +71,7 @@ SELECT log_project, conf_sha, applied_at FROM log_applied WHERE project_id = $1;
 DELETE FROM project_members WHERE user_id = $1;
 
 -- name: AddUserMemberships :execrows
--- Admin qóşgan proyektlardan (folder bo'yiça); qatorlar soni — topilganlari (yóq folder — rad etiladi).
+-- Admin qöşgan proyektlardan (folder böyiça); qatorlar soni — topilganlari (yöq folder — rad etiladi).
 INSERT INTO project_members (project_id, user_id)
 SELECT p.id, sqlc.arg(user_id) FROM projects p WHERE p.folder = ANY (sqlc.arg(folders)::text[])
 ON CONFLICT DO NOTHING;

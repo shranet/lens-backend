@@ -1,9 +1,9 @@
 // Python: PyCharm (Islands Dark) dagi içki nomlar rangining matndan topiladigan qismi (lens-docs/38 23-qaror) —
 // til serveri (basedpyright, 24-qaror) semantik tokenlari işlatilmaydi (semantic-exclusive.js), MagicPython grammatikasi içki nomni faqat çaqiruvda (`len(x)`) ajratadi:
 //   - içki nom tip sifatida (`list[str]`, `-> dict[str, int]`) — "function.defaultLibrary" (PY.BUILTIN_NAME, #8888C6);
-//   - faylda e'lon qilingan bir xil nomli maydon/ózgaruvçi (`id: int` klass içida, `def f(id)`) — içki nom emas,
-//     matn rangi (PyCharm uni e'longa boǵlaydi).
-// Çeklov: nom boşqa modulda e'lon qilingan bólsa (import qilinmagan) — içki nom deb çiqadi.
+//   - faylda e'lon qilingan bir xil nomli maydon/özgaruvçi (`id: int` klass içida, `def f(id)`) — içki nom emas,
+//     matn rangi (PyCharm uni e'longa boğlaydi).
+// Çeklov: nom boşqa modulda e'lon qilingan bölsa (import qilinmagan) — içki nom deb çiqadi.
 'use strict';
 
 const TYPES = ['function', 'variable'];
@@ -18,7 +18,7 @@ const BUILTINS = new Set(('abs aiter all anext any ascii bin bool breakpoint byt
   'ValueError ZeroDivisionError FileNotFoundError PermissionError TimeoutError ConnectionError UnicodeDecodeError ' +
   'UnicodeEncodeError DeprecationWarning UserWarning Warning NotImplemented Ellipsis').split(' '));
 
-// scan — identifikatorlar (oldidan nuqta bor-yóqligi, keyingi belgi), satr va izohlar ótkazib yuboriladi.
+// scan — identifikatorlar (oldidan nuqta bor-yöqligi, keyingi belgi), satr va izohlar ötkazib yuboriladi.
 function scan(text) {
   const out = [];
   let line = 0;

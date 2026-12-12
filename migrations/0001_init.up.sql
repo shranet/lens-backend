@@ -1,4 +1,4 @@
--- lens (shranet): userlar, proyektlar, aʼzolik, sessiyalar, MCP tokenlar, SSH kalitlar, qóllangan ruxsatlar, audit.
+-- lens (shranet): userlar, proyektlar, aʼzolik, sessiyalar, MCP tokenlar, SSH kalitlar, qöllangan ruxsatlar, audit.
 
 CREATE TABLE users (
     id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -22,7 +22,7 @@ CREATE TABLE project_members (
     created_at timestamptz NOT NULL DEFAULT now(),
     PRIMARY KEY (project_id, user_id)
 );
--- ON DELETE CASCADE (users) va "mening proyektlarim" sórovi user_id bóyiça qidiradi.
+-- ON DELETE CASCADE (users) va "mening proyektlarim" sörovi user_id böyiça qidiradi.
 CREATE INDEX project_members_user_idx ON project_members (user_id);
 
 CREATE TABLE web_sessions (
@@ -55,7 +55,7 @@ CREATE TABLE ssh_keys (
     UNIQUE (user_id, fingerprint)
 );
 
--- Serverda oxirgi muvaffaqiyatli «Qóllaş»: qaysi db-read.conf (sha256) qóllangan.
+-- Serverda oxirgi muvaffaqiyatli «Qöllaş»: qaysi db-read.conf (sha256) qöllangan.
 CREATE TABLE db_applied (
     project_id bigint NOT NULL REFERENCES projects (id) ON DELETE CASCADE,
     target     text NOT NULL,
@@ -65,7 +65,7 @@ CREATE TABLE db_applied (
     PRIMARY KEY (project_id, target)
 );
 
--- Audit: kim, qaçon, qaysi proyektda nima qildi (DB sórov — SQL bilan, loglar — parametrlar, log matnisiz).
+-- Audit: kim, qaçon, qaysi proyektda nima qildi (DB sörov — SQL bilan, loglar — parametrlar, log matnisiz).
 CREATE TABLE audit_log (
     id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     at         timestamptz NOT NULL DEFAULT now(),

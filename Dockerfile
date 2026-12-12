@@ -8,7 +8,7 @@ RUN --mount=type=cache,id=gomod,target=/go/pkg/mod --mount=type=cache,id=gobuild
     CGO_ENABLED=0 go build -trimpath -ldflags=-s -o /out/lens ./cmd/lens && \
     CGO_ENABLED=0 go build -trimpath -ldflags=-s -o /out/lens-agent ./cmd/lens-agent
 
-# backend — imtiyozsiz user, tarmoqdan keladigan sórovlar; SSH kaliti va docker socket yóq.
+# backend — imtiyozsiz user, tarmoqdan keladigan sörovlar; SSH kaliti va docker socket yöq.
 FROM alpine:3.24.4 AS backend
 RUN adduser -D -H -u 10001 lens
 COPY --from=build /out/lens /usr/local/bin/lens
@@ -18,7 +18,7 @@ HEALTHCHECK --interval=30s --timeout=5s CMD ["lens", "healthcheck"]
 ENTRYPOINT ["lens"]
 CMD ["serve"]
 
-# agent — root (rootless docker da = shranet): ~/.ssh kalitlari, docker CLI (dev image va IDE tóplami build), git.
+# agent — root (rootless docker da = shranet): ~/.ssh kalitlari, docker CLI (dev image va IDE töplami build), git.
 FROM alpine:3.24.4 AS agent
 RUN --mount=type=cache,id=apk-cache,target=/var/cache/apk,sharing=locked \
     apk add bash openssh-client git ca-certificates docker-cli docker-cli-buildx tini

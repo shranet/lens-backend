@@ -1,19 +1,19 @@
 # shellcheck shell=bash disable=SC2034,SC2154
-# Server tomoni: loyiha loglari va holati (commands/common/logs_read, log_ro.sh) — umumiy qism. Manbani óqiş usuli
-# (fayl yoki tizim docker idagi konteyner) — logs_vds.sh | logs_local.sh. Hamma matn log_chiqar dan ótadi: avval sirlar
-# va şaxsiy ma'lumot maskalanadi, keyin qidiruv (aksinça bólsa qidiruv sirni harfma-harf topiş vositasi bólardi).
-# Faqat óqiş: serverda heç narsa yozilmaydi va ózgarmaydi.
+# Server tomoni: loyiha loglari va holati (commands/common/logs_read, log_ro.sh) — umumiy qism. Manbani öqiş usuli
+# (fayl yoki tizim docker idagi konteyner) — logs_vds.sh | logs_local.sh. Hamma matn log_chiqar dan ötadi: avval sirlar
+# va şaxsiy ma'lumot maskalanadi, keyin qidiruv (aksinça bölsa qidiruv sirni harfma-harf topiş vositasi bölardi).
+# Faqat öqiş: serverda heç narsa yozilmaydi va özgarmaydi.
 
 LOG_QATOR_MAX=2000        # bitta qator (belgi)
-LOG_HAJM_MAX=262144       # bitta bólim çiqişi (bayt)
-LOG_XOM_MAX=200000        # maskalaşdan oldin kópi bilan şunça oxirgi qator (yuk çegarasi)
+LOG_HAJM_MAX=262144       # bitta bölim çiqişi (bayt)
+LOG_XOM_MAX=200000        # maskalaşdan oldin köpi bilan şunça oxirgi qator (yuk çegarasi)
 
 # log_vaqti SONIYA FORMAT [TZ]: hozirdan SONIYA oldingi vaqt (log qatorlari bilan matn sifatida soliştiriş uçun).
 log_vaqti() { TZ=${3:-$(cat /etc/timezone 2>/dev/null || echo UTC)} date -d "@$(( $(date +%s) - $1 ))" "+$2"; }
 
 # log_sirlari: maskalanadigan aniq qiymatlar, uzunidan qisqasiga (qisqasi uzunining bir qismini buzmasin). Serverdagi
-# HAMMA loyihalarniki: app env laridagi sirga óxşaş kalitlar, .deploy/secrets.env (DB/Redis parollari, random sirlar),
-# files/ (operator sirlari fayl sifatida), /etc/deploy/*.env. 8 belgidan qisqasi — oddiy sóz bólişi mumkin, olinmaydi.
+# HAMMA loyihalarniki: app env laridagi sirga öxşaş kalitlar, .deploy/secrets.env (DB/Redis parollari, random sirlar),
+# files/ (operator sirlari fayl sifatida), /etc/deploy/*.env. 8 belgidan qisqasi — oddiy söz bölişi mumkin, olinmaydi.
 log_sirlari() {
   {
     root_bilan sh -c 'cat /opt/*/env/*.env 2>/dev/null' \
@@ -24,8 +24,8 @@ log_sirlari() {
 }
 
 # log_tozala: stdin -> stdout. Boşqaruv belgilari (terminal escape) olib taşlanadi, qator qisqartiriladi, aniq sir
-# qiymatlari va naqşlar (token, parol, JWT, URL dagi login:parol, OTP kodi, karta, sórov parametrlari qiymati)
-# maskalanadi. LOG_PII=1 bólmasa telefon, email va IPv4 ham qisman yaşiriladi.
+# qiymatlari va naqşlar (token, parol, JWT, URL dagi login:parol, OTP kodi, karta, sörov parametrlari qiymati)
+# maskalanadi. LOG_PII=1 bölmasa telefon, email va IPv4 ham qisman yaşiriladi.
 log_tozala() {
   local naqshlar=(
     -e 's/(bearer|basic)[[:space:]]+[A-Za-z0-9._~+\/=-]{8,}/\1 ***/gI'
@@ -44,7 +44,7 @@ log_tozala() {
       -e 's/\b([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})\.[0-9]{1,3}\b/\1.x/g'
     )
   fi
-  # Sirlar róyxati awk ga 3-deskriptor orqali (argv/env da emas, diskka yozilmaydi).
+  # Sirlar röyxati awk ga 3-deskriptor orqali (argv/env da emas, diskka yozilmaydi).
   tr -d '\000-\010\013-\037\177' \
     | awk -v max="$LOG_QATOR_MAX" '
         BEGIN { while ((getline q < "/dev/fd/3") > 0) if (q != "") s[++n] = q }
@@ -56,13 +56,13 @@ log_tozala() {
 }
 
 # log_chiqar: xom log (stdin) -> tozalaş -> qidiruv (QIDIRUV, katta-kiçik harf farqsiz, oddiy matn) -> oxirgi
-# QATORLAR -> hajm çegarasi. Bóş bólsa — "(bóş)".
+# QATORLAR -> hajm çegarasi. Böş bölsa — "(böş)".
 log_chiqar() {
   local natija
   natija=$(tail -n "$LOG_XOM_MAX" | log_tozala \
     | { if [ -n "$QIDIRUV" ]; then grep -iF -- "$QIDIRUV" || true; else cat; fi; } \
     | tail -n "$QATORLAR" | head -c "$LOG_HAJM_MAX")
-  if [ -n "$natija" ]; then printf '%s\n' "$natija"; else echo "(bóş)"; fi
+  if [ -n "$natija" ]; then printf '%s\n' "$natija"; else echo "(böş)"; fi
 }
 
 # loyiha_bormi: loyiha şu serverga deploy qilinganmi (plan_save hujjati)?
@@ -75,7 +75,7 @@ loyiha_domenlari() {
 }
 
 # loyiha_bazalari: loyiha rollariga tegişli bazalar (rol izohi "deploy: project <loyiha>" — pg.sh). Belgisiz (eski)
-# rollar bazalari keyingi deploy da belgilangunça kórinmaydi.
+# rollar bazalari keyingi deploy da belgilangunça körinmaydi.
 loyiha_bazalari() {
   printf "SELECT d.datname FROM pg_database d JOIN pg_roles r ON r.oid = d.datdba WHERE shobj_description(r.oid, 'pg_authid') = '%s' ORDER BY 1;\n" \
     "$(pg_loyiha_izohi "$loyiha")" | psql_root 2>/dev/null | tr '\n' ' '
@@ -89,20 +89,20 @@ loyiha_konteynerlari() {
 }
 
 # --- Host ilovalari (docker siz) ------------------------------------------------------------------------------
-# Qólda órnatilgan (deploy tizimidan oldingi) loyihalarda ilova hostda işlaydi: systemd servis (journald) yoki cron
-# (fayl logi). Róyxat — owner fayli /opt/<loyiha>/.deploy/host-apps (root egasi, guruh/boşqalar yoza olmaydi; deploy
-# uni yozmaydi, AI ózgartira olmaydi). Qator (bitta yaroqsiz qator — faqat ózi rad, ogohlantiriş bilan):
+# Qölda örnatilgan (deploy tizimidan oldingi) loyihalarda ilova hostda işlaydi: systemd servis (journald) yoki cron
+# (fayl logi). Röyxat — owner fayli /opt/<loyiha>/.deploy/host-apps (root egasi, guruh/boşqalar yoza olmaydi; deploy
+# uni yozmaydi, AI özgartira olmaydi). Qator (bitta yaroqsiz qator — faqat özi rad, ogohlantiriş bilan):
 #   NOM  unit  UNIT.service       journald (journalctl -u)
-#   NOM  file  /var/log/YO'L      fayl va uning .1 i; faqat /var/log ostida (symlink ham haqiqiy yóli bóyiça)
+#   NOM  file  /var/log/YO'L      fayl va uning .1 i; faqat /var/log ostida (symlink ham haqiqiy yöli böyiça)
 
-# host_ilovalari: yaroqli qatorlar "NOM unit|file QIYMAT" (file — haqiqiy yól); rad etilganlari — stderr ga.
+# host_ilovalari: yaroqli qatorlar "NOM unit|file QIYMAT" (file — haqiqiy yöl); rad etilganlari — stderr ga.
 host_ilovalari() {
   local f="/opt/$loyiha/.deploy/host-apps" holat qator nom tur qiymat ortiq haqiqiy n=0 korilgan=" "
   rad() { echo "ogohlantiriş: host-apps $n-qator rad etildi: $1" >&2; }
   root_bilan test -f "$f" || return 0
   holat=$(root_bilan stat -c '%u %a' "$f")
   if [ "${holat%% *}" != 0 ] || [ $(( 8#${holat#* } & 8#022 )) != 0 ]; then
-    echo "ogohlantiriş: $f egasi root emas yoki guruh/boşqalar yoza oladi — host ilovalari óqilmadi" >&2
+    echo "ogohlantiriş: $f egasi root emas yoki guruh/boşqalar yoza oladi — host ilovalari öqilmadi" >&2
     return 0
   fi
   while IFS= read -r qator || [ -n "$qator" ]; do
@@ -124,16 +124,16 @@ host_ilovalari() {
         haqiqiy=$(root_bilan readlink -f -- "$qiymat" 2>/dev/null || true)
         case "$haqiqiy" in /var/log/?*) ;; *) rad "fayl /var/log dan taşqariga olib çiqadi"; continue ;; esac
         if root_bilan test -e "$haqiqiy" && ! root_bilan test -f "$haqiqiy"; then rad "oddiy fayl emas"; continue; fi ;;
-      *) rad "tur unit yoki file bólişi kerak"; continue ;;
+      *) rad "tur unit yoki file bölişi kerak"; continue ;;
     esac
     korilgan="$korilgan$nom "
     printf '%s %s %s\n' "$nom" "$tur" "$haqiqiy"
   done < <(root_bilan cat "$f")
 }
 
-# host_app_loglari: host ilovalari loglari (APP bólsa — faqat u) app_loglari formatida: "<ISO vaqt> <nom> |<matn>".
-# Fayl qatorlarida vaqt bólmasligi mumkin — vaqt órnida "-" (vaqtlilardan oldin turadi); oxirgi SONIYA da ózgarmagan
-# fayl óqilmaydi.
+# host_app_loglari: host ilovalari loglari (APP bölsa — faqat u) app_loglari formatida: "<ISO vaqt> <nom> |<matn>".
+# Fayl qatorlarida vaqt bölmasligi mumkin — vaqt örnida "-" (vaqtlilardan oldin turadi); oxirgi SONIYA da özgarmagan
+# fayl öqilmaydi.
 host_app_loglari() {
   local nom tur qiymat chegara
   chegara=$(( $(date +%s) - SONIYA ))
@@ -156,20 +156,20 @@ host_app_loglari() {
 # domen_filtri DOMENLAR: nginx access qatorlari ($4 — host, log_format deploy) faqat şu domenlar.
 domen_filtri() { awk -v d=" $1 " 'index(d, " " $4 " ") > 0'; }
 
-# xato_domen_filtri DOMENLAR: nginx error qatorlari — 'host: "D"' yoki 'server: D,' bóyiça.
+# xato_domen_filtri DOMENLAR: nginx error qatorlari — 'host: "D"' yoki 'server: D,' böyiça.
 xato_domen_filtri() {
   awk -v d="$1" 'BEGIN { n = split(d, a, " ") } { for (i = 1; i <= n; i++) if (index($0, "host: \"" a[i] "\"") || index($0, "server: " a[i] ",")) { print; next } }'
 }
 
 # pg_log_filtri BAZALAR: PostgreSQL log qatorlari (log_line_prefix '%m [%p] %q%u@%d ') faqat şu bazalarniki; prefikssiz
-# davom qatorlari (kóp qatorli sórov) oldingi qatorga ergaşadi. Qiymatlar (literal, DETAIL dagi "=(...)") yaşiriladi.
+# davom qatorlari (köp qatorli sörov) oldingi qatorga ergaşadi. Qiymatlar (literal, DETAIL dagi "=(...)") yaşiriladi.
 pg_log_filtri() {
   awk -v d=" $1 " '
     /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9] / { k = 0; if ($5 ~ /@/) k = index(d, " " substr($5, index($5, "@") + 1) " ") > 0 }
     k' | sed -E "s/'([^']|'')*'/'?'/g; s/=\\([^)]*\\)/=(?)/g"
 }
 
-# --- Bólimlar --------------------------------------------------------------------------------------------------
+# --- Bölimlar --------------------------------------------------------------------------------------------------
 
 # umumiy_holat: konteynerlar (holat, restart, OOM, health, versiya, resurs), deploy, server, domen/SSL, bazalar.
 umumiy_holat() {
@@ -183,7 +183,7 @@ umumiy_holat() {
     # shellcheck disable=SC2086
     root_bilan docker stats --no-stream --format '{{.Name}} | cpu {{.CPUPerc}} | mem {{.MemUsage}} ({{.MemPerc}}) | pids {{.PIDs}}' $idlar | sort
   else
-    echo "(konteyner yóq)"
+    echo "(konteyner yöq)"
   fi
   host=$(host_ilovalari)
   if [ -n "$host" ]; then
@@ -191,7 +191,7 @@ umumiy_holat() {
     printf '%s\n' "$host" | while read -r nom tur qiymat; do
       case "$tur" in
         unit) echo "$nom | $qiymat | $(root_bilan systemctl show -p ActiveState,SubState,NRestarts,ExecMainStartTimestamp,MemoryCurrent "$qiymat" 2>/dev/null | tr '\n' ' ')" ;;
-        file) echo "$nom | $qiymat | $(root_bilan stat -c 'hajm %s bayt | oxirgi yozuv %y' "$qiymat" 2>/dev/null || echo "fayl yóq")" ;;
+        file) echo "$nom | $qiymat | $(root_bilan stat -c 'hajm %s bayt | oxirgi yozuv %y' "$qiymat" 2>/dev/null || echo "fayl yöq")" ;;
       esac
     done
   fi
@@ -213,10 +213,10 @@ umumiy_holat() {
   echo "## domenlar"
   for d in $domenlar; do echo "$d | $(ssl_muddati "$d")"; done
   echo "## bazalar"
-  if pg_bormi; then loyiha_bazalari; echo; else echo "(PostgreSQL yóq)"; fi
+  if pg_bormi; then loyiha_bazalari; echo; else echo "(PostgreSQL yöq)"; fi
 }
 
-# app_loglari [APP]: konteyner va host ilovalari loglari (stdout+stderr) vaqt tartibida; APP bólmasa — hammasi, qator
+# app_loglari [APP]: konteyner va host ilovalari loglari (stdout+stderr) vaqt tartibida; APP bölmasa — hammasi, qator
 # boşida nomi.
 app_loglari() {
   local id nom
@@ -238,7 +238,7 @@ app_nomlari() {
   } | sort -u | tr '\n' ' '
 }
 
-# pg_statistika: bazalar holati, eng oǵir sórovlar (pg_stat_statements), faol sessiyalar va lock lar, jadvallar.
+# pg_statistika: bazalar holati, eng oğir sörovlar (pg_stat_statements), faol sessiyalar va lock lar, jadvallar.
 pg_statistika() {
   local bazalar royxat db
   bazalar=$(loyiha_bazalari)
@@ -247,18 +247,18 @@ pg_statistika() {
   royxat=$(printf "'%s'," $bazalar); royxat=${royxat%,}
   echo "## bazalar (hajm | ulanişlar | commit | rollback | deadlock | temp fayllar)"
   printf "SELECT datname || ' | ' || pg_size_pretty(pg_database_size(datname)) || ' | conn ' || numbackends || ' | commit ' || xact_commit || ' | rollback ' || xact_rollback || ' | deadlocks ' || deadlocks || ' | temp ' || pg_size_pretty(temp_bytes) FROM pg_stat_database WHERE datname IN (%s) ORDER BY 1;\n" "$royxat" | psql_root || true
-  echo "## eng oǵir sórovlar (pg_stat_statements, jami vaqt bóyiça 20 ta; qiymatlar \$1 bilan)"
+  echo "## eng oğir sörovlar (pg_stat_statements, jami vaqt böyiça 20 ta; qiymatlar \$1 bilan)"
   if [ "$(printf "SELECT count(*) FROM pg_extension WHERE extname = 'pg_stat_statements';\n" | psql_root 2>/dev/null)" = 1 ]; then
     printf "SELECT d.datname || ' | calls ' || s.calls || ' | total ' || round(s.total_exec_time) || ' ms | mean ' || round(s.mean_exec_time::numeric, 1) || ' ms | rows ' || s.rows || ' | ' || left(regexp_replace(s.query, '\\s+', ' ', 'g'), 500) FROM pg_stat_statements s JOIN pg_database d ON d.oid = s.dbid WHERE d.datname IN (%s) ORDER BY s.total_exec_time DESC LIMIT 20;\n" "$royxat" | psql_root || true
   else
     echo "(pg_stat_statements yoqilmagan — owner: setup.sh, postgresql_tune)"
   fi
-  echo "## sessiyalar (holat bóyiça soni)"
+  echo "## sessiyalar (holat böyiça soni)"
   printf "SELECT datname || ' | ' || coalesce(state, '-') || ' | ' || count(*) FROM pg_stat_activity WHERE datname IN (%s) GROUP BY datname, state ORDER BY 1;\n" "$royxat" | psql_root || true
-  echo "## faol sessiyalar (baza | user | holat | kutiş | tranzaksiya | sórov vaqti | kim bloklagan | sórov)"
+  echo "## faol sessiyalar (baza | user | holat | kutiş | tranzaksiya | sörov vaqti | kim bloklagan | sörov)"
   printf "SELECT datname || ' | ' || usename || ' | ' || coalesce(state, '-') || ' | ' || coalesce(wait_event_type || ':' || wait_event, '-') || ' | xact ' || coalesce(date_trunc('second', now() - xact_start)::text, '-') || ' | query ' || coalesce(date_trunc('second', now() - query_start)::text, '-') || ' | blocked by ' || coalesce(nullif(array_to_string(pg_blocking_pids(pid), ','), ''), '-') || ' | ' || left(regexp_replace(regexp_replace(query, '''([^'']|'''')*''', '''?''', 'g'), '\\s+', ' ', 'g'), 300) FROM pg_stat_activity WHERE datname IN (%s) AND pid <> pg_backend_pid() AND coalesce(state, '') NOT IN ('idle', '') ORDER BY xact_start NULLS LAST LIMIT 50;\n" "$royxat" | psql_root || true
   for db in $bazalar; do
-    echo "## $db: jadvallar (hajm bóyiça 15 ta | taxminiy qatorlar | ólik | seq_scan | idx_scan | oxirgi autovacuum)"
+    echo "## $db: jadvallar (hajm böyiça 15 ta | taxminiy qatorlar | ölik | seq_scan | idx_scan | oxirgi autovacuum)"
     printf "SELECT schemaname || '.' || relname || ' | ' || pg_size_pretty(pg_total_relation_size(relid)) || ' | rows~' || n_live_tup || ' | dead ' || n_dead_tup || ' | seq_scan ' || seq_scan || ' | idx_scan ' || coalesce(idx_scan, 0) || ' | autovacuum ' || coalesce(greatest(last_autovacuum, last_vacuum)::date::text, '-') FROM pg_stat_user_tables ORDER BY pg_total_relation_size(relid) DESC LIMIT 15;\n" | psql_root "$db" || true
     echo "## $db: işlatilmagan indekslar (idx_scan = 0, statistika oxirgi tozalangandan beri)"
     printf "SELECT schemaname || '.' || indexrelname || ' (' || relname || ') | ' || pg_size_pretty(pg_relation_size(indexrelid)) FROM pg_stat_user_indexes WHERE idx_scan = 0 ORDER BY pg_relation_size(indexrelid) DESC LIMIT 10;\n" | psql_root "$db" || true

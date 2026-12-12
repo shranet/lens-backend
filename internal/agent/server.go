@@ -1,6 +1,6 @@
 package agent
 
-// Server: host kalitlarini óqiş (ssh-keyscan, admin «Tekşiriş» uçun) va qisqa holat tekşiruvi (cmd_server_check).
+// Server: host kalitlarini öqiş (ssh-keyscan, admin «Tekşiriş» uçun) va qisqa holat tekşiruvi (cmd_server_check).
 
 import (
 	"bytes"
@@ -32,8 +32,8 @@ func (a *Agent) handleScan(ctx context.Context, req agentapi.ScanRequest) (agent
 	}
 	ctx, cancel := context.WithTimeout(ctx, scanTimeout)
 	defer cancel()
-	// ~/.ssh/config da şu host uçun ProxyJump/ProxyCommand bólsa — ssh-keyscan ularni bilmaydi (içki IP ga tóǵridan
-	// tóǵri ulanib bólmaydi): kalitlar ssh ning ózi orqali (jump bilan) olinadi.
+	// ~/.ssh/config da şu host uçun ProxyJump/ProxyCommand bölsa — ssh-keyscan ularni bilmaydi (içki IP ga töğridan
+	// töğri ulanib bölmaydi): kalitlar ssh ning özi orqali (jump bilan) olinadi.
 	if via := sshProxy(ctx, ip.To4().String(), req.Port); via != "" {
 		return a.scanViaSSH(ctx, ip.To4().String(), req.Port, via)
 	}
@@ -51,7 +51,7 @@ func (a *Agent) handleScan(ctx context.Context, req agentapi.ScanRequest) (agent
 	keys := parseKeyscan(stdout.String())
 	if len(keys) == 0 {
 		a.log.Warn("ssh-keyscan", "host", req.Host, "port", req.Port, "stderr", tail(stderr.String(), 500))
-		return agentapi.ScanResult{}, failure(agentapi.CodeServerUnreachable, "Serverdan host kaliti olinmadi (server óçiq, port yoki tarmoq).")
+		return agentapi.ScanResult{}, failure(agentapi.CodeServerUnreachable, "Serverdan host kaliti olinmadi (server öçiq, port yoki tarmoq).")
 	}
 	return agentapi.ScanResult{Keys: keys}, nil
 }
@@ -59,7 +59,7 @@ func (a *Agent) handleScan(ctx context.Context, req agentapi.ScanRequest) (agent
 // scanAlgs — ssh orqali olinadigan host kaliti turlari (har biri alohida ulaniş: HostKeyAlgorithms bitta).
 var scanAlgs = []string{"ssh-ed25519", "ecdsa-sha2-nistp256", "rsa-sha2-512"}
 
-// sshProxy — ssh -G: şu host uçun ProxyJump yoki ProxyCommand ("" — yóq).
+// sshProxy — ssh -G: şu host uçun ProxyJump yoki ProxyCommand ("" — yöq).
 func sshProxy(ctx context.Context, host string, port int) string {
 	out, err := exec.CommandContext(ctx, "ssh", "-G", "-F", sshConfig(), "-p", strconv.Itoa(port), host).Output()
 	if err != nil {
@@ -143,7 +143,7 @@ func parseKeyscan(out string) []agentapi.HostKey {
 	return keys
 }
 
-// handleCheck — serverda cmd_server_check (faqat óqiş: OS, PostgreSQL, docker, redis, deploy_readonly).
+// handleCheck — serverda cmd_server_check (faqat öqiş: OS, PostgreSQL, docker, redis, deploy_readonly).
 func (a *Agent) handleCheck(ctx context.Context, req agentapi.ServerRequest) (agentapi.CheckResult, error) {
 	srv, err := checkServer(req.Server)
 	if err != nil {

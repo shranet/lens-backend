@@ -1,13 +1,13 @@
 // Build vaqtida (image ning lens-ide bosqiçida, code-server ning node i bilan): til serveri kengaytmalari faqat
 // navigatsiya va xatolar uçun (lens-docs/38 24-qaror) — ranglarga tegmasin. Har kengaytma package.json idan olib
-// taşlanadi: grammatikalar (masalan redhat.java ning óz Java grammatikasi VS Code nikini almaştirardi, golang.Go —
-// go.mod), semantik token tur/modifikator/scope lari va boşqa tillarning fayllarini óziga oladigan tillar
+// taşlanadi: grammatikalar (masalan redhat.java ning öz Java grammatikasi VS Code nikini almaştirardi, golang.Go —
+// go.mod), semantik token tur/modifikator/scope lari va boşqa tillarning fayllarini öziga oladigan tillar
 // (redhat.java: `.properties` → java-properties, `.gradle.kts` → gradle-kotlin-dsl). Ranglar — lens mavzusi, lens
-// grammatikalari va lens semantik tokenlari, til serverisiz bólgandagidek.
+// grammatikalari va lens semantik tokenlari, til serverisiz bölgandagidek.
 //
 //   node lsp-strip.js <kengaytmalar papkasi> <publisher.name-versiya>...
-// code-server papkani "<id>-<versiya>" (kiçik harf; platformaga xosida davomi bor) deb nomlaydi — prefiks bóyiça
-// aynan bitta papka topilmasa — xato (build yiqiladi, jim ótib ketmaydi).
+// code-server papkani "<id>-<versiya>" (kiçik harf; platformaga xosida davomi bor) deb nomlaydi — prefiks böyiça
+// aynan bitta papka topilmasa — xato (build yiqiladi, jim ötib ketmaydi).
 'use strict';
 const fs = require('fs');
 const path = require('path');

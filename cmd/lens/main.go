@@ -62,7 +62,7 @@ func main() {
 func databaseURL() (string, error) {
 	u := os.Getenv("DATABASE_URL")
 	if u == "" {
-		return "", errors.New("DATABASE_URL yóq")
+		return "", errors.New("DATABASE_URL yöq")
 	}
 	return u, nil
 }
@@ -126,7 +126,7 @@ func serve(log *slog.Logger) error {
 		defer cancel()
 		_ = srv.Shutdown(sctx)
 	}()
-	// Tahlilçi navbati (project_ask): server tóxtaganda workerlar tugaşi kutiladi.
+	// Tahlilçi navbati (project_ask): server töxtaganda workerlar tugaşi kutiladi.
 	asks := make(chan struct{})
 	go func() {
 		defer close(asks)
@@ -161,7 +161,7 @@ func adminCreate(args []string) error {
 	fmt.Fprintln(os.Stderr, "Parol (bir qator):")
 	pw, err := bufio.NewReader(os.Stdin).ReadString('\n')
 	if err != nil && pw == "" {
-		return errors.New("parol óqilmadi")
+		return errors.New("parol öqilmadi")
 	}
 	pw = strings.TrimRight(pw, "\r\n")
 	if err := core.ValidatePassword(pw); err != nil {

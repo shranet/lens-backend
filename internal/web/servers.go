@@ -1,6 +1,6 @@
 package web
 
-// Serverlar (admin): qóşiş, ózgartiriş, óçiriş, host kalitini óqiş va tasdiqlaş, holat tekşiruvi, proyektga biriktiriş.
+// Serverlar (admin): qöşiş, özgartiriş, öçiriş, host kalitini öqiş va tasdiqlaş, holat tekşiruvi, proyektga biriktiriş.
 // Agent faqat tasdiqlangan host kaliti bor serverga ulanadi.
 
 import (
@@ -23,7 +23,7 @@ import (
 
 var (
 	errServerNotFound = &core.Error{Status: http.StatusNotFound, Code: "not_found", Message: "Server topilmadi."}
-	errScriptNotFound = &core.Error{Status: http.StatusNotFound, Code: "not_found", Message: "Bunday skript yóq."}
+	errScriptNotFound = &core.Error{Status: http.StatusNotFound, Code: "not_found", Message: "Bunday skript yöq."}
 	serverNamePattern = loginPattern
 )
 
@@ -125,8 +125,8 @@ func (s *Server) adminCreateServer(w http.ResponseWriter, r *http.Request, u cor
 	return s.writeServer(w, r, id)
 }
 
-// adminUpdateServer — tóliq yangilaş. IP yoki port ózgarsa: host kaliti óçadi (qayta tasdiqlaş) va şu serverdagi
-// proyektlarning qóllangan db-read/log-read lari óçadi (yangi serverda qayta «Qóllaş»).
+// adminUpdateServer — töliq yangilaş. IP yoki port özgarsa: host kaliti öçadi (qayta tasdiqlaş) va şu serverdagi
+// proyektlarning qöllangan db-read/log-read lari öçadi (yangi serverda qayta «Qöllaş»).
 func (s *Server) adminUpdateServer(w http.ResponseWriter, r *http.Request, u core.User) error {
 	id, err := pathID(r)
 	if err != nil {
@@ -171,7 +171,7 @@ func (s *Server) adminDeleteServer(w http.ResponseWriter, r *http.Request, u cor
 	if err != nil {
 		return err
 	}
-	inUse := &core.Error{Status: http.StatusConflict, Code: "in_use", Message: "Serverga proyektlar biriktirilgan — avval ularni boşqa serverga ótkazing yoki ajrating."}
+	inUse := &core.Error{Status: http.StatusConflict, Code: "in_use", Message: "Serverga proyektlar biriktirilgan — avval ularni boşqa serverga ötkazing yoki ajrating."}
 	x, err := s.core.Q.GetServer(r.Context(), id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return errServerNotFound
@@ -225,8 +225,8 @@ func (s *Server) adminScanServer(w http.ResponseWriter, r *http.Request, u core.
 	return writeJSON(w, map[string]any{"keys": keys, "via": res.Via})
 }
 
-// adminTrustServer — admin tanlagan barmoq izlari: server qayta óqiladi, faqat mos kelgan kalitlar saqlanadi (orada
-// kalit ózgargan bólsa — 409 changed).
+// adminTrustServer — admin tanlagan barmoq izlari: server qayta öqiladi, faqat mos kelgan kalitlar saqlanadi (orada
+// kalit özgargan bölsa — 409 changed).
 func (s *Server) adminTrustServer(w http.ResponseWriter, r *http.Request, u core.User) error {
 	id, err := pathID(r)
 	if err != nil {
@@ -254,7 +254,7 @@ func (s *Server) adminTrustServer(w http.ResponseWriter, r *http.Request, u core
 	}
 	if len(lines) == 0 {
 		_ = s.core.Audit(r.Context(), u, "", "server_trust", false, map[string]any{"id": id, "fingerprints": in.Fingerprints})
-		return &core.Error{Status: http.StatusConflict, Code: "changed", Message: "Serverning host kaliti orada ózgardi — qayta «Tekşiriş» qiling va barmoq izini soliştiring."}
+		return &core.Error{Status: http.StatusConflict, Code: "changed", Message: "Serverning host kaliti orada özgardi — qayta «Tekşiriş» qiling va barmoq izini soliştiring."}
 	}
 	if err := s.core.Q.SetServerHostKey(r.Context(), db.SetServerHostKeyParams{ID: id, HostKey: strings.Join(lines, "\n")}); err != nil {
 		return err
@@ -263,7 +263,7 @@ func (s *Server) adminTrustServer(w http.ResponseWriter, r *http.Request, u core
 	return s.writeServer(w, r, id)
 }
 
-// adminCheckServer — serverda qisqa holat (faqat óqiş).
+// adminCheckServer — serverda qisqa holat (faqat öqiş).
 func (s *Server) adminCheckServer(w http.ResponseWriter, r *http.Request, u core.User) error {
 	id, err := pathID(r)
 	if err != nil {
@@ -285,7 +285,7 @@ func (s *Server) adminCheckServer(w http.ResponseWriter, r *http.Request, u core
 	return writeJSON(w, map[string]any{"ok": res.OK, "output": res.Output})
 }
 
-// adminSetProjectServer — proyektga server (null — ajratiş). Ózgarsa qóllangan db-read/log-read óçadi.
+// adminSetProjectServer — proyektga server (null — ajratiş). Özgarsa qöllangan db-read/log-read öçadi.
 func (s *Server) adminSetProjectServer(w http.ResponseWriter, r *http.Request, u core.User) error {
 	folder := r.PathValue("folder")
 	var in struct {
@@ -336,7 +336,7 @@ func (s *Server) adminSetProjectServer(w http.ResponseWriter, r *http.Request, u
 	return writeJSON(w, map[string]bool{"ok": true})
 }
 
-// projectServers — papka → {id, name} (róyxatlar uçun).
+// projectServers — papka → {id, name} (röyxatlar uçun).
 func (s *Server) projectServers(r *http.Request) (map[string]map[string]any, error) {
 	rows, err := s.core.Q.ListProjectServers(r.Context())
 	if err != nil {
@@ -363,7 +363,7 @@ func scriptsBlock(sc agentapi.Scripts) map[string]any {
 	return map[string]any{"dir": sc.Dir, "files": files, "install_cmd": scriptsInstallCmd, "review_cmd": scriptsReviewCmd}
 }
 
-// adminScripts — skriptlarni kórib çiqiş ró'yxati (diff siz; fayl sahifasi — adminScript).
+// adminScripts — skriptlarni körib çiqiş rö'yxati (diff siz; fayl sahifasi — adminScript).
 func (s *Server) adminScripts(w http.ResponseWriter, r *http.Request, u core.User) error {
 	sc, err := s.core.Agent.Scripts(r.Context())
 	if err != nil {
@@ -378,7 +378,7 @@ func (s *Server) adminScripts(w http.ResponseWriter, r *http.Request, u core.Use
 
 var scriptNameRE = regexp.MustCompile(`^[a-z0-9_]+\.sh$`)
 
-// adminScript — bitta fayl: órnatilgan, namuna va farq (agent obyekti óz holiça).
+// adminScript — bitta fayl: örnatilgan, namuna va farq (agent obyekti öz holiça).
 func (s *Server) adminScript(w http.ResponseWriter, r *http.Request, u core.User) error {
 	name := r.PathValue("name")
 	if !scriptNameRE.MatchString(name) {

@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const sem = require('../android-semantic');
 
-// tokens — "matn:tur[.modifikator...]" róyxati (tartib bóyiça).
+// tokens — "matn:tur[.modifikator...]" röyxati (tartib böyiça).
 function tokens(text, lang, file) {
   const lines = text.split('\n');
   return sem.semanticTokens(text, lang, file).map((t) => {
@@ -18,7 +18,7 @@ const JAVA = `package com.example.demo;
 import android.util.Log;
 
 /**
- * Róyxat.
+ * Röyxat.
  * @param <T> element turi
  * @see Activity
  */
@@ -48,9 +48,9 @@ test('Java: maydonlar, statik, R.layout, tip parametri, javadoc', () => {
     'activity_main:property.static.readonly', 'd:method.static', 'format:method.static', 'ADMIN:property.static.readonly',
     'describe:method.static.declaration', 'describe:method.static', 'out:property.static.readonly',
     'T:commentReference', 'Activity:commentReference']) {
-    assert.ok(t.includes(want), `${want} yóq: ${t.join(' ')}`);
+    assert.ok(t.includes(want), `${want} yöq: ${t.join(' ')}`);
   }
-  // package/import qatorlari, çaqiruvlar, parametrlar — semantik token yóq
+  // package/import qatorlari, çaqiruvlar, parametrlar — semantik token yöq
   assert.ok(!t.some((x) => /^(com|example|util|Log|size|toString|item|limit|setContentView|layout):/.test(x)), t.join(' '));
   // mahalliy `name` maydon rangida çiqmaydi (e'lon qilingandan keyin ham, metodda yopilgan)
   assert.strictEqual(t.filter((x) => x === 'name:property').length, 2, t.join(' '));
@@ -94,7 +94,7 @@ test('Kotlin: xossalar, nomli argument, label, kengaytma, şablon', () => {
     'items:property', 'mutableListOf:function.static', 'count:property.mutable', 'name:variable', 'size:property',
     'id:namedArgument', 'title:namedArgument', 'loop@:label', '@loop:label', 'until:function.extension',
     'firstOrNull:function.extension', 'title:commentReference']) {
-    assert.ok(t.includes(want), `${want} yóq: ${t.join(' ')}`);
+    assert.ok(t.includes(want), `${want} yöq: ${t.join(' ')}`);
   }
   // Log.d — Kotlin da oddiy çaqiruv; `fun load(id: Int)` dagi parametr — xossa emas; e'lon `shout` — kengaytma çaqiruvi emas
   assert.ok(!t.some((x) => /^(d|Log|getString|shout|state):/.test(x)), t.join(' '));
@@ -110,7 +110,7 @@ test('XML: xmlns prefiksi', () => {
   assert.deepStrictEqual(t, ['xmlns:variable', 'android:namespace', 'xmlns:variable', 'tools:namespace']);
 });
 
-test('.properties: qiymat satr rangida, izoh va boşqa fayllar — yóq', () => {
+test('.properties: qiymat satr rangida, izoh va boşqa fayllar — yöq', () => {
   const text = '# izoh\norg.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8\nandroid.useAndroidX = true\n';
   assert.deepStrictEqual(tokens(text, 'properties', '/w/gradle.properties'), ['-Xmx2048m -Dfile.encoding=UTF-8:string', 'true:string']);
   assert.deepStrictEqual(tokens(text, 'properties', '/w/.editorconfig'), []);
