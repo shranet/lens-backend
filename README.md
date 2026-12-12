@@ -24,7 +24,7 @@ slens-build
 cd ~/.config/slens/deploy && read -rsp 'Parol: ' P; echo; printf '%s\n' "$P" | docker compose exec -T backend lens admin create --login shranet --name Shranet; unset P
 ```
 
-Panel: `http://ubuntupc:8790/` (Tailscale), internetdan — `PUBLIC_URL` («Public MCP va panel»). Keyin: Admin → Serverlar → server qóşiş va «Tekşiriş» (host kaliti
+Panel: `https://long.uz` (PVDS, «Internetdan: panel va MCP»). Keyin: Admin → Serverlar → server qóşiş va «Tekşiriş» (host kaliti
 barmoq izini tasdiqlaş), Proyektlar → «Hammasini qóşiş» va har proyektga server, Userlar → yangi user, proyektga
 biriktiriş.
 
@@ -35,27 +35,18 @@ Kerak bóladi:
 - proyektlar: `~/projects` (bindfs kózgusi `/srv/data/claude/projects`, `mirror=shranet`) — rootless docker içida guruh ruxsati işlamaydi;
 - rootless docker socket `/run/user/1000/docker.sock` (boşqa joyda bólsa — `XDG_RUNTIME_DIR`).
 
-## Public MCP va panel (internetdan, Tailscale siz)
+## Internetdan: panel va MCP (PVDS)
 
-Panel va MCP internetga Tailscale Funnel orqali çiqadi: claude.ai, Claude Desktop, mobil ilova va Claude Code hamma
-joydan ulanadi (claude.ai connectorlari Anthropic serverlaridan keladi). Dev konteyner IDE portlari (26000–26999) va
-SSH — faqat Tailscale IP da (`DEV_HOST_IP`), Funnel ularni oçmaydi.
+Panel `https://long.uz` va `https://slens.long.uz` da (PVDS: TLS va login → tunnel → long-router → web, Tailscale IP
+dagi port). Tailscale faqat dev konteynerlar uçun (IDE portlari 26000–26999). MCP — `https://slens.long.uz/mcp`:
+claude.ai connectorlari Anthropic serverlaridan keladi (PVDS cookie si yóq), şu sababli faqat token bilan
+himoyalangan yóllar PVDS logindan oçiq (`/srv/data/claude/router/sites/slens.caddy` dagi `# pvds-public`): `/mcp`,
+`/oauth/register`, `/oauth/token`, `/oauth/revoke`, OAuth `.well-known` lari. `/oauth/authorize`, kiriş va rozilik
+sahifasi, `/api` — PVDS logini ortida (brauzer).
 
-```bash
-# 1. Tailscale admin konsoli: DNS → HTTPS Certificates yoqiş; Access controls da shu mashinaga funnel:
-#    "nodeAttrs": [{"target": ["autogroup:member"], "attr": ["funnel"]}]   (yóq bólsa buyruq link bilan aytadi)
-# 2. Funnel — panel porti (443 → 8790; --bg: restartdan keyin ham qoladi):
-sudo tailscale funnel --bg http://100.64.192.72:8790
-sudo tailscale funnel status
-# 3. ~/.config/slens/deploy/.env: PUBLIC_URL=https://ubuntupc.tail8e2b0e.ts.net
-cd ~/.config/slens/deploy && docker compose up -d backend
-# 4. Tekşiriş: resource = PUBLIC_URL/mcp
-curl -s https://ubuntupc.tail8e2b0e.ts.net/.well-known/oauth-protected-resource
-```
-
-Ulaniş: claude.ai → Settings → Connectors → «Add custom connector» → `https://ubuntupc.tail8e2b0e.ts.net/mcp` (Client
-ID/Secret bóş); Claude Code: `claude mcp add --transport http slens https://ubuntupc.tail8e2b0e.ts.net/mcp`. Óçiriş:
-`sudo tailscale funnel reset` va `PUBLIC_URL=` (bóş).
+Ulaniş (Client ID/Secret bóş — dinamik róyxatdan ótiş):
+- claude.ai, Claude Desktop, mobil: Settings → Connectors → «Add custom connector» → `https://slens.long.uz/mcp`;
+- Claude Code: `claude mcp add --transport http slens https://slens.long.uz/mcp` → `/mcp` → Authenticate.
 
 ## Serverlar
 

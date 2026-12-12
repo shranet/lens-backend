@@ -18,8 +18,6 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 	"github.com/modelcontextprotocol/go-sdk/oauthex"
-
-	"github.com/shranet/lens-backend/internal/web"
 )
 
 func noRedirect() *http.Client {
@@ -553,25 +551,23 @@ func TestOAuthSDKClient(t *testing.T) {
 	}
 }
 
-// testOrigins — public manzil (Funnel) va panel; testda public host Host sarlavhasi bilan beriladi.
-var testOrigins = web.Origins{Public: "https://pub.example"}
-
-// publicReq — public host ga sórov (Funnel orqali kelgandek).
+// publicReq — PVDS orqali kelgan sórov (slens.long.uz, https).
 func (e *env) publicReq(method, path, ctype, body string) *http.Request {
 	req, _ := http.NewRequest(method, e.srv.URL+path, strings.NewReader(body))
-	req.Host = "pub.example"
+	req.Host = "slens.long.uz"
+	req.Header.Set("X-Forwarded-Proto", "https")
 	if ctype != "" {
 		req.Header.Set("Content-Type", ctype)
 	}
 	return req
 }
 
-// TestOAuthPublic — claude.ai / Desktop / mobil connector: public manzilda metadata, DCR (claude.ai callback),
-// authorize → rozilik → token → /mcp.
+// TestOAuthPublic — claude.ai / Desktop / mobil connector PVDS orqali: metadata, DCR (claude.ai callback), authorize,
+// rozilik, token, /mcp.
 func TestOAuthPublic(t *testing.T) {
 	e := setup(t)
 	ali := e.login("ali")
-	pub := testOrigins.Public
+	pub := "https://slens.long.uz"
 
 	var prm map[string]any
 	if code := getJSON(t, e.publicReq("GET", "/.well-known/oauth-protected-resource", "", ""), &prm); code != 200 ||
@@ -616,14 +612,30 @@ func TestOAuthPublic(t *testing.T) {
 		loc.Query().Get("client_id") != c.id {
 		t.Fatalf("authorize: %d %v", resp.StatusCode, loc)
 	}
-	// Rozilik: public resource qabul qilinadi, javob — claude.ai callback.
-	pp := map[string]string{}
+	// Rozilik (óşa host da, sessiya bilan) — javob claude.ai callback i.
+	ab := map[string]any{"approve": true}
 	for k := range loc.Query() {
-		pp[k] = loc.Query().Get(k)
+		ab[k] = loc.Query().Get(k)
 	}
-	got := c.approve(t, ali, pp, true)
-	if got.Get("code") == "" || got.Get("state") != "st-1" {
-		t.Fatalf("approve: %v", got)
+	raw, _ := json.Marshal(ab)
+	var ar struct {
+		Redirect string `json:"redirect"`
+	}
+	areq := e.publicReq("POST", "/api/oauth/approve", "application/json", string(raw))
+	su, _ := url.Parse(e.srv.URL)
+	for _, ck := range ali.c.Jar.Cookies(su) {
+		areq.AddCookie(ck)
+	}
+	resp, err = http.DefaultClient.Do(areq)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = json.NewDecoder(resp.Body).Decode(&ar)
+	resp.Body.Close()
+	ru, _ := url.Parse(ar.Redirect)
+	got := ru.Query()
+	if resp.StatusCode != 200 || !strings.HasPrefix(ar.Redirect, cb+"?") || got.Get("code") == "" || got.Get("state") != "st-1" {
+		t.Fatalf("approve: %d %q", resp.StatusCode, ar.Redirect)
 	}
 	form := url.Values{"grant_type": {"authorization_code"}, "code": {got.Get("code")}, "code_verifier": {v}, "redirect_uri": {cb},
 		"resource": {pub + "/mcp"}, "client_id": {c.id}}
@@ -651,7 +663,7 @@ func TestOAuthPublic(t *testing.T) {
 			t.Fatalf("%s: %d %s", tc.uri, code, raw)
 		}
 	}
-	// Boşqa resource — rad (faqat óz yoki public /mcp).
+	// Boşqa resource — rad (faqat óz /mcp).
 	pb := c.params(ch)
 	pb["resource"] = "https://evil.example/mcp"
 	if q := c.approve(t, ali, pb, true); q.Get("error") != "invalid_target" {

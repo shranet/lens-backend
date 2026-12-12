@@ -3,7 +3,7 @@ package web
 // MCP avtorizatsiyasi (MCP authorization spec): OAuth 2.1 + PKCE S256, RFC 9728 (protected resource metadata),
 // RFC 8414 (AS metadata), RFC 7591 (dinamik róyxatdan ótiş, faqat public mijoz; redirect — loopback yoki Claude
 // connector callback i), RFC 7009 (revoke). Claude Code: `claude mcp add --transport http slens <origin>/mcp` → /mcp →
-// Authenticate; claude.ai / Desktop / mobil: Connectors → <public>/mcp.
+// Authenticate; claude.ai / Desktop / mobil: Connectors → <origin>/mcp.
 //
 // Oqim: /oauth/authorize parametrlarni tekşiradi va brauzerni SPA dagi /authorize sahifasiga yuboradi (kiriş va
 // rozilik óşa yerda) → POST /api/oauth/approve bir martalik kod (60 s) beradi → mijoz /oauth/token da kodni PKCE
@@ -52,21 +52,8 @@ const (
 // connectorlari (OAuth ni Anthropic serveri qiladi). Aynan şu satrlar; boşqa https manzil — rad.
 var webRedirects = []string{"https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"}
 
-// Origins — taşqi manzillar. Public: slens ning internetdagi manzili (Tailscale Funnel: /mcp, OAuth, kiriş va rozilik
-// sahifalari va ularning API si; panelning qolgani — faqat Tailscale), bóş — yóq.
-type Origins struct {
-	Public string
-}
-
-func (o Origins) isPublic(r *http.Request) bool {
-	return o.Public != "" && r.Host == strings.TrimPrefix(strings.TrimPrefix(o.Public, "https://"), "http://")
-}
-
-// base — taşqi manzil: public host — aynan o.Public; aks holda sórovdan (X-Forwarded-Proto — caddy zanjiri, Host).
-func (o Origins) base(r *http.Request) string {
-	if o.isPublic(r) {
-		return o.Public
-	}
+// baseURL — taşqi manzil sórovdan: X-Forwarded-Proto (PVDS → long-router → caddy zanjiri, cookie Secure kabi) va Host.
+func baseURL(r *http.Request) string {
 	scheme := "http"
 	if r.TLS != nil || r.Header.Get("X-Forwarded-Proto") == "https" {
 		scheme = "https"
@@ -74,10 +61,10 @@ func (o Origins) base(r *http.Request) string {
 	return scheme + "://" + r.Host
 }
 
-func (o Origins) resource(r *http.Request) string { return o.base(r) + "/mcp" }
+func resourceURL(r *http.Request) string { return baseURL(r) + "/mcp" }
 
-func (o Origins) resourceMetadata(r *http.Request) string {
-	return o.base(r) + "/.well-known/oauth-protected-resource"
+func resourceMetadataURL(r *http.Request) string {
+	return baseURL(r) + "/.well-known/oauth-protected-resource"
 }
 
 func (s *Server) routesOAuth(mux *http.ServeMux) {
@@ -95,8 +82,8 @@ func (s *Server) routesOAuth(mux *http.ServeMux) {
 
 func (s *Server) protectedResource(w http.ResponseWriter, r *http.Request) {
 	auth.ProtectedResourceMetadataHandler(&oauthex.ProtectedResourceMetadata{
-		Resource:               s.origins.resource(r),
-		AuthorizationServers:   []string{s.origins.base(r)},
+		Resource:               resourceURL(r),
+		AuthorizationServers:   []string{baseURL(r)},
 		BearerMethodsSupported: []string{"header"},
 		ScopesSupported:        []string{oauthScope},
 		ResourceName:           "slens",
@@ -118,7 +105,7 @@ func (s *Server) authServerMeta(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	b := s.origins.base(r)
+	b := baseURL(r)
 	_ = writeJSON(w, map[string]any{
 		"issuer":                                     b,
 		"authorization_endpoint":                     b + "/oauth/authorize",
@@ -339,10 +326,8 @@ func grantedScope(scope string) (string, bool) {
 	return oauthScope, true
 }
 
-// sameResource — bóş, şu sórov manzilidagi /mcp yoki public /mcp (bitta ruxsat ikkala manzilda işlaydi).
-func (o Origins) sameResource(r *http.Request, res string) bool {
-	res = strings.TrimRight(res, "/")
-	return res == "" || res == o.resource(r) || (o.Public != "" && res == o.Public+"/mcp")
+func sameResource(r *http.Request, res string) bool {
+	return res == "" || strings.TrimRight(res, "/") == resourceURL(r)
 }
 
 func (s *Server) validateAuth(r *http.Request, a authRequest) (db.OauthClient, *authErr, error) {
@@ -368,8 +353,8 @@ func (s *Server) validateAuth(r *http.Request, a authRequest) (db.OauthClient, *
 		return c, &authErr{redirect: true, code: "invalid_request", desc: "invalid code_challenge"}, nil
 	case len(a.State) > 1024:
 		return c, &authErr{redirect: true, code: "invalid_request", desc: "state too long"}, nil
-	case !s.origins.sameResource(r, a.Resource):
-		return c, &authErr{redirect: true, code: "invalid_target", desc: "unknown resource; expected " + s.origins.resource(r)}, nil
+	case !sameResource(r, a.Resource):
+		return c, &authErr{redirect: true, code: "invalid_target", desc: "unknown resource; expected " + resourceURL(r)}, nil
 	}
 	if _, ok := grantedScope(a.Scope); !ok {
 		return c, &authErr{redirect: true, code: "invalid_scope", desc: "only scope \"mcp\" is supported"}, nil
@@ -449,7 +434,7 @@ func (s *Server) oauthApprove(w http.ResponseWriter, r *http.Request, u core.Use
 	}
 	res := a.Resource
 	if res == "" {
-		res = s.origins.resource(r)
+		res = resourceURL(r)
 	}
 	scope, _ := grantedScope(a.Scope)
 	if err := s.core.Q.CreateOAuthCode(r.Context(), db.CreateOAuthCodeParams{CodeHash: hash, ClientID: c.ID, UserID: u.ID,

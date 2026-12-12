@@ -9,7 +9,6 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"net/url"
 	"os"
 	"os/signal"
 	"strings"
@@ -68,19 +67,6 @@ func databaseURL() (string, error) {
 	return u, nil
 }
 
-// origins — PUBLIC_URL (slens ning internetdagi manzili, ixtiyoriy): https://host, yólsiz.
-func origins() (web.Origins, error) {
-	o := web.Origins{Public: os.Getenv("PUBLIC_URL")}
-	if o.Public == "" {
-		return o, nil
-	}
-	u, err := url.Parse(o.Public)
-	if err != nil || u.Scheme != "https" || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.User != nil {
-		return o, fmt.Errorf("PUBLIC_URL: https://host kerak (yólsiz), bor: %q", o.Public)
-	}
-	return o, nil
-}
-
 func runMigrations() error {
 	url, err := databaseURL()
 	if err != nil {
@@ -125,14 +111,10 @@ func serve(log *slog.Logger) error {
 		return err
 	}
 	defer p.Close()
-	o, err := origins()
-	if err != nil {
-		return err
-	}
 	c := core.New(p, agentapi.NewClient(env("AGENT_SOCKET", "/run/slens/agent.sock")), log)
 	srv := &http.Server{
 		Addr:              env("LISTEN", ":8080"),
-		Handler:           web.New(c, log, web.NewMCP(c, o), o),
+		Handler:           web.New(c, log, web.NewMCP(c)),
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       30 * time.Second,
 		WriteTimeout:      120 * time.Second,

@@ -24,9 +24,6 @@ services:
     environment:
       DATABASE_URL: postgres://slens:${POSTGRES_PASSWORD}@postgres:5432/slens?sslmode=disable
       AGENT_SOCKET: /run/slens/agent.sock
-      # slens ning internetdagi manzili (Tailscale Funnel: MCP, OAuth, kiriş/rozilik; README «Public MCP»). Bóş —
-      # faqat Tailscale.
-      PUBLIC_URL: ${PUBLIC_URL:-}
     volumes: [sockets:/run/slens]
     depends_on:
       postgres: {condition: service_healthy}
