@@ -551,10 +551,10 @@ func TestOAuthSDKClient(t *testing.T) {
 	}
 }
 
-// publicReq — PVDS orqali kelgan sórov (slens.long.uz, https).
+// publicReq — PVDS orqali kelgan sórov (long.uz, https).
 func (e *env) publicReq(method, path, ctype, body string) *http.Request {
 	req, _ := http.NewRequest(method, e.srv.URL+path, strings.NewReader(body))
-	req.Host = "slens.long.uz"
+	req.Host = "long.uz"
 	req.Header.Set("X-Forwarded-Proto", "https")
 	if ctype != "" {
 		req.Header.Set("Content-Type", ctype)
@@ -567,7 +567,7 @@ func (e *env) publicReq(method, path, ctype, body string) *http.Request {
 func TestOAuthPublic(t *testing.T) {
 	e := setup(t)
 	ali := e.login("ali")
-	pub := "https://slens.long.uz"
+	pub := "https://long.uz"
 
 	var prm map[string]any
 	if code := getJSON(t, e.publicReq("GET", "/.well-known/oauth-protected-resource", "", ""), &prm); code != 200 ||

@@ -35,18 +35,15 @@ Kerak bóladi:
 - proyektlar: `~/projects` (bindfs kózgusi `/srv/data/claude/projects`, `mirror=shranet`) — rootless docker içida guruh ruxsati işlamaydi;
 - rootless docker socket `/run/user/1000/docker.sock` (boşqa joyda bólsa — `XDG_RUNTIME_DIR`).
 
-## Internetdan: panel va MCP (PVDS)
+## Internetdan: panel va MCP (long.uz)
 
-Panel `https://long.uz` va `https://slens.long.uz` da (PVDS: TLS va login → tunnel → long-router → web, Tailscale IP
-dagi port). Tailscale faqat dev konteynerlar uçun (IDE portlari 26000–26999). MCP — `https://slens.long.uz/mcp`:
-claude.ai connectorlari Anthropic serverlaridan keladi (PVDS cookie si yóq), şu sababli faqat token bilan
-himoyalangan yóllar PVDS logindan oçiq (`/srv/data/claude/router/sites/slens.caddy` dagi `# pvds-public`): `/mcp`,
-`/oauth/register`, `/oauth/token`, `/oauth/revoke`, OAuth `.well-known` lari. `/oauth/authorize`, kiriş va rozilik
-sahifasi, `/api` — PVDS logini ortida (brauzer).
+Panel va MCP — `https://long.uz` (PVDS → tunnel → long-router → web, Tailscale IP dagi port; himoya — slens ning óz
+logini va OAuth tokeni). Tailscale faqat dev konteynerlar uçun (IDE portlari 26000–26999).
 
-Ulaniş (Client ID/Secret bóş — dinamik róyxatdan ótiş):
-- claude.ai, Claude Desktop, mobil: Settings → Connectors → «Add custom connector» → `https://slens.long.uz/mcp`;
-- Claude Code: `claude mcp add --transport http slens https://slens.long.uz/mcp` → `/mcp` → Authenticate.
+Ulaniş (Client ID/Secret bóş — dinamik róyxatdan ótiş): user long.uz ga kiradi, keyin
+- claude.ai, Claude Desktop, mobil: Settings → Connectors → «Add custom connector» → `https://long.uz/mcp`;
+- Claude Code: `claude mcp add --transport http slens https://long.uz/mcp` → `/mcp` → Authenticate;
+brauzerda «Ruxsat beriş». MCP sórovlarini keyin Claude serveri token bilan yuboradi.
 
 ## Serverlar
 
