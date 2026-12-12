@@ -313,6 +313,10 @@ func TestIDEJetBrainsLook(t *testing.T) {
 	if !strings.Contains(f[FileIDEExtension], "require('./diff-colors')") || !strings.Contains(f[FileIDEDiffColors], "TabInputTextDiff") {
 		t.Error("diff ranglari moduli ulanmagan")
 	}
+	// bindfs da inotify yöq: taşqi özgarişlar uçun git status va Explorer yangilaş.
+	if !strings.Contains(f[FileIDEExtension], "externalSync.register()") || !strings.Contains(f[FileIDEExternalSync], "repo.status()") {
+		t.Error("external-sync moduli ulanmagan")
+	}
 	before := IDEBundleVersion(ide)
 	ideThemeDark += " "
 	if IDEBundleVersion(ide) == before {

@@ -9,11 +9,13 @@
 // 4) Diff ranglari GoLand dagidek: özgargan qator va sözlar kök (diff-colors.js).
 // 5) Explorer dagi "Android" körinişi (Android Studio dagidek) va Java/Kotlin semantik ranglari (android-view.js,
 //    android-semantic.js); Python içki nomlari PyCharm dagidek (python-semantic.js).
+// 6) Taşqaridan qilingan özgarişlar (bindfs — inotify yöq): fokusda git holati va Explorer yangilanadi (external-sync.js).
 'use strict';
 const vscode = require('vscode');
 const path = require('path');
 const goPackages = require('./go-packages');
 const diffColors = require('./diff-colors');
+const externalSync = require('./external-sync');
 const androidView = require('./android-view');
 const androidSemantic = require('./android-semantic');
 const pythonSemantic = require('./python-semantic');
@@ -89,6 +91,7 @@ async function activate(context) {
     changes.statusItem,
     goPackages.register(),
     diffColors.register(),
+    externalSync.register(),
     androidView.register(),
     androidSemantic.register(),
     pythonSemantic.register(),

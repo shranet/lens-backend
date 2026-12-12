@@ -51,6 +51,8 @@ const (
 	FileIDESemanticExclusive = "lens-ide-semantic-exclusive.js"
 	// Commit oynasida test fayllarni aniqlaş (Testlarni yaşiriş).
 	FileIDETestPaths = "lens-ide-test-paths.js"
+	// Taşqaridan qilingan özgarişlar (bindfs da inotify yöq): git holati va Explorer ni yangilaş.
+	FileIDEExternalSync = "lens-ide-external-sync.js"
 )
 
 // IDEFontsDir — şrift fayllari code-server ning statik papkasida: brauzer ularni {{BASE}}/_static/... dan oladi.
@@ -98,6 +100,8 @@ var (
 	ideSemanticExclusive string
 	//go:embed ide/test-paths.js
 	ideTestPaths string
+	//go:embed ide/external-sync.js
+	ideExternalSync string
 )
 
 // ideFiles — build kontekstidagi lens kengaytmasi fayllari va ularning kengaytma papkasidagi nomi.
@@ -120,6 +124,7 @@ var ideFiles = []struct{ Context, Name string }{
 	{FileIDEProguardGrammar, "proguard.tmLanguage.json"},
 	{FileIDESemanticExclusive, "semantic-exclusive.js"},
 	{FileIDETestPaths, "test-paths.js"},
+	{FileIDEExternalSync, "external-sync.js"},
 }
 
 // ideContents — build kontekstidagi IDE fayllari mazmuni (BuildFiles va ideVersion uçun bitta röyxat).
@@ -132,7 +137,7 @@ func ideContents() map[string]string {
 		FileIDEPythonSemantic: idePythonSemantic,
 		FileIDEKotlinGrammar:  ideKotlinGrammar, FileIDEKotlinLanguage: ideKotlinLanguage, FileIDEKotlinLicense: ideKotlinLicense,
 		FileIDETomlGrammar: ideTomlGrammar, FileIDEProguardGrammar: ideProguardGrammar,
-		FileIDESemanticExclusive: ideSemanticExclusive, FileIDETestPaths: ideTestPaths,
+		FileIDESemanticExclusive: ideSemanticExclusive, FileIDETestPaths: ideTestPaths, FileIDEExternalSync: ideExternalSync,
 	}
 }
 
