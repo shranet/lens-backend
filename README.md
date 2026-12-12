@@ -33,7 +33,9 @@ Kerak böladi:
   işlatilmaydi);
 - `~/.config/slens/scripts` — serverda bajariladigan skriptlar (pastda);
 - proyektlar: `~/projects` (bindfs közgusi `/srv/data/claude/projects`, `mirror=shranet`) — rootless docker içida guruh ruxsati işlamaydi;
-- rootless docker socket `/run/user/1000/docker.sock` (boşqa joyda bölsa — `XDG_RUNTIME_DIR`).
+- rootless docker socket `/run/user/1000/docker.sock` (boşqa joyda bölsa — `XDG_RUNTIME_DIR`);
+- dev konteynerlar uçun claude userning docker socketi `/run/user/1001/docker.sock` va unga shranet ACL ruxsati
+  (claude ning `~/.config/systemd/user/docker.service.d/slens-acl.conf` har docker start da qöyadi).
 
 ## Internetdan: panel va MCP (long.uz)
 
@@ -84,12 +86,15 @@ keyin keş öçadi (ruxsatlar sinovi vaqtinçalik 2 daqiqalik parol qöyadi).
 |---|---|---|
 | `postgres` | postgres:18.6 | lens bazasi (volume `slens_pgdata`) |
 | `backend` | slens/backend | `/api`, `/mcp`; migratsiyalar işga tuşganda |
-| `agent` | slens/agent | `~/.ssh` (ro), `~/.config/slens/scripts` (ro), proyektlar (ro), docker socket; volume `slens-state` (IDE töplamlari, SSH kalitlari, dev holati) |
+| `agent` | slens/agent | `~/.ssh` (ro), `~/.config/slens/scripts` (ro), proyektlar (ro), docker socket, claude docker socketi (dev konteynerlar); volume `slens-state` (dev holati, tahlilçi nusxalari) |
 | `web` | slens/web | `../lens-web`; `${LENS_BIND}:${LENS_PORT}` → 8080 |
 
-Dev konteynerlar: `slens-dev-<user>.<papka>` (`docker ps --filter label=uz.shranet.slens.dev`), `/workspace` — proyekt
-papkasi (bind), volume i `…_home`; image lar `slens-dev/devbox:<hash>`. IDE porti 26000–26999 (faqat `DEV_HOST_IP` da),
-SSH yöq.
+Dev konteynerlar **claude userning docker ida** (owner qarori 2026-12-12): `slens-dev-<user>.<papka>` (claude da
+`docker ps --filter label=uz.shranet.slens.dev`), `/workspace` — `/srv/data/claude/projects/<papka>` ning özi (bindfs siz:
+inotify işlaydi, VS Code git holatini özi yangilaydi; yangi fayllar egasi claude), volume i `…_home`; image lar
+`slens-dev/devbox:<hash>` va IDE töplami `slens-dev/ide:<versiya>` (type=image mount). git — claude ning `~/.ssh` va
+`~/.gitconfig` i (faqat öqiş). IDE porti 26000–26999 (faqat `DEV_HOST_IP` da), SSH yöq. Claude sessiyalari bu
+konteynerlarni köradi — ularni öçirmang (global CLAUDE.md: boşqa proyekt konteynerlari).
 
 ## Işlab çiqiş
 

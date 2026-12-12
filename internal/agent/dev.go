@@ -1,9 +1,11 @@
 package agent
 
-// Dev konteynerlar: har (user, proyekt) — alohida konteyner; /workspace — proyekt papkasining özi (bind), /root va
-// sshd host kaliti — volume lar.
-// Image va IDE töplami — ruvex-lens devspec (devbox.sh bilan bir xil), devbox.json dan. Konteyner "docker run -d --rm":
-// töxtasa öçadi, hamma holat volume larda qoladi. Portlar faqat DevHostIP da (Tailscale); IDE parolsiz.
+// Dev konteynerlar: har (user, proyekt) — alohida konteyner; /workspace — proyekt papkasining özi (bind), /root —
+// volume. Hammasi (image, IDE töplami image i, volume, konteyner) DevDockerHost da — claude userning rootless docker i:
+// papka bindfs siz (inotify işlaydi, VS Code git holatini özi yangilaydi), yangi fayllar egasi claude; git — claude
+// ning ~/.ssh va ~/.gitconfig i (faqat öqiş).
+// Image va IDE töplami — devspec, devbox.json dan. Konteyner "docker run -d --rm": töxtasa öçadi, holat volume da
+// qoladi. Portlar faqat DevHostIP da (Tailscale); IDE parolsiz.
 
 import (
 	"bufio"
@@ -32,6 +34,7 @@ const (
 	devPrefix     = "slens-dev-"
 	devLabel      = "uz.shranet.slens.dev"
 	devImageRepo  = "slens-dev/devbox"
+	devIDERepo    = "slens-dev/ide"
 	idePortMin    = 26000
 	portSpan      = 1000
 	devCheckEvery = 5 * time.Minute
@@ -41,7 +44,6 @@ const (
 
 var (
 	userPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,30}$`)
-	keyPattern  = regexp.MustCompile(`^(ssh-ed25519|ssh-rsa|ecdsa-sha2-nistp(256|384|521)|sk-ssh-ed25519@openssh\.com|sk-ecdsa-sha2-nistp256@openssh\.com) [A-Za-z0-9+/]+={0,3}( [^[:cntrl:]]*)?$`)
 )
 
 // devState — /state/dev/<nom>.json.
@@ -131,25 +133,49 @@ func (a *Agent) writeState(name string, st devState) error {
 	return os.Rename(tmp, p)
 }
 
-// docker — docker CLI (shranet ning rootless docker i, DOCKER_HOST).
+// docker — docker CLI (shranet ning rootless docker i, DOCKER_HOST): tahlilçi va python_run.
 func (a *Agent) docker(ctx context.Context, out io.Writer, args ...string) error {
-	cmd := exec.CommandContext(ctx, "docker", args...)
-	if out != nil {
-		cmd.Stdout, cmd.Stderr = out, out
-	}
-	setGroup(cmd)
-	return cmd.Run()
+	return runDocker(ctx, "", out, args...)
 }
 
 func (a *Agent) dockerOut(ctx context.Context, args ...string) (string, error) {
+	return runDockerOut(ctx, "", args...)
+}
+
+// devDocker, devDockerOut — dev konteynerlar docker i (DevDockerHost).
+func (a *Agent) devDocker(ctx context.Context, out io.Writer, args ...string) error {
+	return runDocker(ctx, a.cfg.DevDockerHost, out, args...)
+}
+
+func (a *Agent) devDockerOut(ctx context.Context, args ...string) (string, error) {
+	return runDockerOut(ctx, a.cfg.DevDockerHost, args...)
+}
+
+// dockerCmd — host böş bölsa jarayonning DOCKER_HOST i.
+func dockerCmd(ctx context.Context, host string, args ...string) *exec.Cmd {
 	cmd := exec.CommandContext(ctx, "docker", args...)
+	if host != "" {
+		cmd.Env = append(os.Environ(), "DOCKER_HOST="+host)
+	}
 	setGroup(cmd)
-	out, err := cmd.Output()
+	return cmd
+}
+
+func runDocker(ctx context.Context, host string, out io.Writer, args ...string) error {
+	cmd := dockerCmd(ctx, host, args...)
+	if out != nil {
+		cmd.Stdout, cmd.Stderr = out, out
+	}
+	return cmd.Run()
+}
+
+func runDockerOut(ctx context.Context, host string, args ...string) (string, error) {
+	out, err := dockerCmd(ctx, host, args...).Output()
 	return strings.TrimSpace(string(out)), err
 }
 
 func (a *Agent) containerRunning(ctx context.Context, name string) bool {
-	s, err := a.dockerOut(ctx, "inspect", "-f", "{{.State.Status}}", name)
+	s, err := a.devDockerOut(ctx, "inspect", "-f", "{{.State.Status}}", name)
 	return err == nil && s == "running"
 }
 
@@ -223,9 +249,6 @@ func (a *Agent) devStatus(ctx context.Context, req agentapi.DevRequest) agentapi
 	case ok && a.containerRunning(ctx, name):
 		s.State, s.Error = agentapi.DevRunning, ""
 		s.StopAt = a.stopAt(st)
-		if key, err := a.dockerOut(ctx, "exec", name, "cat", "/root/.ssh/id_ed25519.pub"); err == nil && keyPattern.MatchString(strings.TrimSpace(key)) {
-			s.GitKey = strings.TrimSpace(key)
-		}
 	default:
 		s.LogTail = o.tail()
 	}
@@ -257,7 +280,7 @@ func (a *Agent) devList(ctx context.Context) agentapi.DevList {
 
 // running — hozir işlayotgan dev konteynerlar soni.
 func (a *Agent) runningCount(ctx context.Context) int {
-	out, err := a.dockerOut(ctx, "ps", "-q", "--filter", "label="+devLabel)
+	out, err := a.devDockerOut(ctx, "ps", "-q", "--filter", "label="+devLabel)
 	if err != nil || out == "" {
 		return 0
 	}
@@ -360,17 +383,23 @@ func (a *Agent) devUp(ctx context.Context, o *devOp, p *project, name string, st
 			"--init", "--memory", mem, "--memory-swap", mem, "--cpus", "2", "--pids-limit", "4096",
 			"--security-opt", "no-new-privileges:true",
 			"--label", devLabel + "=" + name, "--label", devLabel + ".user=" + st.User, "--label", devLabel + ".folder=" + st.Folder,
-			// /workspace — proyekt papkasining özi (eski devbox kabi): commit qilinmagan özgarişlar, ichki repolar va git
-			// holati papkadagi bilan bir xil; konteyner yozgan fayllar bindfs orqali claude:claude-projects egasiga tuşadi.
-			"--mount", "type=bind,src=" + p.dir + ",dst=" + devspec.WorkspaceDir,
+			// /workspace — proyekt papkasining özi (dev docker körgan yöl): commit qilinmagan özgarişlar, içki repolar va
+			// git holati papkadagi bilan bir xil; konteyner yozgan fayllar egasi — claude.
+			"--mount", "type=bind,src=" + filepath.Join(a.cfg.DevProjectsDir, p.info.Folder) + ",dst=" + devspec.WorkspaceDir,
 			"--mount", "type=volume,src=" + name + "_home,dst=" + devspec.HomeDir,
+			"-p", fmt.Sprintf("%s:%d:%d", a.cfg.DevHostIP, st.IDEPort, devspec.IDEContainerPort),
+			"--mount", "type=image,source=" + devIDERepo + ":" + ideVer + ",target=" + devspec.IDEMountDir + ",readonly",
 		}
-		args = append(args, "-p", fmt.Sprintf("%s:%d:%d", a.cfg.DevHostIP, st.IDEPort, devspec.IDEContainerPort),
-			"--mount", "type=volume,src="+a.cfg.StateVolume+",dst="+devspec.IDEMountDir+",volume-subpath=ide/"+ideVer+",readonly")
+		if a.cfg.DevSSHDir != "" {
+			args = append(args, "--mount", "type=bind,src="+a.cfg.DevSSHDir+",dst="+devspec.HomeDir+"/.ssh,readonly")
+		}
+		if a.cfg.DevGitConfig != "" {
+			args = append(args, "--mount", "type=bind,src="+a.cfg.DevGitConfig+",dst="+devspec.HomeDir+"/.gitconfig,readonly")
+		}
 		args = append(args, image)
 		o.logf("== konteyner: %s (IDE %d)", name, st.IDEPort)
 		var out strings.Builder
-		err := a.docker(ctx, io.MultiWriter(o, &out), args...)
+		err := a.devDocker(ctx, io.MultiWriter(o, &out), args...)
 		if err == nil {
 			now := time.Now().UTC()
 			st.StartedAt, st.LastActiveAt = now, now
@@ -445,12 +474,12 @@ func readRequirements(dir string, paths []string) ([]string, error) {
 
 // ensureImage — dev image (yöq bölsa — devspec build konteksti bilan).
 func (a *Agent) ensureImage(ctx context.Context, o *devOp, c devspec.Config, reqs []string, image string) error {
-	if _, err := a.dockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
+	if _, err := a.devDockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
 		return nil
 	}
 	a.dev.build.Lock()
 	defer a.dev.build.Unlock()
-	if _, err := a.dockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
+	if _, err := a.devDockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
 		return nil
 	}
 	dir, err := writeContext(filepath.Join(a.cfg.StateDir, "build"), "image-", devspec.BuildFiles(c, reqs...))
@@ -459,21 +488,22 @@ func (a *Agent) ensureImage(ctx context.Context, o *devOp, c devspec.Config, req
 	}
 	defer os.RemoveAll(dir)
 	o.logf("== dev image quriladi: %s (bir neça daqiqa)", image)
-	if err := a.docker(ctx, o, "build", "--progress=plain", "-t", image, "--label", devLabel+".image=1", dir); err != nil {
+	if err := a.devDocker(ctx, o, "build", "--progress=plain", "-t", image, "--label", devLabel+".image=1", dir); err != nil {
 		return fmt.Errorf("dev image qurilmadi: %w", err)
 	}
 	return nil
 }
 
-// ensureBundle — IDE töplami /state/ide/<versiya> da (dev konteynerga volume-subpath bilan faqat öqiş uçun ulanadi).
+// ensureBundle — IDE töplami dev docker da image (FROM scratch: faqat fayllar): konteynerga type=image mount bilan
+// IDEMountDir ga faqat öqiş uçun ulanadi.
 func (a *Agent) ensureBundle(ctx context.Context, o *devOp, c devspec.Config, ver string) error {
-	dst := filepath.Join(a.cfg.StateDir, "ide", ver)
-	if _, err := os.Stat(filepath.Join(dst, "start")); err == nil {
+	image := devIDERepo + ":" + ver
+	if _, err := a.devDockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
 		return nil
 	}
 	a.dev.build.Lock()
 	defer a.dev.build.Unlock()
-	if _, err := os.Stat(filepath.Join(dst, "start")); err == nil {
+	if _, err := a.devDockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
 		return nil
 	}
 	dir, err := writeContext(filepath.Join(a.cfg.StateDir, "build"), "ide-", devspec.IDEBundleFiles(c))
@@ -481,18 +511,11 @@ func (a *Agent) ensureBundle(ctx context.Context, o *devOp, c devspec.Config, ve
 		return err
 	}
 	defer os.RemoveAll(dir)
-	tmp := dst + ".tmp"
-	_ = os.RemoveAll(tmp)
 	o.logf("== IDE töplami quriladi: %s (bir neça daqiqa)", ver)
-	if err := a.docker(ctx, o, "build", "--progress=plain", "--output", "type=local,dest="+tmp, dir); err != nil {
-		_ = os.RemoveAll(tmp)
+	if err := a.devDocker(ctx, o, "build", "--progress=plain", "-t", image, "--label", devLabel+".ide=1", dir); err != nil {
 		return fmt.Errorf("IDE töplami qurilmadi: %w", err)
 	}
-	if _, err := os.Stat(filepath.Join(tmp, "start")); err != nil {
-		_ = os.RemoveAll(tmp)
-		return errors.New("IDE töplami: start yöq")
-	}
-	return os.Rename(tmp, dst)
+	return nil
 }
 
 func writeContext(parent, prefix string, files map[string]string) (string, error) {
@@ -530,15 +553,15 @@ func (a *Agent) devStop(ctx context.Context, req agentapi.DevRequest) (agentapi.
 // removeContainer — töxtatadi va öçirilişini kutadi (--rm fonda öçiradi; volume larni şundan keyin öçirsa böladi).
 func (a *Agent) removeContainer(ctx context.Context, o *devOp, name string) error {
 	if a.containerRunning(ctx, name) {
-		if err := a.docker(ctx, o, "stop", "-t", "10", name); err != nil {
+		if err := a.devDocker(ctx, o, "stop", "-t", "10", name); err != nil {
 			return err
 		}
 	}
 	for i := 0; i < 50; i++ {
-		if _, err := a.dockerOut(ctx, "inspect", "-f", "{{.Id}}", name); err != nil {
+		if _, err := a.devDockerOut(ctx, "inspect", "-f", "{{.Id}}", name); err != nil {
 			return nil
 		}
-		_ = a.docker(ctx, nil, "rm", "-f", name)
+		_ = a.devDocker(ctx, nil, "rm", "-f", name)
 		time.Sleep(200 * time.Millisecond)
 	}
 	return errors.New("konteyner öçmadi")
@@ -553,14 +576,13 @@ func (a *Agent) devReset(ctx context.Context, req agentapi.DevRequest) (agentapi
 	}
 	err = a.removeContainer(ctx, o, name)
 	if err == nil {
-		for _, v := range []string{"_ws", "_home", "_hostkeys"} {
-			if out, verr := a.dockerOut(ctx, "volume", "rm", "-f", name+v); verr != nil {
+		for _, v := range []string{"_home"} {
+			if out, verr := a.devDockerOut(ctx, "volume", "rm", "-f", name+v); verr != nil {
 				err = fmt.Errorf("volume %s%s: %v %s", name, v, verr, out)
 			}
 		}
 	}
 	if err == nil {
-		_ = os.RemoveAll(filepath.Join(a.cfg.StateDir, "keys", name))
 		_ = os.Remove(a.statePath(name))
 	}
 	o.reset()
@@ -583,7 +605,7 @@ func (a *Agent) devWatch(ctx context.Context) {
 			return
 		case <-t.C:
 		}
-		out, err := a.dockerOut(ctx, "ps", "--filter", "label="+devLabel, "--format", "{{.Names}}")
+		out, err := a.devDockerOut(ctx, "ps", "--filter", "label="+devLabel, "--format", "{{.Names}}")
 		if err != nil {
 			continue
 		}
@@ -601,7 +623,7 @@ func (a *Agent) devWatch(ctx context.Context) {
 			old := a.cfg.DevMaxUptime > 0 && now.Sub(st.StartedAt) > a.cfg.DevMaxUptime
 			if (idle || old) && !a.op(name).isRunning() {
 				a.log.Info("dev konteyner töxtatildi", "name", name, "idle", idle, "uptime", old)
-				_ = a.docker(ctx, nil, "stop", "-t", "10", name)
+				_ = a.devDocker(ctx, nil, "stop", "-t", "10", name)
 			}
 		}
 	}
@@ -620,7 +642,7 @@ func (a *Agent) stopAt(st devState) *time.Time {
 
 // devActive — konteynerning 8080 (IDE) portida taşqaridan ESTABLISHED ulaniş bormi.
 func (a *Agent) devActive(ctx context.Context, name string) bool {
-	out, err := a.dockerOut(ctx, "exec", name, "cat", "/proc/net/tcp", "/proc/net/tcp6")
+	out, err := a.devDockerOut(ctx, "exec", name, "cat", "/proc/net/tcp", "/proc/net/tcp6")
 	if err != nil {
 		return false
 	}

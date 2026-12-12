@@ -122,12 +122,7 @@ func entrypoint(ide bool) string {
 	b.WriteString(`#!/bin/sh
 # lens dev konteyner (lens-docs/38-devcontainer.md): brauzer IDE oldingi planda.
 set -eu
-# git push uçun konteynerning öz kaliti (/root volume da qoladi): owner ning ssh-agent i konteynerga berilmaydi — public
-# kalitni foydalanuvçi GitHub ga özi qöşadi (panel «Dev konteyner» da körinadi).
-if [ ! -s /root/.ssh/id_ed25519 ]; then
-	mkdir -p /root/.ssh && chmod 700 /root/.ssh
-	ssh-keygen -q -t ed25519 -N '' -C "slens-dev@$(hostname)" -f /root/.ssh/id_ed25519
-fi
+# git pull/push — claude userning ~/.ssh va ~/.gitconfig i (agent faqat öqiş uçun ulaydi); konteyner kalit yaratmaydi.
 `)
 	if ide {
 		fmt.Fprintf(&b, `while :; do

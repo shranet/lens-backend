@@ -189,12 +189,10 @@ type DevStatus struct {
 	StartedAt       *time.Time `json:"started_at,omitempty"`
 	LastActiveAt    *time.Time `json:"last_active_at,omitempty"`
 	// StopAt — ulanişsiz qolsa avtomatik töxtaydigan vaqt (faqat running; tekşiruv har 5 daqiqada).
-	StopAt *time.Time `json:"stop_at,omitempty"`
-	// GitKey — konteynerning git push uçun public kaliti (/root/.ssh/id_ed25519.pub; GitHub ga foydalanuvçi qöşadi).
-	GitKey  string `json:"git_key,omitempty"`
-	Image   string `json:"image,omitempty"`
-	Error   string `json:"error,omitempty"`
-	LogTail string `json:"log_tail,omitempty"`
+	StopAt  *time.Time `json:"stop_at,omitempty"`
+	Image   string     `json:"image,omitempty"`
+	Error   string     `json:"error,omitempty"`
+	LogTail string     `json:"log_tail,omitempty"`
 }
 
 // DevList — hamma konteynerlar (admin).

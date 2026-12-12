@@ -75,7 +75,7 @@ Jamoa sozlamalari IDE töplamida turadi, ularni repolarga nusxalamang. Sir va ş
 | Joy | Nima | Qaçon öçadi |
 |---|---|---|
 | `/workspace` | proyekt papkasining özi (bind): fayllar haqiqiy papkada | öçmaydi |
-| `/root` | IDE foydalanuvçi sozlamalari va holati, shell tarixi, keşlar, SDK lar, git push kaliti (`~/.ssh/id_ed25519`) | faqat «Qayta yaratiş» da |
+| `/root` | IDE foydalanuvçi sozlamalari va holati, shell tarixi, keşlar, SDK lar | faqat «Qayta yaratiş» da |
 
 Konteynerning özi töxtaganda öçadi. Konteynerda qöşimça örnatilgan narsalar (`pip install`, `apt install`) ham öçadi:
 doimiy boğliqliklarni `devbox.json` ga yozing (`pip`, `apt`). Töxtaş va qayta işga tuşiriş volume larni saqlaydi.
@@ -84,4 +84,4 @@ Konteyner 2 soat IDE ulanişisiz tursa, avtomatik töxtaydi. Ulaniş bölsa ham 
 
 `devbox.json` özgarsa, keyingi işga tuşirişda yangi image yiğiladi. Volume lar qoladi.
 
-**git push:** konteyner birinçi işga tuşganda `/root/.ssh/id_ed25519` kalitini yaratadi. Public kalit panelning «Dev konteyner» tabida körinadi: uni GitHub → Settings → SSH keys ga qöşing. github.com host kalitlari image da oldindan yozilgan. Muallif nomi uçun bir marta `git config --global user.name` va `user.email` ni sozlang.
+**git pull/push:** konteynerga claude userning `~/.ssh` (kalit va known_hosts) va `~/.gitconfig` i (muallif nomi) faqat öqiş uçun ulanadi: git shu kalit va nom bilan işlaydi, alohida kalit qöşiş kerak emas.

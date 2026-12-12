@@ -313,10 +313,6 @@ func TestIDEJetBrainsLook(t *testing.T) {
 	if !strings.Contains(f[FileIDEExtension], "require('./diff-colors')") || !strings.Contains(f[FileIDEDiffColors], "TabInputTextDiff") {
 		t.Error("diff ranglari moduli ulanmagan")
 	}
-	// bindfs da inotify yöq: taşqi özgarişlar uçun git status va Explorer yangilaş.
-	if !strings.Contains(f[FileIDEExtension], "externalSync.register()") || !strings.Contains(f[FileIDEExternalSync], "repo.status()") {
-		t.Error("external-sync moduli ulanmagan")
-	}
 	before := IDEBundleVersion(ide)
 	ideThemeDark += " "
 	if IDEBundleVersion(ide) == before {
@@ -522,19 +518,10 @@ func TestIDE(t *testing.T) {
 	if !strings.Contains(e, "\t/opt/lens-ide/start || true\n") || !strings.HasSuffix(e, "\tsleep 5\ndone\n") {
 		t.Fatalf("entrypoint:\n%s", e)
 	}
-	// git push: konteynerning öz kaliti, github.com host kalitlari tizim known_hosts da, bind qilingan /workspace uçun
-	// safe.directory.
-	if !strings.Contains(e, "ssh-keygen -q -t ed25519 -N '' -C \"slens-dev@$(hostname)\" -f /root/.ssh/id_ed25519") {
-		t.Errorf("entrypoint da git kaliti yöq:\n%s", e)
-	}
-	if !strings.Contains(f[FileKnownHosts], "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n") ||
-		!strings.Contains(f[FileDockerfile], "/etc/ssh/ssh_known_hosts\n") || !strings.Contains(f[FileDockerfile], "safe.directory '*'") {
-		t.Errorf("github known_hosts yoki safe.directory yöq:\n%s", f[FileDockerfile])
-	}
-	// git push: konteynerning öz kaliti, github.com host kalitlari tizim known_hosts da, bind qilingan /workspace uçun
-	// safe.directory.
-	if !strings.Contains(e, "ssh-keygen -q -t ed25519 -N '' -C \"slens-dev@$(hostname)\" -f /root/.ssh/id_ed25519") {
-		t.Errorf("entrypoint da git kaliti yöq:\n%s", e)
+	// git: kalit konteynerda yaratilmaydi (claude ning ~/.ssh i ulanadi), github.com host kalitlari tizim known_hosts da,
+	// bind qilingan /workspace uçun safe.directory.
+	if strings.Contains(e, "ssh-keygen") {
+		t.Errorf("entrypoint kalit yaratmasin:\n%s", e)
 	}
 	if !strings.Contains(f[FileKnownHosts], "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl\n") ||
 		!strings.Contains(f[FileDockerfile], "/etc/ssh/ssh_known_hosts\n") || !strings.Contains(f[FileDockerfile], "safe.directory '*'") {

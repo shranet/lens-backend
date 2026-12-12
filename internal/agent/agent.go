@@ -33,6 +33,15 @@ type Config struct {
 	StateVolume   string
 	DevHostIP     string
 	DevPublicHost string
+	// DevDockerHost — dev konteynerlar işlaydigan docker (claude userning rootless docker i, owner qarori 2026-12-12):
+	// /workspace haqiqiy papka (bindfs siz — inotify işlaydi), fayllar egasi claude. "" — agentning öz docker i.
+	DevDockerHost string
+	// DevProjectsDir — proyektlar papkasi dev docker körgan yöl (bind manbasi): /srv/data/claude/projects.
+	DevProjectsDir string
+	// DevSSHDir, DevGitConfig — claude userning ~/.ssh va ~/.gitconfig i (dev docker körgan yöl): konteynerga faqat öqiş
+	// uçun ulanadi — git pull/push claude kaliti va nomi bilan. "" — ulanmaydi.
+	DevSSHDir     string
+	DevGitConfig  string
 	DevMaxRunning int
 	DevIdle       time.Duration
 	DevMaxUptime  time.Duration

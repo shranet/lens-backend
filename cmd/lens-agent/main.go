@@ -30,7 +30,11 @@ func main() {
 		StateVolume:   env("AGENT_STATE_VOLUME", "slens-state"),
 		DevHostIP:     env("DEV_HOST_IP", "100.64.192.72"),
 		DevPublicHost: env("DEV_PUBLIC_HOST", "ubuntupc"),
+		DevDockerHost: os.Getenv("DEV_DOCKER_HOST"),
+		DevSSHDir:     os.Getenv("DEV_SSH_DIR"),
+		DevGitConfig:  os.Getenv("DEV_GITCONFIG"),
 	}
+	cfg.DevProjectsDir = env("DEV_PROJECTS_DIR", cfg.ProjectsDir)
 	var err error
 	if cfg.DevMaxRunning, err = strconv.Atoi(env("DEV_MAX_RUNNING", "6")); err != nil || cfg.DevMaxRunning < 1 {
 		log.Error("DEV_MAX_RUNNING yaroqsiz")

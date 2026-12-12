@@ -45,6 +45,13 @@ services:
       DEV_MAX_RUNNING: ${DEV_MAX_RUNNING:-6}
       DEV_IDLE: ${DEV_IDLE:-2h}
       DEV_MAX_UPTIME: ${DEV_MAX_UPTIME:-24h}
+      # Dev konteynerlar claude userning rootless docker ida (owner qarori 2026-12-12): /workspace — haqiqiy papka
+      # (bindfs siz, inotify işlaydi), fayllar egasi claude, git — claude ning ~/.ssh va ~/.gitconfig i (faqat öqiş).
+      # Socket ga shranet ACL bilan kiradi (README «Dev konteynerlar: claude docker»). Yöllar — claude docker körgani.
+      DEV_DOCKER_HOST: unix:///run/dev-docker.sock
+      DEV_PROJECTS_DIR: /srv/data/claude/projects
+      DEV_SSH_DIR: /home/claude/.ssh
+      DEV_GITCONFIG: /home/claude/.gitconfig
       # Tahlilçi (MCP project_ask): claude setup-token. Faqat agentda; tahlilçi konteyneriga nomi bilan uzatiladi.
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
     volumes:
@@ -53,11 +60,11 @@ services:
       # Faqat şaxsiy kalit kerak: serverlarning host kalitlari slens bazasida (admin «Serverlar» → «Tekşiriş»).
       - ${HOME}/.ssh:/root/.ssh:ro
       - ${HOME}/.config/slens/scripts:/scripts:ro
-      # Dev konteyner /workspace i (bind) manbasi — host dagi yöl bilan bir xil bölişi şart.
-      # Rootless docker da shranet ning qöşimça guruhlari (claude-projects) yöq — /srv/data/claude/projects öqilmaydi.
-      # Şuning uçun bindfs közgusi ~/projects (hamma fayl shranet niki bölib körinadi), yöl ham öşa.
+      # Proyektlarni öqiş (repolar, conf lar, tahlilçi nusxasi): rootless docker da shranet ning qöşimça guruhlari
+      # (claude-projects) yöq — /srv/data/claude/projects öqilmaydi, şuning uçun bindfs közgusi ~/projects.
       - ${SLENS_PROJECTS:-/home/shranet/projects}:${SLENS_PROJECTS:-/home/shranet/projects}:ro
       - ${XDG_RUNTIME_DIR:-/run/user/1000}/docker.sock:/var/run/docker.sock
+      - ${DEV_DOCKER_SOCK:-/run/user/1001/docker.sock}:/run/dev-docker.sock
     mem_limit: 512m
     restart: unless-stopped
 

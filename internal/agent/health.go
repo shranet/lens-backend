@@ -44,6 +44,14 @@ func (a *Agent) health(ctx context.Context) agentapi.Health {
 	}
 	add("docker", err, "docker "+strings.TrimSpace(string(out)))
 
+	if a.cfg.DevDockerHost != "" {
+		v, err := a.devDockerOut(dctx, "version", "--format", "{{.Server.Version}}")
+		if err != nil {
+			err = fmt.Errorf("dev konteynerlar docker iga (%s) ulanib bölmadi: claude socketi mount va shranet ACL ini tekşiring", a.cfg.DevDockerHost)
+		}
+		add("dev-docker", err, "claude docker "+v)
+	}
+
 	err = writable(a.cfg.StateDir)
 	add("state", err, a.cfg.StateDir+" yoziladi")
 
