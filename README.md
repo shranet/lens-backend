@@ -47,6 +47,34 @@ Ulaniş (Client ID/Secret böş — dinamik röyxatdan ötiş): user long.uz ga 
 - Claude Code: `claude mcp add --transport http slens https://long.uz/mcp` → `/mcp` → Authenticate;
 brauzerda «Ruxsat beriş». MCP sörovlarini keyin Claude serveri token bilan yuboradi.
 
+## Zaxira nusxa (slens bazasi)
+
+`scripts/shranet-backup.sh` — işlab turgan stekdan `pg_dump -Fc`, `pg_restore -l` bilan tekşiradi, oxirgi 14 tasi
+qoladi (`SLENS_BACKUP_KEEP`). Joyi `~/backups/slens` (`SLENS_BACKUP_DIR`, `700`, fayllar `600`): shranet home i SSD da (`/`); docker
+maʼlumotlari (baza volume i) HDD da bölsa, bitta disk buzilganda nusxa boşqasida qoladi. Bazada userlar, aʼzolik, audit, OAuth va sessiya xeşlari
+bor (parol va token oçiq holda yöq).
+
+```bash
+# bir marta: öqib çiqing va örnating
+install -D -m 755 ~/projects/shranet-lens/lens-backend/scripts/shranet-backup.sh ~/.local/bin/slens-backup
+slens-backup                       # qölda sinab köring
+# har kuni 03:30 (kompyuter öçiq bölsa — yoqilganda):
+mkdir -p ~/.config/systemd/user
+printf '[Unit]\nDescription=slens zaxira nusxa\n[Service]\nType=oneshot\nEnvironment=DOCKER_HOST=unix://%%t/docker.sock\nExecStart=%%h/.local/bin/slens-backup\n' >~/.config/systemd/user/slens-backup.service
+printf '[Unit]\nDescription=slens zaxira nusxa (kunlik)\n[Timer]\nOnCalendar=*-*-* 03:30\nPersistent=true\n[Install]\nWantedBy=timers.target\n' >~/.config/systemd/user/slens-backup.timer
+systemctl --user daemon-reload && systemctl --user enable --now slens-backup.timer
+systemctl --user list-timers slens-backup.timer   # keyingi vaqt; natija: journalctl --user -u slens-backup
+```
+
+Tiklaş (joriy baza nusxadagi holat bilan almaşadi):
+
+```bash
+cd ~/.config/slens/deploy
+docker compose stop backend agent
+docker compose exec -T postgres pg_restore -U slens -d slens --clean --if-exists --single-transaction <~/backups/slens/<fayl>.dump
+docker compose start backend agent
+```
+
 ## Serverlar
 
 Admin «Serverlar» sahifasida qöşadi: nom, IPv4, SSH port. Proyektga köpi bilan bitta server, serverda köp proyekt;
@@ -100,6 +128,7 @@ konteynerlarni köradi — ularni öçirmang (global CLAUDE.md: boşqa proyekt k
 
 - `scripts/shranet-build.sh` — shranet uçun: toza klon, özgarişlarni körsatiş, tasdiq, yiğiş (`local/slens/*`),
   `~/.config/slens/deploy` dan işga tuşiriş (yuqorida).
+- `scripts/shranet-backup.sh` — shranet uçun: baza nusxasi (yuqorida, «Zaxira nusxa»).
 - `scripts/release.sh` — AI ning öz tekşiruvi (image lar yiğiladimi, PC registry `127.0.0.1:5000`); shranet stegi
   bu image larni işlatmaydi.
 
