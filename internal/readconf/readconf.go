@@ -137,29 +137,49 @@ func ParseDB(text string) (DB, error) {
 	return c, nil
 }
 
-// ParseLog — log-read.conf: project NOM (majburiy); server qatori qabul qilinadi va e'tiborsiz qoladi.
-func ParseLog(text string) (string, error) {
+// Log — log-read.conf.
+type Log struct {
+	Project string
+	// Graylog — graylog qatorlari bölsa (böş — faqat server loglari).
+	Graylog *Graylog
+}
+
+// ParseLog — log-read.conf: project NOM (majburiy), ixtiyoriy graylog_* qatorlari; server qatori qabul qilinadi va
+// e'tiborsiz qoladi.
+func ParseLog(text string) (Log, error) {
+	var c Log
 	if len(text) > MaxSize {
-		return "", fmt.Errorf("fayl juda katta (%d bayt, köpi bilan %d)", len(text), MaxSize)
+		return c, fmt.Errorf("fayl juda katta (%d bayt, köpi bilan %d)", len(text), MaxSize)
 	}
-	var name string
 	for _, l := range lines(text) {
 		n, f := l.n, l.f
-		switch f[0] {
-		case "project":
-			if len(f) != 2 || name != "" || !projectName.MatchString(f[1]) {
-				return "", fmt.Errorf("%d-qator: notöğri project (bitta qator, nom [a-z0-9-])", n)
+		switch {
+		case f[0] == "project":
+			if len(f) != 2 || c.Project != "" || !projectName.MatchString(f[1]) {
+				return c, fmt.Errorf("%d-qator: notöğri project (bitta qator, nom [a-z0-9-])", n)
 			}
-			name = f[1]
-		case "server":
+			c.Project = f[1]
+		case f[0] == "server":
+		case strings.HasPrefix(f[0], "graylog"):
+			if c.Graylog == nil {
+				c.Graylog = &Graylog{}
+			}
+			if err := c.Graylog.add(f); err != nil {
+				return c, fmt.Errorf("%d-qator: %w", n, err)
+			}
 		default:
-			return "", fmt.Errorf("%d-qator: nomaʼlum kalit söz: %s", n, f[0])
+			return c, fmt.Errorf("%d-qator: nomaʼlum kalit söz: %s", n, f[0])
 		}
 	}
-	if name == "" {
-		return "", errors.New("project qatori yöq")
+	if c.Project == "" {
+		return c, errors.New("project qatori yöq")
 	}
-	return name, nil
+	if c.Graylog != nil {
+		if err := c.Graylog.validate(); err != nil {
+			return c, err
+		}
+	}
+	return c, nil
 }
 
 // Report — AI tekşiruvi natijasi: Error bölsa fayl qöllanmaydi; Warnings — qöllanadi, lekin körib çiqiş kerak.
@@ -173,7 +193,8 @@ type Report struct {
 	Opened []string `json:"opened,omitempty"`
 	Bypass bool     `json:"bypass_rls,omitempty"`
 	// log-read.conf
-	Project string `json:"project,omitempty"`
+	Project string   `json:"project,omitempty"`
+	Graylog *Graylog `json:"graylog,omitempty"`
 }
 
 // secretHints — odatda yopiladigan ustun nomlari (birortasi ham hide da bölmasa — ogohlantiriş).
@@ -224,18 +245,24 @@ func CheckDB(text string) Report {
 // CheckLog — ParseLog + ogohlantirişlar; deployName — docs repodagi deploy/deploy.json project.name (böş — nomaʼlum).
 func CheckLog(text, deployName string) Report {
 	r := Report{Warnings: []string{}}
-	name, err := ParseLog(text)
+	c, err := ParseLog(text)
 	if err != nil {
 		r.Error = err.Error()
 		return r
 	}
-	r.OK, r.Project = true, name
+	name := c.Project
+	r.OK, r.Project, r.Graylog = true, name, c.Graylog
 	for _, l := range lines(text) {
 		if l.f[0] == "server" {
 			r.Warnings = append(r.Warnings, fmt.Sprintf("%d-qator: server e'tiborsiz qoladi — slens da server proyektga panelda biriktiriladi; qatorni olib taşlang", l.n))
 		}
 	}
+	if c.Graylog != nil {
+		r.Warnings = append(r.Warnings, c.Graylog.warnings()...)
+	}
 	switch {
+	case deployName == "" && c.Graylog != nil:
+		r.Warnings = append(r.Warnings, "deploy/deploy.json topilmadi: Graylog dan taşqari manbalar (app, nginx, postgres) serverdagi /opt/<project> bölsagina işlaydi")
 	case deployName == "":
 		r.Warnings = append(r.Warnings, "deploy/deploy.json topilmadi yoki unda project.name yöq: project serverdagi /opt/<nom> va compose loyihasi nomi bilan bir xilligini qölda tekşiring")
 	case deployName != name:

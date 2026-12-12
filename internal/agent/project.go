@@ -194,8 +194,10 @@ func (a *Agent) loadProject(ctx context.Context, folder string) (*project, error
 		}
 		p.info.LogConf = readConfAny(ctx, p.docsDir, p.info.DocsRepo, readconf.LogPath)
 		if p.info.LogConf.Present && p.info.LogConf.Error == "" {
-			if p.info.LogProject, err = readconf.ParseLog(p.info.LogConf.Text); err != nil {
+			if lc, err := readconf.ParseLog(p.info.LogConf.Text); err != nil {
 				p.info.LogConf.Error = err.Error()
+			} else {
+				p.info.LogProject = lc.Project
 			}
 		}
 		// deploy.json project.name — log-read.conf tekşiruvi uçun (serverdagi /opt/<nom>); yöq yoki xato — böş.

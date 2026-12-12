@@ -95,11 +95,61 @@ Foreign jadval boşqa serverni saqlangan login va parol bilan öqiydi.
 project  shop        # serverdagi loyiha nomi: /opt/<nom> va docker compose loyihasi
 ```
 
-- `project` — majburiy, aniq bitta qator. Nom `[a-z0-9-]` belgilaridan iborat va `deploy.json` dagi `project.name` bilan bir xil bölişi kerak.
+- `project` — majburiy, aniq bitta qator. Nom `[a-z0-9-]` belgilaridan iborat va `deploy.json` dagi `project.name` bilan bir xil bölişi kerak. Proyektda `deploy.json` bölmasa (masalan, servislar systemd da), proyektning qisqa nomini yozing.
 - `server` — eski format. E'tiborsiz qoladi, olib taşlang.
-- Boşqa kalit sözlar yöq.
+- `graylog*` — ixtiyoriy, pastga qarang.
 
 Loglarda sirlar va şaxsiy maʼlumotlar serverda maskalanadi. Ilova buni qiyinlaştirmasligi kerak:
 - loglar stdout/stderr ga yoziladi;
 - logfmt yoki JSON formatida, `request_id` bilan;
 - sirlar, tokenlar va parollar logga yozilmaydi.
+
+### Graylog
+
+Proyekt loglari Graylog ga yozilsa (GELF), `prod_logs` ularni Graylog API orqali öqiydi. Ulaniş proyekt serveri orqali böladi (SSH), Graylog ïçki tarmoqda qoladi.
+
+Hozircha format, `read_conf_check` va «Qöllaş» tayyor; `prod_logs` ning `graylog` manbasi keyingi bosqiçda qöşiladi.
+
+```
+project          eskiz-smsv2
+graylog          http://192.168.10.116:9000  http://192.168.10.119:9000   # birinçisi işlamasa ikkinçisi
+graylog_stream   5f1c0a2b3c4d5e6f7a8b9c0d                                 # faqat şu stream lar öqiladi
+graylog_open     message timestamp source level facility request_id dispatch_id smsc_id user_id
+graylog_hide     sms_text full_message
+graylog_hide_if  message  facility=smssender  event=submit_sm             # eski loglar: matn message da edi
+```
+
+| Kalit | Körinişi | Maʼnosi |
+|---|---|---|
+| `graylog` | `graylog URL [URL]` | Bitta qator, 1–2 manzil. Faqat `http(s)://<ïçki tarmoq IPv4>:PORT` (10/8, 172.16/12, 192.168/16), yölsiz. |
+| `graylog_stream` | `graylog_stream ID [ID...]` | Öqiladigan stream lar (24 hex). Kamida bitta, köpi bilan 10. Boşqa stream lar öqilmaydi. |
+| `graylog_open` | `graylog_open MAYDON...` | AI ga qaytadigan maydonlar. Qiymat standart maskalaşdan ötadi (telefon, email, IP, token, karta raqami). |
+| `graylog_hide` | `graylog_hide MAYDON...` | Maydon nomi qaytadi, qiymati `***(uzunlik)`. |
+| `graylog_hide_if` | `graylog_hide_if MAYDON A=1 [B=2...]` | Hamma şart bajarilgan xabarda MAYDON yaşiriladi, qolgan xabarlarda oçiq. 1–5 şart, köpi bilan 50 qator. |
+
+Qoidalar:
+- **Röyxatda yöq maydon AI ga qaytmaydi** (oq röyxat). Graylog ning ïçki maydonlari (`gl2_*`, `streams`) doim taşlanadi va röyxatga yozilmaydi.
+- `message` uçun qaror majburiy: `graylog_open` yoki `graylog_hide`.
+- Bitta maydon ham `open`, ham `hide` da bölmaydi.
+- `graylog_hide_if`:
+  - yaşiriladigan maydon `graylog_open` da bölişi kerak (`hide` dagisi doim yaşirin);
+  - şart maydonlari ham `graylog_open` da bölişi va özi yaşirilmasligi kerak. Aks holda şart yaşirin qiymatni tekşiriş vositasiga aylanadi;
+  - qiymat aniq tenglik bilan soliştiriladi (regex yöq), böşliqsiz ASCII.
+- Query da yaşirin maydon böyiça qidirib bölmaydi. `message` böyiça qidiruv `hide_if` bilan yaşirilgan xabarlarni topmaydi.
+
+#### Nimani yaşiriş kerak
+
+Kodni öqing: qaysi log çaqiruvi qaysi maydonga nima yozadi.
+- **Doim `graylog_hide` yoki röyxatdan taşqari:** SMS matni, xabar tanasi, sörov va javob tanasi (body, payload), parol, token, API kalit, OTP va tasdiqlaş kodi, cookie, sessiya, karta maʼlumoti.
+- **`graylog_open`:** identifikatorlar (`request_id`, `dispatch_id`, `smsc_id`, `user_id`, `connection_id`), holat va xato kodlari, daraja, servis va host nomi, vaqt, hisoblagiçlar.
+- **Telefon raqami** oçiq qolsa ham maskalanadi (`998XX***YY`). Uni oçiq qoldirişdan oldin foydalanuvçiga ayting.
+- **`message`** — odatda oçiq. Lekin SMS matni yoki şaxsiy maʼlumot `message` ga tuşadigan log turlari bölsa:
+  1. kodni tuzating: matn alohida maydonga yozilsin (masalan `sms_text`) va u maydon `graylog_hide` ga tuşsin;
+  2. tuzatişdan oldingi loglar Graylog da hali turgani uçun, şu log turlarini `graylog_hide_if message ...` bilan yaşiring (şart — log turini aniq ajratadigan oçiq maydon: `facility`, `event`, `logger`). Eski loglar Graylog dan öçib ketgaç, bu qatorlarni olib taşlang.
+- `full_message` odatda `message` ning töliq nusxasi (stack trace bilan). Unga ham xuddi şu qarorni yozing.
+
+`read_conf_check` xavfli nomli oçiq maydonlar va qolib ketgan `full_message` haqida ogohlantiradi.
+
+#### Graylog token
+
+Token faylga ham, git ga ham yozilmaydi. U proyekt serverida `/etc/slens/graylog/<project>.token` faylida turadi (root, `600`, ïçida faqat token). Faylni proyekt egasi bir marta qöyadi. Token Graylog dagi faqat öqiydigan foydalanuvçiniki bölişi kerak (`Reader` roli, faqat kerakli stream lar).

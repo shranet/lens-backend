@@ -52,8 +52,8 @@ bypass_rls
 
 func TestParseLog(t *testing.T) {
 	p, err := ParseLog("# x\nproject  shop   # izoh\nserver 1.2.3.4:2022\n")
-	if err != nil || p != "shop" {
-		t.Fatalf("%q %v", p, err)
+	if err != nil || p.Project != "shop" || p.Graylog != nil {
+		t.Fatalf("%+v %v", p, err)
 	}
 	if _, err := ParseLog("server 1.2.3.4\n"); err == nil {
 		t.Fatal("project siz ötdi")
