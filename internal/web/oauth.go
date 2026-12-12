@@ -52,12 +52,10 @@ const (
 // connectorlari (OAuth ni Anthropic serveri qiladi). Aynan şu satrlar; boşqa https manzil — rad.
 var webRedirects = []string{"https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"}
 
-// Origins — taşqi manzillar. Public: MCP internetga çiqqan manzil (Tailscale Funnel: faqat /mcp, /oauth/*,
-// /.well-known/*), bóş — yóq. Panel: Tailscale dagi panel — public manzildagi /oauth/authorize brauzerni kiriş va
-// rozilik uçun şu yerga yuboradi (panel internetga çiqmaydi).
+// Origins — taşqi manzillar. Public: slens ning internetdagi manzili (Tailscale Funnel: /mcp, OAuth, kiriş va rozilik
+// sahifalari va ularning API si; panelning qolgani — faqat Tailscale), bóş — yóq.
 type Origins struct {
 	Public string
-	Panel  string
 }
 
 func (o Origins) isPublic(r *http.Request) bool {
@@ -341,7 +339,7 @@ func grantedScope(scope string) (string, bool) {
 	return oauthScope, true
 }
 
-// sameResource — bóş, şu sórov manzilidagi /mcp yoki public /mcp (public dagi authorize rozilik uçun panelga keladi).
+// sameResource — bóş, şu sórov manzilidagi /mcp yoki public /mcp (bitta ruxsat ikkala manzilda işlaydi).
 func (o Origins) sameResource(r *http.Request, res string) bool {
 	res = strings.TrimRight(res, "/")
 	return res == "" || res == o.resource(r) || (o.Public != "" && res == o.Public+"/mcp")
@@ -402,15 +400,7 @@ func (s *Server) oauthAuthorize(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, withParams(a.RedirectURI, "error", aerr.code, "error_description", aerr.desc, "state", a.State), http.StatusFound)
 		return
 	}
-	// Kiriş, rozilik va mijoz/redirect xatosi — SPA sahifasida (u /api/oauth/check bilan qayta tekşiradi). Public
-	// manzildan — Tailscale dagi panelga; resource bóş bólsa public /mcp yoziladi (panel óz manzilini qóymasin).
-	if s.origins.isPublic(r) {
-		if a.Resource == "" {
-			q.Set("resource", s.origins.resource(r))
-		}
-		http.Redirect(w, r, s.origins.Panel+"/authorize?"+q.Encode(), http.StatusFound)
-		return
-	}
+	// Kiriş, rozilik va mijoz/redirect xatosi — SPA sahifasida (u /api/oauth/check bilan qayta tekşiradi).
 	http.Redirect(w, r, "/authorize?"+r.URL.RawQuery, http.StatusFound)
 }
 

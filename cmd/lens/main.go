@@ -68,21 +68,15 @@ func databaseURL() (string, error) {
 	return u, nil
 }
 
-// origins — PUBLIC_URL (MCP ning internetdagi manzili, ixtiyoriy) va PANEL_URL (Tailscale dagi panel; PUBLIC_URL
-// bólsa majburiy): https://host yoki http://host[:port], yólsiz.
+// origins — PUBLIC_URL (slens ning internetdagi manzili, ixtiyoriy): https://host, yólsiz.
 func origins() (web.Origins, error) {
-	o := web.Origins{Public: os.Getenv("PUBLIC_URL"), Panel: os.Getenv("PANEL_URL")}
+	o := web.Origins{Public: os.Getenv("PUBLIC_URL")}
 	if o.Public == "" {
 		return o, nil
 	}
-	for k, v := range map[string]string{"PUBLIC_URL": o.Public, "PANEL_URL": o.Panel} {
-		u, err := url.Parse(v)
-		if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.User != nil {
-			return o, fmt.Errorf("%s: https://host yoki http://host:port kerak (yólsiz), bor: %q", k, v)
-		}
-	}
-	if !strings.HasPrefix(o.Public, "https://") {
-		return o, errors.New("PUBLIC_URL faqat https:// (Claude connectorlari http ni qabul qilmaydi)")
+	u, err := url.Parse(o.Public)
+	if err != nil || u.Scheme != "https" || u.Host == "" || u.Path != "" || u.RawQuery != "" || u.User != nil {
+		return o, fmt.Errorf("PUBLIC_URL: https://host kerak (yólsiz), bor: %q", o.Public)
 	}
 	return o, nil
 }

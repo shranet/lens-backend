@@ -554,7 +554,7 @@ func TestOAuthSDKClient(t *testing.T) {
 }
 
 // testOrigins — public manzil (Funnel) va panel; testda public host Host sarlavhasi bilan beriladi.
-var testOrigins = web.Origins{Public: "https://pub.example", Panel: "http://panel.example:8790"}
+var testOrigins = web.Origins{Public: "https://pub.example"}
 
 // publicReq — public host ga sórov (Funnel orqali kelgandek).
 func (e *env) publicReq(method, path, ctype, body string) *http.Request {
@@ -567,7 +567,7 @@ func (e *env) publicReq(method, path, ctype, body string) *http.Request {
 }
 
 // TestOAuthPublic — claude.ai / Desktop / mobil connector: public manzilda metadata, DCR (claude.ai callback),
-// authorize → Tailscale dagi panelda rozilik → public da token → /mcp.
+// authorize → rozilik → token → /mcp.
 func TestOAuthPublic(t *testing.T) {
 	e := setup(t)
 	ali := e.login("ali")
@@ -601,7 +601,7 @@ func TestOAuthPublic(t *testing.T) {
 	c := &oauthClient{e: e, id: reg["client_id"].(string), redirect: cb}
 	v, ch := pkce()
 	p := c.params(ch)
-	delete(p, "resource") // resource siz: panelga public /mcp bilan ketişi kerak
+	p["resource"] = pub + "/mcp"
 	q := url.Values{}
 	for k, val := range p {
 		q.Set(k, val)
@@ -612,11 +612,11 @@ func TestOAuthPublic(t *testing.T) {
 	}
 	resp.Body.Close()
 	loc, _ := url.Parse(resp.Header.Get("Location"))
-	if resp.StatusCode != 302 || loc.Scheme+"://"+loc.Host+loc.Path != testOrigins.Panel+"/authorize" ||
-		loc.Query().Get("resource") != pub+"/mcp" || loc.Query().Get("client_id") != c.id {
+	if resp.StatusCode != 302 || loc.Host != "" || loc.Path != "/authorize" || loc.Query().Get("resource") != pub+"/mcp" ||
+		loc.Query().Get("client_id") != c.id {
 		t.Fatalf("authorize: %d %v", resp.StatusCode, loc)
 	}
-	// Panelda (boşqa origin) rozilik: public resource qabul qilinadi, javob — claude.ai callback.
+	// Rozilik: public resource qabul qilinadi, javob — claude.ai callback.
 	pp := map[string]string{}
 	for k := range loc.Query() {
 		pp[k] = loc.Query().Get(k)
@@ -651,7 +651,7 @@ func TestOAuthPublic(t *testing.T) {
 			t.Fatalf("%s: %d %s", tc.uri, code, raw)
 		}
 	}
-	// Panel origin da boşqa resource — rad (faqat óz yoki public /mcp).
+	// Boşqa resource — rad (faqat óz yoki public /mcp).
 	pb := c.params(ch)
 	pb["resource"] = "https://evil.example/mcp"
 	if q := c.approve(t, ali, pb, true); q.Get("error") != "invalid_target" {
