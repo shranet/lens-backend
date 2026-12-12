@@ -13,10 +13,10 @@ import (
 // faqat brauzer IDE orqali kiriladi (owner qarori 2026-12-11).
 var basePackages = []string{"ca-certificates", "git", "less", "openssh-client", "procps"}
 
-// basePath — sessiyalardagi PATH (/etc/environment va profile.d ham). /root/.venv/bin birinçi: Python bog'liqliklari
-// şu doimiy venv da (/root — volume), terminal ham, basedpyright ("python.pythonPath": "python3") ham uni topadi; venv
-// yóq bólsa — tizim python3.
-const basePath = "/root/.venv/bin:/usr/local/go/bin:/root/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+// basePath — sessiyalardagi PATH (/etc/environment va profile.d ham). VenvDir/bin birinçi: pip dagi requirements image
+// içidagi venv da, terminal ham, basedpyright ("python.pythonPath": "python3") ham uni topadi; venv yóq bólsa — tizim
+// python3.
+const basePath = VenvDir + "/bin:/usr/local/go/bin:/root/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 // GoImage, NodeImage — toolchain manbalari (rasmiy, glibc).
 func GoImage(v string) string   { return "golang:" + v + "-trixie" }
@@ -37,15 +37,23 @@ const FileKnownHosts = "ssh_known_hosts"
 // BuildFiles — dev image build konteksti: fayl nomi → mazmun. Brauzer IDE (code-server, kengaytmalar, til serverlari)
 // image da yóq — dev-runner uni alohida versiyali tóplam sifatida quradi va konteynerga IDEMountDir ga ulaydi
 // (bundle.go, lens-docs/38 24-qaror): IDE yangilansa image qayta qurilmaydi va konteyner qayta yaratilmaydi.
-func BuildFiles(c Config) map[string]string {
-	return map[string]string{
+// reqs — c.Pip dagi requirements matnlari (óşa tartibda; agent proyekt papkasidan óqiydi).
+func BuildFiles(c Config, reqs ...string) map[string]string {
+	f := map[string]string{
 		FileDockerfile:  Dockerfile(c),
 		FileEntrypoint:  entrypoint(c.IDE),
 		FileProfile:     profile(c.Env),
 		FileEnvironment: environment(c.Env),
 		FileKnownHosts:  githubKnownHosts,
 	}
+	for i, r := range reqs {
+		f[requirementsFile(i)] = r
+	}
+	return f
 }
+
+// requirementsFile — build kontekstidagi i-requirements fayli.
+func requirementsFile(i int) string { return fmt.Sprintf("lens-req-%d.txt", i) }
 
 // Dockerfile — syntax direktivasi yóq (BuildKit ning içki frontendi; taşqi frontend image i tortilmasin).
 func Dockerfile(c Config) string {
@@ -72,6 +80,16 @@ func Dockerfile(c Config) string {
 		b.WriteString("COPY --from=lens-node /usr/local/lib/node_modules /usr/local/lib/node_modules\n")
 		b.WriteString("RUN ln -sf ../lib/node_modules/npm/bin/npm-cli.js /usr/local/bin/npm && " +
 			"ln -sf ../lib/node_modules/npm/bin/npx-cli.js /usr/local/bin/npx\n")
+	}
+	if len(c.Pip) > 0 {
+		// venv image içida: kontekst faqat build vaqtida ulanadi (qatlamda requirements nusxasi qolmaydi), pip keşi —
+		// BuildKit keşi.
+		b.WriteString("RUN --mount=type=bind,target=/tmp/lens-ctx --mount=type=cache,id=pip,target=/root/.cache/pip \\\n")
+		fmt.Fprintf(&b, "    python3 -m venv %s && %s/bin/pip install", VenvDir, VenvDir)
+		for i := range c.Pip {
+			fmt.Fprintf(&b, " -r /tmp/lens-ctx/%s", requirementsFile(i))
+		}
+		b.WriteString("\n")
 	}
 	if c.IDE {
 		// code-server — IDE tóplamida (start da ulanadi); terminaldagi `code-server` buyruǵi uçun havola.

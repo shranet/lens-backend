@@ -39,7 +39,8 @@ Qat'iy JSON. Nomaʼlum maydon xato beradi. Fayl hajmi 64 KiB dan oşmasligi kera
   "apt": ["make", "postgresql-client"],
   "env": {"APP_ENV": "dev"},
   "compose": "",
-  "ide": true
+  "ide": true,
+  "pip": []
 }
 ```
 
@@ -50,6 +51,7 @@ Qat'iy JSON. Nomaʼlum maydon xato beradi. Fayl hajmi 64 KiB dan oşmasligi kera
 | `apt` | Kópi bilan 64 ta Debian paketi. Ular base image relizida mavjud bólişi kerak (pastdagi róyxat). Faqat build, test va işga tuşiriş uçun keraklilarini yozing. |
 | `env` | Kópi bilan 50 ta **sir bólmagan** ózgaruvçi. Nomi `^[A-Z][A-Z0-9_]*$` ga mos bólişi kerak. Tizim va toolchain nomlari ta'qiqlangan: `PATH`, `HOME`, `GO*`, `LD_*`, `GIT_*`, `NODE_*`, `PYTHON*`, `JAVA_*`, `*_OPTS`, `*_FLAGS`, proksi va boşqalar. Fayl git da turadi, şuning uçun parol yoki token **heç qaçon** yozilmaydi. |
 | `compose` | slens da **işlatilmaydi**: dev konteyner proyektning compose stekiga ulanmaydi. `""` qoldiring. PG yoki Redis kerak bólsa, ularni dev konteyner içida işga tuşiring (`apt` + `/root` dagi maʼlumot). |
+| `pip` | Python bog'liqliklari: requirements fayllari, proyekt papkasiga nisbatan (`["adbus-control/requirements.txt"]`), kópi bilan 8 ta. Image build paytida konteyner içidagi `/opt/venv` ga órnatiladi: proyekt papkasida venv yóq. `/opt/venv/bin` PATH da birinçi turadi, şuning uçun terminal ham, IDE til serveri ham (`import django`) uni işlatadi. Faylda faqat PyPI paketlari bólişi kerak (`nom==versiya`, izoh). `-r`, `-e`, `-i`/`--index-url`, URL, lokal yól va `paket @ …` rad etiladi. Python kerak: `base` `python:…` yoki `apt` da `python3-venv`. Native paketlarning `-dev` kutubxonalarini (`libpq-dev`, `build-essential`) `apt` ga yozing. Fayl ózgarsa, keyingi işga tuşirişda image qayta yiǵiladi. Ixtiyoriy maydon. |
 | `ide` | slens da e'tiborsiz: brauzer IDE (til serverlari va jamoa sozlamalari bilan) doim yoqiladi. `true` yozing. |
 
 Til serverlari konfigdan avtomatik tanlanadi: Go, Python, Java/Kotlin.
@@ -75,19 +77,8 @@ Jamoa sozlamalari IDE tóplamida turadi, ularni repolarga nusxalamang. Sir va ş
 | `/workspace` | proyekt papkasining ózi (bind): fayllar haqiqiy papkada | óçmaydi |
 | `/root` | IDE foydalanuvçi sozlamalari va holati, shell tarixi, keşlar, SDK lar, git push kaliti (`~/.ssh/id_ed25519`) | faqat «Qayta yaratiş» da |
 
-Konteynerning ózi tóxtaganda óçadi. Image dagi tizim papkalariga (`/usr/local` va boşqalar) `pip install` qilingan
-paketlar ham óçadi.
-
-**Python bog'liqliklari** doimiy venv da turadi: `/root/.venv`. U PATH da birinçi turadi, şuning uçun terminal ham, IDE
-til serveri ham (`import django` va boşqalar) uni işlatadi. Bir marta konteyner terminalida yarating:
-
-```bash
-python3 -m venv /root/.venv
-pip install -r /workspace/<repo>/requirements.txt
-```
-
-Keyin IDE da `Ctrl+Shift+P` → «basedpyright: Restart Server» (yoki sahifani yangilang). Native paketlar uçun kerakli
-`-dev` kutubxonalar (`libpq-dev`, `build-essential` va h.k.) `devbox.json` dagi `apt` da bólişi kerak. Tóxtaş va qayta işga tuşiriş volume larni saqlaydi.
+Konteynerning ózi tóxtaganda óçadi. Konteynerda qóşimça órnatilgan narsalar (`pip install`, `apt install`) ham óçadi:
+doimiy bog'liqliklarni `devbox.json` ga yozing (`pip`, `apt`). Tóxtaş va qayta işga tuşiriş volume larni saqlaydi.
 
 Konteyner 2 soat IDE ulanişisiz tursa, avtomatik tóxtaydi. Ulaniş bólsa ham 24 soatdan keyin tóxtaydi.
 

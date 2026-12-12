@@ -112,7 +112,13 @@ func (t tools) devboxCheck(ctx context.Context, req *mcp.CallToolRequest, in dev
 		out.Error = err.Error()
 		return nil, out, nil
 	}
-	out.OK, out.Config, out.Image = true, &c, "slens-dev/devbox:"+devspec.Hash(c)
+	out.OK, out.Config = true, &c
+	if len(c.Pip) == 0 {
+		out.Image = "slens-dev/devbox:" + devspec.Hash(c)
+	} else {
+		out.Warnings = append(out.Warnings, "pip fayllari (mavjudligi, faqat PyPI paketlari) dev konteyner işga tuşganda tekşiriladi; "+
+			"image tegi requirements matniga ham boǵliq")
+	}
 	if c.Compose != "" {
 		out.Warnings = append(out.Warnings, "compose slens da işlatilmaydi (dev konteyner compose stekiga ulanmaydi) — \"\" qoldiring")
 	}

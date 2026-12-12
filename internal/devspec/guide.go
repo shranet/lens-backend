@@ -22,4 +22,6 @@ var CodeText = map[string]string{
 	CodeSize:       "config juda katta (64 KiB)",
 	CodeCompose:    "compose yóli yaroqsiz",
 	CodeAptUnknown: "paket şu base image relizida yóq",
+	CodePip:        "pip yóli yaroqsiz: proyekt papkasiga nisbatan .txt (masalan adbus-control/requirements.txt), kópi bilan 8 ta",
+	CodePipPython:  "pip uçun Python kerak: base python:<versiya> yoki apt da python3-venv",
 }

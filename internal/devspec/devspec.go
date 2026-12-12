@@ -21,6 +21,7 @@ import (
 	"slices"
 	"sort"
 	"strings"
+	"unicode/utf8"
 )
 
 const (
@@ -39,6 +40,11 @@ const (
 	MaxApt         = 64
 	MaxEnv         = 50
 	MaxEnvValue    = 1024
+	// MaxPip, MaxRequirementsBytes — pip dagi requirements fayllari soni va har birining hajmi.
+	MaxPip               = 8
+	MaxRequirementsBytes = 256 << 10
+	// VenvDir — Python venv i image içida (build da requirements dan; proyekt papkasiga heç narsa yozilmaydi).
+	VenvDir = "/opt/venv"
 	// DevMemoryMB, DevCPUs, DevPids — dev konteynerning óz çegaralari (owner qarori 2026-11-16).
 	DevMemoryMB = 4096
 	// DevMemoryJVMMB — brauzer IDE li Java/Kotlin stekli konteyner (jdtls + kotlin-language-server ~1,4 GB; owner qarori
@@ -86,6 +92,9 @@ type Config struct {
 	// http://<Tailscale IP>:<IDEPort> — parolsiz (Tailscale tarmoǵi faqat owner niki). omitempty: eski config lar
 	// hash i ózgarmasin (image lar qayta qurilmasin).
 	IDE bool `json:"ide,omitempty"`
+	// Pip — requirements fayllari, proyekt papkasiga nisbatan ("adbus-control/requirements.txt"): image build da
+	// VenvDir ga órnatiladi (PATH da birinçi — terminal va basedpyright). omitempty: eski config lar hash i ózgarmasin.
+	Pip []string `json:"pip,omitempty"`
 }
 
 // BaseRepos — asosiy image uçun ruxsat etilgan rasmiy (Docker Hub library) image lar: hammasi Debian yoki Ubuntu asosli.
@@ -100,7 +109,9 @@ var (
 	envKeyPattern  = regexp.MustCompile(`^[A-Z][A-Z0-9_]{0,63}$`)
 	// composePattern — loyiha papkasi içidagi nisbiy yól: oddiy qismlar, .yaml/.yml, ".." va yaşirin qismlar yóq.
 	composePattern = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}(/[A-Za-z0-9_][A-Za-z0-9._-]{0,99}){0,3}\.ya?ml$`)
-	digitPattern   = regexp.MustCompile(`[0-9]`)
+	// pipPattern — loyiha papkasi içidagi nisbiy .txt yól (compose kabi).
+	pipPattern   = regexp.MustCompile(`^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}(/[A-Za-z0-9_][A-Za-z0-9._-]{0,99}){0,3}\.txt$`)
+	digitPattern = regexp.MustCompile(`[0-9]`)
 	// deniedEnvKeys, deniedEnvPrefixes, deniedEnvSuffixes — interpretator, shell, git, ssh va toolchain ni boşqa kod
 	// bajarişga majburlaydigan ózgaruvçilar (LD_PRELOAD, BASH_ENV, GIT_SSH_COMMAND, NODE_OPTIONS, GOFLAGS=-toolexec…):
 	// config (AI taklifi ham) owner ning shell va IDE sessiyalariga kod qóşa olmasin.
@@ -157,11 +168,14 @@ const (
 	// CodeAptUnknown — paket nomi şu asosiy image relizida yóq (ma'lum xato nomlar — packages.go): parametrlar
 	// package (yozilgan) va suggest (tóǵri nom).
 	CodeAptUnknown = "apt_unknown"
+	// CodePip — requirements yóli yaroqsiz; CodePipPython — pip bor, lekin Python yóq (python base yoki apt python3-venv).
+	CodePip       = "pip"
+	CodePipPython = "pip_python"
 )
 
 // FieldCodes — hamma kodlar (lens-web bilan kontrakt).
 var FieldCodes = []string{CodeBase, CodeAlpine, CodeTag, CodeVersion, CodeApt, CodeEnvKey, CodeEnvValue, CodeTooMany, CodeDup,
-	CodeReserved, CodeSize, CodeCompose, CodeAptUnknown}
+	CodeReserved, CodeSize, CodeCompose, CodeAptUnknown, CodePip, CodePipPython}
 
 // Issue — maydon xatosi: kod va (bólsa) parametrlar (masalan apt_unknown: package, suggest).
 type Issue struct {
@@ -231,6 +245,16 @@ func Normalize(c *Config) {
 	}
 	sort.Strings(apt)
 	c.Apt = apt
+	pip := make([]string, 0, len(c.Pip))
+	for _, p := range c.Pip {
+		if p = strings.TrimSpace(p); p != "" {
+			pip = append(pip, p)
+		}
+	}
+	c.Pip = nil
+	if len(pip) > 0 {
+		c.Pip = pip
+	}
 	if c.Env == nil {
 		c.Env = map[string]string{}
 	}
@@ -269,11 +293,60 @@ func Validate(c Config) error {
 	if c.Compose != "" && (!composePattern.MatchString(c.Compose) || slices.Contains(strings.Split(c.Compose, "/"), "..")) {
 		e.add("config.compose", CodeCompose)
 	}
+	checkPip(e, c)
 	if raw, err := json.Marshal(c); err == nil && len(raw) > MaxConfigBytes {
 		e.add("config", CodeSize)
 	}
 	if len(e) > 0 {
 		return e
+	}
+	return nil
+}
+
+// checkPip — yóllar (soni, şakli, takror) va Python bor: python base image yoki apt da python3-venv.
+func checkPip(e Errors, c Config) {
+	if len(c.Pip) == 0 {
+		return
+	}
+	if len(c.Pip) > MaxPip {
+		e.add("config.pip", CodeTooMany)
+	}
+	seen := map[string]bool{}
+	for _, p := range c.Pip {
+		switch {
+		case !pipPattern.MatchString(p) || slices.Contains(strings.Split(p, "/"), ".."):
+			e.add("config.pip", CodePip)
+		case seen[p]:
+			e.add("config.pip", CodeDup)
+		}
+		seen[p] = true
+	}
+	repo, _, _ := strings.Cut(c.Base, ":")
+	if repo != "python" && !slices.Contains(c.Apt, "python3-venv") {
+		e.add("config.pip", CodePipPython)
+	}
+}
+
+// requirementOption — pip ga boşqa manba yoki fayl beradigan qatorlar: faqat PyPI dagi paketlar (index, proksi, lokal
+// yól, URL, -r/-e/-c — rad; PIP_* env ham ta'qiqlangan).
+var requirementOption = regexp.MustCompile(`^(-|\.|/|~)|://|^[^#]*@`)
+
+// CheckRequirements — requirements fayli matni: hajm, UTF-8, faqat paket qatorlari. Xato — qator raqami bilan.
+func CheckRequirements(name, text string) error {
+	if len(text) > MaxRequirementsBytes {
+		return fmt.Errorf("%s: %d KiB dan katta", name, MaxRequirementsBytes>>10)
+	}
+	if !utf8.ValidString(text) || strings.ContainsRune(text, 0) {
+		return fmt.Errorf("%s: matn fayl emas", name)
+	}
+	for i, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		if requirementOption.MatchString(line) {
+			return fmt.Errorf("%s:%d: faqat PyPI paketi (nom==versiya) mumkin — -r/-e/-i/--index-url, URL, lokal yól va \"@\" yóq: %.80q", name, i+1, line)
+		}
 	}
 	return nil
 }
@@ -347,16 +420,23 @@ func DevMemory(c Config) int {
 	return DevMemoryMB
 }
 
-// Hash — config va build fayllari şakli bóyiça 12 belgili hex (dev image tegi): bir xil config — qayta qurilmaydi.
-func Hash(c Config) string {
+// Hash — config, build fayllari şakli va requirements matnlari (c.Pip tartibida) bóyiça 12 belgili hex (dev image
+// tegi): bir xil config va requirements — qayta qurilmaydi; requirements ózgarsa — yangi image.
+func Hash(c Config, reqs ...string) string {
 	Normalize(&c)
 	raw, _ := json.Marshal(c) // map kalitlari tartiblangan — deterministik
 	version := renderVersion
 	if c.IDE {
 		version += "+ide" + ideImageVersion
 	}
-	sum := sha256.Sum256(append([]byte(version+"\n"), raw...))
-	return hex.EncodeToString(sum[:])[:12]
+	h := sha256.New()
+	h.Write([]byte(version + "\n"))
+	h.Write(raw)
+	for _, r := range reqs {
+		sum := sha256.Sum256([]byte(r))
+		h.Write([]byte("\n" + hex.EncodeToString(sum[:])))
+	}
+	return hex.EncodeToString(h.Sum(nil))[:12]
 }
 
 // Port — indeks bóyiça port.

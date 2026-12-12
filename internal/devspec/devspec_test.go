@@ -456,7 +456,7 @@ func TestBuildFiles(t *testing.T) {
 	if strings.Contains(d, "openssh-server") || strings.Contains(d, "EXPOSE 22") || strings.Contains(f[FileEntrypoint], "sshd") {
 		t.Errorf("SSH server bólmasin (faqat brauzer IDE):\n%s\n%s", d, f[FileEntrypoint])
 	}
-	if !strings.Contains(f[FileProfile], "export DATABASE_URL='postgres://") || !strings.Contains(f[FileEnvironment], "PATH=\"/root/.venv/bin:/usr/local/go/bin") {
+	if !strings.Contains(f[FileProfile], "export DATABASE_URL='postgres://") || !strings.Contains(f[FileEnvironment], "PATH=\"/opt/venv/bin:/usr/local/go/bin") {
 		t.Errorf("env fayllari: %s %s", f[FileProfile], f[FileEnvironment])
 	}
 	plain := Config{Base: "python:3.13.9-trixie"}
@@ -552,5 +552,75 @@ func TestIDE(t *testing.T) {
 	}
 	if d, err := Decode([]byte(`{"base":"debian:13.2","ide":true}`)); err != nil || !d.IDE {
 		t.Fatalf("decode: %+v %v", d, err)
+	}
+}
+
+// TestPip — requirements image içidagi venv ga (owner 2026-12-12: proyekt papkasida venv yóq).
+func TestPip(t *testing.T) {
+	ok := Config{Base: "python:3.13.9-trixie", Pip: []string{"adbus-control/requirements.txt"}}
+	Normalize(&ok)
+	if err := Validate(ok); err != nil {
+		t.Fatal(err)
+	}
+	deb := Config{Base: "debian:13.2", Apt: []string{"python3-venv"}, Pip: []string{"requirements.txt"}}
+	Normalize(&deb)
+	if err := Validate(deb); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		c    Config
+		code string
+	}{
+		{Config{Base: "debian:13.2", Pip: []string{"requirements.txt"}}, CodePipPython},
+		{Config{Base: "python:3.13.9-trixie", Pip: []string{"../x/requirements.txt"}}, CodePip},
+		{Config{Base: "python:3.13.9-trixie", Pip: []string{"/etc/requirements.txt"}}, CodePip},
+		{Config{Base: "python:3.13.9-trixie", Pip: []string{"a/requirements.in"}}, CodePip},
+		{Config{Base: "python:3.13.9-trixie", Pip: []string{".hidden/r.txt"}}, CodePip},
+		{Config{Base: "python:3.13.9-trixie", Pip: []string{"r.txt", "r.txt"}}, CodeDup},
+	} {
+		Normalize(&tc.c)
+		var fe Errors
+		if err := Validate(tc.c); !errors.As(err, &fe) || fe["config.pip"].Code != tc.code {
+			t.Errorf("%v: %v", tc.c.Pip, err)
+		}
+	}
+	// Eski config (pip siz) hash i ózgarmaydi; requirements matni ózgarsa — yangi teg.
+	plain := Config{Base: "python:3.13.9-trixie"}
+	Normalize(&plain)
+	if raw, _ := json.Marshal(plain); strings.Contains(string(raw), "pip") {
+		t.Fatalf("pip omitempty emas: %s", raw)
+	}
+	if Hash(ok, "Django==5.1.6\n") == Hash(ok, "Django==5.1.7\n") || Hash(ok, "x") == Hash(plain) {
+		t.Fatal("hash requirements ga boǵliq emas")
+	}
+	f := BuildFiles(ok, "Django==5.1.6\n")
+	d := f[FileDockerfile]
+	for _, want := range []string{"--mount=type=bind,target=/tmp/lens-ctx", "id=pip,target=/root/.cache/pip",
+		"python3 -m venv /opt/venv && /opt/venv/bin/pip install -r /tmp/lens-ctx/lens-req-0.txt", "ENV PATH=/opt/venv/bin:"} {
+		if !strings.Contains(d, want) {
+			t.Errorf("Dockerfile da %q yóq:\n%s", want, d)
+		}
+	}
+	if f["lens-req-0.txt"] != "Django==5.1.6\n" || strings.Contains(BuildFiles(plain)[FileDockerfile], "python3 -m venv") {
+		t.Fatal("build fayllari")
+	}
+	if strings.Index(d, "apt-get install") > strings.Index(d, "pip install") {
+		t.Fatal("pip apt dan keyin bólişi kerak (libpq-dev va h.k.)")
+	}
+}
+
+func TestCheckRequirements(t *testing.T) {
+	good := "# izoh\nDjango==5.1.6\npsycopg2==2.9.10  # db\nnumpy>=2; python_version >= \"3.10\"\n\nfoo[bar]~=1.0\n"
+	if err := CheckRequirements("r.txt", good); err != nil {
+		t.Fatal(err)
+	}
+	for _, bad := range []string{"-r other.txt", "-e .", "--index-url https://evil/simple", "-i https://x", "--extra-index-url x",
+		"./local", "/abs/pkg", "git+https://github.com/x/y", "pkg @ https://x/y.whl", "~/pkg", "--find-links x", "--trusted-host x"} {
+		if err := CheckRequirements("r.txt", "Django==5.1.6\n"+bad+"\n"); err == nil || !strings.Contains(err.Error(), "r.txt:2") {
+			t.Errorf("%q: %v", bad, err)
+		}
+	}
+	if CheckRequirements("r.txt", strings.Repeat("a", MaxRequirementsBytes+1)) == nil || CheckRequirements("r.txt", "a\x00") == nil {
+		t.Fatal("hajm/ikkilik")
 	}
 }

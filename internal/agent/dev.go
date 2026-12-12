@@ -332,8 +332,12 @@ func (a *Agent) devUp(ctx context.Context, o *devOp, p *project, name string, st
 	c := p.devbox
 	// Konteynerga faqat brauzer IDE orqali kiriladi (SSH yóq) — devbox.json dagi ide: false e'tiborsiz.
 	c.IDE = true
-	image := devImageRepo + ":" + devspec.Hash(c)
-	if err := a.ensureImage(ctx, o, c, image); err != nil {
+	reqs, err := readRequirements(p.dir, c.Pip)
+	if err != nil {
+		return err
+	}
+	image := devImageRepo + ":" + devspec.Hash(c, reqs...)
+	if err := a.ensureImage(ctx, o, c, reqs, image); err != nil {
 		return err
 	}
 	ideVer := devspec.IDEBundleVersion(c)
@@ -409,8 +413,38 @@ func (a *Agent) pickPort(name string, st *devState) {
 	}
 }
 
+// readRequirements — devbox.json pip dagi fayllar proyekt papkasidan (os.Root: papkadan taşqariga — symlink bilan
+// ham — çiqib bólmaydi), devspec.CheckRequirements bilan.
+func readRequirements(dir string, paths []string) ([]string, error) {
+	if len(paths) == 0 {
+		return nil, nil
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer root.Close()
+	reqs := make([]string, len(paths))
+	for i, p := range paths {
+		f, err := root.Open(p)
+		if err != nil {
+			return nil, fmt.Errorf("devbox.json pip: %s óqilmadi: %w", p, err)
+		}
+		raw, err := io.ReadAll(io.LimitReader(f, devspec.MaxRequirementsBytes+1))
+		_ = f.Close()
+		if err != nil {
+			return nil, fmt.Errorf("devbox.json pip: %s: %w", p, err)
+		}
+		if err := devspec.CheckRequirements(p, string(raw)); err != nil {
+			return nil, fmt.Errorf("devbox.json pip: %w", err)
+		}
+		reqs[i] = string(raw)
+	}
+	return reqs, nil
+}
+
 // ensureImage — dev image (yóq bólsa — devspec build konteksti bilan).
-func (a *Agent) ensureImage(ctx context.Context, o *devOp, c devspec.Config, image string) error {
+func (a *Agent) ensureImage(ctx context.Context, o *devOp, c devspec.Config, reqs []string, image string) error {
 	if _, err := a.dockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
 		return nil
 	}
@@ -419,7 +453,7 @@ func (a *Agent) ensureImage(ctx context.Context, o *devOp, c devspec.Config, ima
 	if _, err := a.dockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
 		return nil
 	}
-	dir, err := writeContext(filepath.Join(a.cfg.StateDir, "build"), "image-", devspec.BuildFiles(c))
+	dir, err := writeContext(filepath.Join(a.cfg.StateDir, "build"), "image-", devspec.BuildFiles(c, reqs...))
 	if err != nil {
 		return err
 	}
