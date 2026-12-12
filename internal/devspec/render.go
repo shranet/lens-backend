@@ -13,8 +13,10 @@ import (
 // faqat brauzer IDE orqali kiriladi (owner qarori 2026-12-11).
 var basePackages = []string{"ca-certificates", "git", "less", "openssh-client", "procps"}
 
-// basePath — sessiyalardagi PATH (SSH sessiyasi konteyner ENV ini meros qilmaydi — /etc/environment va profile.d).
-const basePath = "/usr/local/go/bin:/root/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+// basePath — sessiyalardagi PATH (/etc/environment va profile.d ham). /root/.venv/bin birinçi: Python bog'liqliklari
+// şu doimiy venv da (/root — volume), terminal ham, basedpyright ("python.pythonPath": "python3") ham uni topadi; venv
+// yóq bólsa — tizim python3.
+const basePath = "/root/.venv/bin:/usr/local/go/bin:/root/go/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 // GoImage, NodeImage — toolchain manbalari (rasmiy, glibc).
 func GoImage(v string) string   { return "golang:" + v + "-trixie" }

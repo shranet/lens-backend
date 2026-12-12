@@ -456,7 +456,7 @@ func TestBuildFiles(t *testing.T) {
 	if strings.Contains(d, "openssh-server") || strings.Contains(d, "EXPOSE 22") || strings.Contains(f[FileEntrypoint], "sshd") {
 		t.Errorf("SSH server bólmasin (faqat brauzer IDE):\n%s\n%s", d, f[FileEntrypoint])
 	}
-	if !strings.Contains(f[FileProfile], "export DATABASE_URL='postgres://") || !strings.Contains(f[FileEnvironment], "PATH=\"/usr/local/go/bin") {
+	if !strings.Contains(f[FileProfile], "export DATABASE_URL='postgres://") || !strings.Contains(f[FileEnvironment], "PATH=\"/root/.venv/bin:/usr/local/go/bin") {
 		t.Errorf("env fayllari: %s %s", f[FileProfile], f[FileEnvironment])
 	}
 	plain := Config{Base: "python:3.13.9-trixie"}

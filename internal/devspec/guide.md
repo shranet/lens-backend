@@ -75,7 +75,19 @@ Jamoa sozlamalari IDE tóplamida turadi, ularni repolarga nusxalamang. Sir va ş
 | `/workspace` | proyekt papkasining ózi (bind): fayllar haqiqiy papkada | óçmaydi |
 | `/root` | IDE foydalanuvçi sozlamalari va holati, shell tarixi, keşlar, SDK lar, git push kaliti (`~/.ssh/id_ed25519`) | faqat «Qayta yaratiş» da |
 
-Konteynerning ózi tóxtaganda óçadi. Tóxtaş va qayta işga tuşiriş volume larni saqlaydi.
+Konteynerning ózi tóxtaganda óçadi. Image dagi tizim papkalariga (`/usr/local` va boşqalar) `pip install` qilingan
+paketlar ham óçadi.
+
+**Python bog'liqliklari** doimiy venv da turadi: `/root/.venv`. U PATH da birinçi turadi, şuning uçun terminal ham, IDE
+til serveri ham (`import django` va boşqalar) uni işlatadi. Bir marta konteyner terminalida yarating:
+
+```bash
+python3 -m venv /root/.venv
+pip install -r /workspace/<repo>/requirements.txt
+```
+
+Keyin IDE da `Ctrl+Shift+P` → «basedpyright: Restart Server» (yoki sahifani yangilang). Native paketlar uçun kerakli
+`-dev` kutubxonalar (`libpq-dev`, `build-essential` va h.k.) `devbox.json` dagi `apt` da bólişi kerak. Tóxtaş va qayta işga tuşiriş volume larni saqlaydi.
 
 Konteyner 2 soat IDE ulanişisiz tursa, avtomatik tóxtaydi. Ulaniş bólsa ham 24 soatdan keyin tóxtaydi.
 

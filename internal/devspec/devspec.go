@@ -47,7 +47,7 @@ const (
 	DevCPUs        = 2.0
 	DevPids        = 4096
 	// renderVersion — build fayllari şakli; ózgarsa Hash ham ózgaradi (eski image lar qayta quriladi).
-	renderVersion = "2"
+	renderVersion = "3"
 )
 
 // Fayl nomlari (build konteksti) — dev-runner şu nomlar bilan yozadi.
