@@ -321,10 +321,11 @@ func (a *Agent) handleGraylog(ctx context.Context, req agentapi.LogsRequest) (ag
 	case 4:
 		return agentapi.LogsResult{}, failure(agentapi.CodeSourceMissing, "Proyekt serverida curl yöq — owner örnatsin.")
 	case 8:
-		return agentapi.LogsResult{}, failure(agentapi.CodeNotConfigured,
-			"Proyekt serverida Graylog token fayli yöq yoki notöğri: "+tokenFile+" (root, 600, içida faqat token) — owner qöysin.")
+		return agentapi.LogsResult{}, failure(agentapi.CodeNotConfigured, "Proyekt serverida Graylog token fayli yöq yoki notöğri: "+
+			tokenFile+" (root, 600; bitta token yoki har manzilga bitta qator) — owner qöysin. "+short(lastXato(run.stdout)))
 	case 9:
-		return agentapi.LogsResult{}, failure(agentapi.CodeNotConfigured, "Graylog token ni rad etdi (401/403): "+tokenFile+" dagi token va uning stream ruxsatini tekşiring.")
+		return agentapi.LogsResult{}, failure(agentapi.CodeNotConfigured, "Graylog token ni rad etdi (401/403): "+tokenFile+
+			" dagi token va uning stream ruxsatini tekşiring. "+maskLog(short(lastXato(run.stdout)), false))
 	case 10:
 		return agentapi.LogsResult{}, failure(agentapi.CodeSourceMissing, maskLog(short(lastXato(run.stdout)), false))
 	case 11:

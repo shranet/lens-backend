@@ -158,4 +158,4 @@ Kodni öqing: qaysi log çaqiruvi qaysi maydonga nima yozadi.
 
 #### Graylog token
 
-Token faylga ham, git ga ham yozilmaydi. U proyekt serverida `/etc/slens/graylog/<project>.token` faylida turadi (root, `600`, ïçida faqat token). Faylni proyekt egasi bir marta qöyadi. Token Graylog dagi faqat öqiydigan foydalanuvçiniki bölişi kerak (`Reader` roli, faqat kerakli stream lar).
+Token conf ga ham, git ga ham yozilmaydi. U proyekt serverida `/etc/slens/graylog/<project>.token` faylida turadi (root, `600`). Faylni proyekt egasi bir marta qöyadi. Faylda bitta qator bölsa, token hamma manzil uçun işlatiladi (bitta Graylog yoki bitta klaster). `graylog URL1 URL2` ikki alohida Graylog bölsa (bir xil loglar, tokenlari har xil), faylda ikki qator böladi, URL lar tartibida. Manzil javob bermasa yoki token rad etilsa, keyingi manzil sinaladi. Token Graylog dagi faqat öqiydigan foydalanuvçiniki bölişi kerak (`Reader` roli, faqat kerakli stream lar).

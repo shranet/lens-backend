@@ -82,11 +82,18 @@ SSH bilan kiradi, `cmd_graylog_read.sh` serverdagi token bilan ïçki tarmoqdagi
 GET, 15 s, birinçi manzil javob bermasa ikkinçisi). Javob agentda conf qoidalari bilan filtrlanadi (oq röyxat, hide,
 hide_if) va maskalanadi; query faqat oçiq maydonlar böyiça, stream lar slens qöşadi.
 
-Bir marta, proyekt serverida (root):
+Bir marta, proyekt serverida (root). Token fayli: bitta qator — hamma manzil uçun (bitta Graylog yoki bitta klaster);
+`graylog URL1 URL2` ikki alohida Graylog (bir xil loglar, tokenlari har xil) bölsa — ikki qator, URL lar tartibida.
+Manzil javob bermasa yoki token rad etilsa, keyingisi sinaladi.
 ```bash
 # Graylog: System → Users → faqat öqiydigan user (Reader roli, kerakli stream lar) → Edit tokens → token yarating
-install -d -m 700 /etc/slens/graylog
-( umask 077; read -rsp 'Token: ' T; echo; printf '%s\n' "$T" >/etc/slens/graylog/<project>.token; unset T )   # <project> — log-read.conf dagi
+( set -e; umask 077; f=/etc/slens/graylog/<project>.token   # <project> — log-read.conf dagi
+  install -d -m 700 /etc/slens /etc/slens/graylog; : >"$f"
+  for n in 1 2; do read -rsp "$n-token (URL$n uçun; 2-si bir xil yoki yöq bölsa böş Enter): " T; echo
+    [ -z "$T" ] && [ $n = 2 ] && break
+    [[ $T =~ ^[A-Za-z0-9]{16,200}$ ]] || { echo "XATO: token formati notöğri"; rm -f "$f"; exit 1; }
+    printf '%s\n' "$T" >>"$f"; done
+  unset T; chmod 600 "$f"; ls -l "$f" )
 ```
 Keyin: skriptlarni köçiriş («Skriptlar», `cmd_graylog_read.sh` yangi), panelda log-read.conf «Qöllaş».
 
