@@ -79,8 +79,9 @@ docker compose start backend agent
 
 Loglari Graylog da turgan proyekt (`log-read.conf` da `graylog*` qatorlari, `read_conf_guide`): agent proyekt serveriga
 SSH bilan kiradi, `cmd_graylog_read.sh` serverdagi token bilan ïçki tarmoqdagi Graylog search API ni çaqiradi (faqat
-GET, 15 s, birinçi manzil javob bermasa ikkinçisi). Javob agentda conf qoidalari bilan filtrlanadi (oq röyxat, hide,
-hide_if) va maskalanadi; query faqat oçiq maydonlar böyiça, stream lar slens qöşadi.
+qidiruv: GET, `group_by` — Views API POST; 15 s, birinçi manzil javob bermasa ikkinçisi). Javob agentda conf
+qoidalari bilan filtrlanadi (oq röyxat, hide, hide_if) va maskalanadi; query faqat oçiq maydonlar böyiça, stream lar
+slens qöşadi.
 
 Bir marta, proyekt serverida (root). Token fayli: bitta qator — hamma manzil uçun (bitta Graylog yoki bitta klaster);
 `graylog URL1 URL2` ikki alohida Graylog (bir xil loglar, tokenlari har xil) bölsa — ikki qator, URL lar tartibida.

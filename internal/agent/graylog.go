@@ -11,6 +11,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"net/url"
@@ -37,6 +38,10 @@ const (
 	graylogMaxRangeDigits = 6
 	graylogTimeLayout     = "2006-01-02T15:04:05.000Z"
 	graylogTokenDir       = "/etc/slens/graylog"
+	// group_by — Views API (Graylog 5+; eski universal/terms yöq): bitta query, bitta pivot.
+	graylogViewsPath = "/api/views/search/sync"
+	graylogQueryID   = "00000000-0000-4000-8000-000000000001"
+	graylogPivotID   = "00000000-0000-4000-8000-000000000002"
 )
 
 var (
@@ -207,6 +212,7 @@ func luceneQuote(s string) string {
 type graylogReq struct {
 	g        *readconf.Graylog
 	path     string
+	body     string   // POST tanasi (group_by — Views API); böş bölsa GET
 	show     []string // qaytadigan maydonlar (tartib böyiça)
 	groupBy  string
 	lines    int
@@ -243,6 +249,7 @@ func prepareGraylog(req agentapi.LogsRequest, now time.Time) (graylogReq, error)
 
 	v := url.Values{}
 	endpoint := "relative"
+	var timerange map[string]any // group_by (Views API) uçun
 	switch {
 	case req.From != "" || req.To != "":
 		if req.Since != "" {
@@ -261,6 +268,7 @@ func prepareGraylog(req agentapi.LogsRequest, now time.Time) (graylogReq, error)
 		endpoint = "absolute"
 		v.Set("from", from.UTC().Format(graylogTimeLayout))
 		v.Set("to", to.UTC().Format(graylogTimeLayout))
+		timerange = map[string]any{"type": "absolute", "from": v.Get("from"), "to": v.Get("to")}
 		r.window = from.UTC().Format(time.RFC3339) + ".." + to.UTC().Format(time.RFC3339)
 	default:
 		secs, ok := SinceSeconds(req.Since)
@@ -268,6 +276,7 @@ func prepareGraylog(req agentapi.LogsRequest, now time.Time) (graylogReq, error)
 			return r, rejected("since: 1m..24h (masalan 30m, 6h)")
 		}
 		v.Set("range", strconv.Itoa(secs))
+		timerange = map[string]any{"type": "relative", "range": secs}
 		r.window = "oxirgi " + cmp.Or(req.Since, "1h")
 	}
 
@@ -290,9 +299,8 @@ func prepareGraylog(req agentapi.LogsRequest, now time.Time) (graylogReq, error)
 			return r, rejected("group_by bilan fields berilmaydi")
 		}
 		r.groupBy = req.GroupBy
-		v.Set("field", req.GroupBy)
-		v.Set("size", strconv.Itoa(min(r.lines, graylogMaxTerms)))
-		r.path = "/api/search/universal/" + endpoint + "/terms?" + v.Encode()
+		r.path = graylogViewsPath
+		r.body = graylogPivotBody(r.queryOut, timerange, g.Streams, req.GroupBy, min(r.lines, graylogMaxTerms))
 		return r, nil
 	}
 
@@ -346,7 +354,7 @@ func (a *Agent) handleGraylog(ctx context.Context, req agentapi.LogsRequest) (ag
 	ctx, cancel := context.WithTimeout(ctx, logTimeout)
 	defer cancel()
 	run, err := a.runRemote(ctx, srv, "graylog_read", nil,
-		map[string]string{"GRAYLOG_URLS": strings.Join(r.g.URLs, " "), "YOL": r.path}, req.Project)
+		map[string]string{"GRAYLOG_URLS": strings.Join(r.g.URLs, " "), "YOL": r.path, "TANA": r.body}, req.Project)
 	if err != nil {
 		return agentapi.LogsResult{}, a.remoteErr("Graylog ni öqiş", err)
 	}
@@ -382,9 +390,12 @@ func (a *Agent) handleGraylog(ctx context.Context, req agentapi.LogsRequest) (ag
 	}
 	var content string
 	if r.groupBy != "" {
-		content, err = graylogTerms(body, r)
+		content, err = graylogPivot(body, r)
 	} else {
 		content, err = graylogMessages(body, r)
+	}
+	if f := (*agentapi.Failure)(nil); errors.As(err, &f) {
+		return agentapi.LogsResult{}, f
 	}
 	if err != nil {
 		return agentapi.LogsResult{}, a.internal("graylog javobi", err)
@@ -499,36 +510,90 @@ func hideIfMatch(g *readconf.Graylog, f string, msg map[string]any) bool {
 	})
 }
 
-func graylogTerms(body string, r graylogReq) (string, error) {
+// graylogPivotBody — Views API sörovi: query (graylogFullQuery), vaqt oralığı, stream filtri, field böyiça count.
+func graylogPivotBody(query string, timerange map[string]any, streams []string, field string, limit int) string {
+	filters := make([]map[string]string, len(streams))
+	for i, s := range streams {
+		filters[i] = map[string]string{"type": "stream", "id": s}
+	}
+	b, _ := json.Marshal(map[string]any{"queries": []any{map[string]any{
+		"id":        graylogQueryID,
+		"query":     map[string]string{"type": "elasticsearch", "query_string": query},
+		"timerange": timerange,
+		"filter":    map[string]any{"type": "or", "filters": filters},
+		"search_types": []any{map[string]any{
+			"id": graylogPivotID, "type": "pivot", "rollup": true, "sort": []any{}, "column_groups": []any{},
+			"row_groups": []any{map[string]any{"type": "values", "fields": []string{field}, "limit": limit}},
+			"series":     []any{map[string]string{"type": "count", "id": "count()"}},
+		}},
+	}}})
+	return string(b)
+}
+
+// graylogPivot — Views API javobidan "son<TAB>qiymat" qatorlari (köpi birinçi).
+func graylogPivot(body string, r graylogReq) (string, error) {
+	type gErr struct {
+		Description string `json:"description"`
+	}
 	var res struct {
-		Terms   map[string]json.Number `json:"terms"`
-		Missing json.Number            `json:"missing"`
-		Other   json.Number            `json:"other"`
-		Total   json.Number            `json:"total"`
+		Errors  []gErr `json:"errors"`
+		Results map[string]struct {
+			Errors      []gErr `json:"errors"`
+			SearchTypes map[string]struct {
+				Rows []struct {
+					Key    []any `json:"key"`
+					Values []struct {
+						Value json.Number `json:"value"`
+					} `json:"values"`
+					Source string `json:"source"`
+				} `json:"rows"`
+				Total json.Number `json:"total"`
+			} `json:"search_types"`
+		} `json:"results"`
 	}
 	if err := decodeJSON(body, &res); err != nil {
 		return "", err
+	}
+	q := res.Results[graylogQueryID]
+	if errs := slices.Concat(res.Errors, q.Errors); len(errs) > 0 {
+		return "", failure(agentapi.CodeRejected, "Graylog sörovni rad etdi: "+maskLog(short(errs[0].Description), false))
+	}
+	st, ok := q.SearchTypes[graylogPivotID]
+	if !ok {
+		return "", errors.New("javobda pivot natijasi yöq")
 	}
 	type term struct {
 		v string
 		n int64
 	}
-	terms := make([]term, 0, len(res.Terms))
-	for k, n := range res.Terms {
-		c, _ := n.Int64()
-		terms = append(terms, term{k, c})
+	var terms []term
+	var shown int64
+	for _, row := range st.Rows {
+		if row.Source != "leaf" || len(row.Key) != 1 || len(row.Values) == 0 {
+			continue
+		}
+		n := graylogCount(row.Values[0].Value)
+		terms = append(terms, term{graylogString(row.Key[0]), n})
+		shown += n
 	}
 	slices.SortFunc(terms, func(a, b term) int {
-		if a.n != b.n {
-			return int(b.n - a.n)
-		}
-		return strings.Compare(a.v, b.v)
+		return cmp.Or(cmp.Compare(b.n, a.n), strings.Compare(a.v, b.v))
 	})
+	total := graylogCount(st.Total)
 	var b strings.Builder
-	fmt.Fprintf(&b, "# graylog: %s böyiça, jami %s xabar (maydonsiz %s, qolganlari %s), %s\n# query: %s\n",
-		r.groupBy, res.Total, res.Missing, res.Other, r.window, r.queryOut)
+	fmt.Fprintf(&b, "# graylog: %s böyiça, jami %d xabar (maydonsiz yoki röyxatdan taşqari %d), %s\n# query: %s\n",
+		r.groupBy, total, max(total-shown, 0), r.window, r.queryOut)
 	for _, t := range terms {
 		fmt.Fprintf(&b, "%d\t%s\n", t.n, graylogValue(r.groupBy, t.v, r.fullPII))
 	}
 	return strings.TrimRight(b.String(), "\n"), nil
+}
+
+// graylogCount — son (Graylog baʼzan 3.0 körinişida beradi).
+func graylogCount(n json.Number) int64 {
+	if i, err := n.Int64(); err == nil {
+		return i
+	}
+	f, _ := n.Float64()
+	return int64(f)
 }

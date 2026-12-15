@@ -25,7 +25,7 @@ log_sirlari() {
 
 # log_tozala: stdin -> stdout. Boşqaruv belgilari (terminal escape) olib taşlanadi, qator qisqartiriladi, aniq sir
 # qiymatlari va naqşlar (token, parol, JWT, URL dagi login:parol, OTP kodi, karta, sörov parametrlari qiymati)
-# maskalanadi. LOG_PII=1 bölmasa telefon, email va IPv4 ham qisman yaşiriladi.
+# maskalanadi. LOG_PII=1 bölmasa telefon (998, xalqaro +..., telefon nomli maydon), email va IPv4 ham qisman yaşiriladi.
 log_tozala() {
   local naqshlar=(
     -e 's/(bearer|basic)[[:space:]]+[A-Za-z0-9._~+\/=-]{8,}/\1 ***/gI'
@@ -40,6 +40,8 @@ log_tozala() {
   if [ "${LOG_PII:-0}" != 1 ]; then
     naqshlar+=(
       -e 's/(\+?998)[ -]?\(?([0-9]{2})\)?[ -]?[0-9]{3}[ -]?[0-9]{2}[ -]?([0-9]{2})\b/\1\2***\3/g'
+      -e 's/\+([1-9][0-9]{3})[0-9]{2,9}([0-9]{2})\b/+\1***\2/g'
+      -e "s/(\\b(to|msisdn|recipient|mobile|tel|telephone|[A-Za-z0-9_]*phone[A-Za-z0-9_]*)[\"']?[[:space:]]*[:=][[:space:]]*[\"']?)\\+?([0-9]{4})[0-9]{3,9}([0-9]{2})\\b/\\1\\3***\\4/gI"
       -e 's/\b([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+\.[A-Za-z0-9.-]*[A-Za-z])/\1***@\2/g'
       -e 's/\b([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})\.[0-9]{1,3}\b/\1.x/g'
     )

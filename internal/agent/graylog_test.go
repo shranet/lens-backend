@@ -158,9 +158,18 @@ func TestPrepareGraylog(t *testing.T) {
 	}
 	req = base
 	req.GroupBy, req.Since = "facility", "6h"
-	if r, err = prepareGraylog(req, now); err != nil || !strings.HasPrefix(r.path, "/api/search/universal/relative/terms?") ||
-		!strings.Contains(r.path, "field=facility") || !strings.Contains(r.path, "size=200") {
-		t.Fatal(r.path, err)
+	if r, err = prepareGraylog(req, now); err != nil || r.path != graylogViewsPath ||
+		!strings.Contains(r.body, `"timerange":{"range":21600,"type":"relative"}`) ||
+		!strings.Contains(r.body, `"row_groups":[{"fields":["facility"],"limit":200,"type":"values"}]`) ||
+		!strings.Contains(r.body, `"filters":[{"id":"000000000000000000000001","type":"stream"}]`) ||
+		!strings.Contains(r.body, `"query_string":"(*) AND (streams:000000000000000000000001)"`) ||
+		!strings.HasPrefix(r.body, `{"queries":[{`) {
+		t.Fatal(r.path, r.body, err)
+	}
+	req.Since, req.From, req.To = "", "2026-12-11T10:00:00Z", "2026-12-11T12:00:00Z"
+	if r, err = prepareGraylog(req, now); err != nil ||
+		!strings.Contains(r.body, `"timerange":{"from":"2026-12-11T10:00:00.000Z","to":"2026-12-11T12:00:00.000Z","type":"absolute"}`) {
+		t.Fatal(r.body, err)
 	}
 	for _, tc := range []struct {
 		mod  func(*agentapi.LogsRequest)
@@ -230,15 +239,29 @@ func TestGraylogMessages(t *testing.T) {
 	}
 }
 
-func TestGraylogTerms(t *testing.T) {
+func TestGraylogPivot(t *testing.T) {
 	r := graylogReq{g: testGraylog(t), groupBy: "to", window: "oxirgi 6h", queryOut: "(*)"}
-	out, err := graylogTerms(`{"terms": {"998901234567": 3, "smssender": 7, "a b": 3}, "missing": 1, "other": 0, "total": 14}`, r)
+	body := `{"results": {"` + graylogQueryID + `": {"errors": [], "search_types": {"` + graylogPivotID + `": {"total": 14, "rows": [
+		{"key": ["998901234567"], "values": [{"key": ["count()"], "value": 3, "rollup": true, "source": "row-leaf"}], "source": "leaf"},
+		{"key": ["smssender"], "values": [{"key": ["count()"], "value": 7.0, "rollup": true, "source": "row-leaf"}], "source": "leaf"},
+		{"key": ["a b"], "values": [{"key": ["count()"], "value": 3, "rollup": true, "source": "row-leaf"}], "source": "leaf"},
+		{"key": [], "values": [{"key": ["count()"], "value": 14, "rollup": true, "source": "row-inner"}], "source": "non-leaf"}]}}}}, "errors": []}`
+	out, err := graylogPivot(body, r)
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "# graylog: to böyiça, jami 14 xabar (maydonsiz 1, qolganlari 0), oxirgi 6h\n# query: (*)\n7\tsmssender\n3\t99890***67\n3\t\"a b\""
+	want := "# graylog: to böyiça, jami 14 xabar (maydonsiz yoki röyxatdan taşqari 1), oxirgi 6h\n# query: (*)\n7\tsmssender\n3\t99890***67\n3\t\"a b\""
 	if out != want {
 		t.Fatalf("%q", out)
+	}
+	// Graylog qidiruv xatosi — rad etildi (ïçki xato emas).
+	var f *agentapi.Failure
+	_, err = graylogPivot(`{"results": {"`+graylogQueryID+`": {"errors": [{"description": "Unable to parse query"}], "search_types": {}}}}`, r)
+	if !asFailure(err, &f) || f.Code != agentapi.CodeRejected || !strings.Contains(f.Message, "Unable to parse") {
+		t.Fatal(err)
+	}
+	if _, err := graylogPivot(`{"results": {}}`, r); err == nil || asFailure(err, &f) {
+		t.Fatal(err)
 	}
 }
 
