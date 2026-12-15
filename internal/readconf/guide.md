@@ -109,7 +109,7 @@ Loglarda sirlar va şaxsiy maʼlumotlar serverda maskalanadi. Ilova buni qiyinla
 Proyekt loglari Graylog ga yozilsa (GELF), `prod_logs` ularni Graylog API orqali öqiydi. Ulaniş proyekt serveri orqali böladi (SSH), Graylog ïçki tarmoqda qoladi.
 
 Öqiş — `prod_logs` `sources: ["graylog"]` (boşqa manbalar bilan birga emas):
-- `query` — Lucene, faqat `graylog_open` maydonlari: `facility:smssender AND level:<=4`, `request_id:"0e50..."`, AND/OR/NOT, qavslar. Regex, fuzzy, oraliq `[a TO b]`, `_exists_` yöq. Maydonsiz söz `message` böyiça qidiradi.
+- `query` — Lucene, faqat `graylog_open` maydonlari: `facility:smssender AND level:<=4`, `request_id:"0e50..."`, AND/OR/NOT, qavslar. Regex, fuzzy, oraliq `[a TO b]`, `_exists_` yöq. Maydonsiz söz va ibora faqat `message` böyiça qidiradi (slens ularni `message:` bilan yuboradi). `*` yoki `?` li qiymatda köpi bilan 4 ta raqam va `@` siz, oraliqda (`>`, `<=`) köpi bilan 6 xonali son: maskalangan telefon, IP, email ni taxmin qilib bölmaydi; aniq qiymat (`to:998901234567`) bilan qidirsa böladi.
 - `since` (1m..24h) yoki `from`/`to` (RFC 3339, oraliq ≤ 24 soat, köpi bilan 7 kun orqaga); `lines` 1..1000.
 - `fields` — qaytadigan maydonlar (standart — `open` va `hide` dagi hammasi).
 - `group_by` — bitta maydon böyiça son (masalan `smsc_id` böyiça xatolar). Maydon `graylog_open` da va `hide_if` siz bölişi kerak.

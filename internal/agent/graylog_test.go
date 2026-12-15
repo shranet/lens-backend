@@ -30,30 +30,29 @@ func testGraylog(t *testing.T) *readconf.Graylog {
 
 func TestGraylogQuery(t *testing.T) {
 	g := testGraylog(t)
-	for _, tc := range []struct {
-		q, want string
-		bare    bool
-	}{
-		{"", "", false},
-		{`facility:smssender AND level:<=4`, "facility level", false},
-		{`(request_id:"0e50 ab" OR NOT api:single) AND timeout*`, "api request_id", true},
-		{`"connection lost"`, "", true},
-		{`level:>-1`, "level", false},
-		{`to:998*`, "to", false},
+	// Maydonsiz söz va ibora — aniq message: bilan (Graylog ularni hamma maydonlardan, yaşirinlaridan ham qidiradi).
+	for _, tc := range []struct{ q, out, want string }{
+		{"", "", ""},
+		{`facility:smssender AND level:<=4`, `facility:smssender AND level:<=4`, "facility level"},
+		{`(request_id:"0e50 ab" OR NOT api:single) AND timeout*`, `(request_id:"0e50 ab" OR NOT api:single) AND message:timeout*`, "api message request_id"},
+		{`"connection lost"`, `message:"connection lost"`, "message"},
+		{`(catcher OR "a b")`, `(message:catcher OR message:"a b")`, "message"},
+		{`level:>-1`, `level:>-1`, "level"},
+		{`to:998*`, `to:998*`, "to"},
 	} {
-		refs, bare, err := graylogQuery(tc.q, g)
+		out, refs, err := graylogQuery(tc.q, g, false)
 		if err != nil {
 			t.Errorf("%q: %v", tc.q, err)
 			continue
 		}
 		var got []string
-		for _, f := range []string{"api", "facility", "level", "request_id", "to"} {
+		for _, f := range []string{"api", "facility", "level", "message", "request_id", "to"} {
 			if refs[f] {
 				got = append(got, f)
 			}
 		}
-		if strings.Join(got, " ") != tc.want || bare != tc.bare {
-			t.Errorf("%q: %v %v", tc.q, got, bare)
+		if strings.Join(got, " ") != tc.want || out != tc.out {
+			t.Errorf("%q: %q %v", tc.q, out, got)
 		}
 	}
 	for _, tc := range []struct{ q, want string }{
@@ -74,35 +73,54 @@ func TestGraylogQuery(t *testing.T) {
 		{`api:x)`, "qavslar"},
 		{`api:`, "qiymat kerak"},
 		{`"ab\"c"`, "ibora"},
+		// Maskalangan telefon, IP, email ni raqamma-raqam taxmin qiliş.
+		{`to:99894?1234515`, "* ? li qiymatda"},
+		{`to:9989412*`, "* ? li qiymatda"},
+		{`99894123*`, "* ? li qiymatda"},
+		{`to:a*@mail.uz`, "* ? li qiymatda"},
+		{`to:>998940000000`, "oraliqda"},
 		{strings.Repeat("a", 501), "500 belgigaça"},
 	} {
-		if _, _, err := graylogQuery(tc.q, g); err == nil || !strings.Contains(err.Error(), tc.want) {
+		if _, _, err := graylogQuery(tc.q, g, false); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%q: %v (kutilgan %q)", tc.q, err, tc.want)
+		}
+	}
+	// full_pii (admin) — taxmin cheklovi yöq; aniq raqam va qisqa wildcard — hammaga.
+	for _, tc := range []struct {
+		q    string
+		full bool
+	}{{`to:9989412*`, true}, {`to:>998940000000`, true}, {`to:998941234515`, false}, {`level:45*`, false}, {`level:>4500`, false}} {
+		if _, _, err := graylogQuery(tc.q, g, tc.full); err != nil {
+			t.Errorf("%q full=%v: %v", tc.q, tc.full, err)
 		}
 	}
 	// message yaşirin bölsa — maydonsiz söz yöq.
 	c, _ := readconf.ParseLog("project e\ngraylog http://10.0.0.1:9000\ngraylog_stream 000000000000000000000001\ngraylog_open api\ngraylog_hide message\n")
-	if _, _, err := graylogQuery("timeout", c.Graylog); err == nil || !strings.Contains(err.Error(), "message yaşirin") {
+	if _, _, err := graylogQuery("timeout", c.Graylog, false); err == nil || !strings.Contains(err.Error(), "message yaşirin") {
 		t.Fatal(err)
 	}
 }
 
 func TestGraylogFullQuery(t *testing.T) {
 	g := testGraylog(t)
-	refs, bare, _ := graylogQuery("api:x", g)
-	if q := graylogFullQuery("api:x", refs, bare, g); q != "(api:x) AND (streams:000000000000000000000001)" {
+	full := func(q string) string {
+		out, refs, err := graylogQuery(q, g, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return graylogFullQuery(out, refs, g)
+	}
+	if q := full("api:x"); q != "(api:x) AND (streams:000000000000000000000001)" {
 		t.Fatal(q)
 	}
 	// message böyiça (maydonsiz söz) — message ning hide_if şartlari çiqarib taşlanadi; err niki — yöq.
-	refs, bare, _ = graylogQuery("timeout", g)
-	if q := graylogFullQuery("timeout", refs, bare, g); q != `(timeout) AND NOT ((facility:"smssender" AND api:"smpp")) AND (streams:000000000000000000000001)` {
+	if q := full("timeout"); q != `(message:timeout) AND NOT ((facility:"smssender" AND api:"smpp")) AND (streams:000000000000000000000001)` {
 		t.Fatal(q)
 	}
-	refs, bare, _ = graylogQuery("err:x OR message:y", g)
-	if q := graylogFullQuery("err:x OR message:y", refs, bare, g); !strings.Contains(q, `NOT ((facility:"smssender" AND api:"smpp") OR (facility:"smsworker"))`) {
+	if q := full("err:x OR message:y"); !strings.Contains(q, `NOT ((facility:"smssender" AND api:"smpp") OR (facility:"smsworker"))`) {
 		t.Fatal(q)
 	}
-	if q := graylogFullQuery("", nil, false, g); !strings.HasPrefix(q, "(*) AND") {
+	if q := full(""); !strings.HasPrefix(q, "(*) AND") {
 		t.Fatal(q)
 	}
 	if luceneQuote(`a"b\`) != `"a\"b\\"` {

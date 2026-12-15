@@ -26,13 +26,17 @@ import (
 )
 
 const (
-	graylogMaxQuery   = 500
-	graylogMaxWindow  = 24 * time.Hour
-	graylogMaxBack    = 7 * 24 * time.Hour
-	graylogMaxValue   = 2000
-	graylogMaxTerms   = 500
-	graylogTimeLayout = "2006-01-02T15:04:05.000Z"
-	graylogTokenDir   = "/etc/slens/graylog"
+	graylogMaxQuery  = 500
+	graylogMaxWindow = 24 * time.Hour
+	graylogMaxBack   = 7 * 24 * time.Hour
+	graylogMaxValue  = 2000
+	graylogMaxTerms  = 500
+	// full_pii siz: * ? li qiymatda va oraliq sonida köpi bilan şunça raqam — maskalangan telefon, IP ni raqamma-raqam
+	// taxmin qilib bölmasin (aniq qiymat böyiça qidiriş mumkin).
+	graylogMaxWildDigits  = 4
+	graylogMaxRangeDigits = 6
+	graylogTimeLayout     = "2006-01-02T15:04:05.000Z"
+	graylogTokenDir       = "/etc/slens/graylog"
 )
 
 var (
@@ -42,13 +46,17 @@ var (
 	gqPhrase = regexp.MustCompile(`^"[^"\\\x00-\x1f\x7f]{1,200}"`)
 )
 
-// graylogQuery — query tekşiruvi: maydonlar (refs), maydonsiz söz (bare) bormi. Ruxsat: maydon:qiymat, maydon:"ibora",
-// maydon:>=son, söz, "ibora", AND/OR/NOT, qavslar. Regex, fuzzy, boost, oraliq, _exists_, escape — yöq.
-func graylogQuery(q string, g *readconf.Graylog) (refs map[string]bool, bare bool, err error) {
+// graylogQuery — query tekşiruvi va Graylog ga ketadigan şakli; refs — qidirilgan maydonlar. Ruxsat: maydon:qiymat,
+// maydon:"ibora", maydon:>=son, söz, "ibora", AND/OR/NOT, qavslar. Regex, fuzzy, boost, oraliq, _exists_, escape — yöq.
+// Maydonsiz söz va ibora Graylog da hamma maydonlardan (yaşirinlaridan ham) qidiriladi — natija soni yaşirin qiymatni
+// bildirib qöyardi; şuning uçun ular aniq message: bilan yuboriladi. fullPII bölmasa — graylogGuess.
+func graylogQuery(q string, g *readconf.Graylog, fullPII bool) (out string, refs map[string]bool, err error) {
 	refs = map[string]bool{}
 	if len(q) > graylogMaxQuery || !utf8.ValidString(q) {
-		return nil, false, fmt.Errorf("query: %d belgigaça UTF-8 matn", graylogMaxQuery)
+		return "", nil, fmt.Errorf("query: %d belgigaça UTF-8 matn", graylogMaxQuery)
 	}
+	var b strings.Builder
+	bare := false
 	field := func(f string) error {
 		switch {
 		case slices.Contains(g.Hide, f):
@@ -64,21 +72,25 @@ func graylogQuery(q string, g *readconf.Graylog) (refs map[string]bool, bare boo
 		c := q[i]
 		switch {
 		case c == ' ':
+			b.WriteByte(c)
 			i++
 		case c == '(':
 			depth++
+			b.WriteByte(c)
 			i++
 		case c == ')':
 			if depth--; depth < 0 {
-				return nil, false, fmt.Errorf("query: qavslar mos emas")
+				return "", nil, fmt.Errorf("query: qavslar mos emas")
 			}
+			b.WriteByte(c)
 			i++
 		case c == '"':
 			m := gqPhrase.FindString(q[i:])
 			if m == "" {
-				return nil, false, fmt.Errorf("query: ibora \"...\" 1–200 belgi, içida \" va \\ siz")
+				return "", nil, fmt.Errorf("query: ibora \"...\" 1–200 belgi, içida \" va \\ siz")
 			}
 			bare = true
+			b.WriteString(readconf.GraylogMessage + ":" + m)
 			i += len(m)
 		default:
 			j := i
@@ -88,52 +100,87 @@ func graylogQuery(q string, g *readconf.Graylog) (refs map[string]bool, bare boo
 			w := q[i:j]
 			i = j
 			if w == "AND" || w == "OR" || w == "NOT" {
+				b.WriteString(w)
 				continue
 			}
 			f, v, ok := strings.Cut(w, ":")
 			if !ok {
 				if !gqValue.MatchString(w) {
-					return nil, false, fmt.Errorf("query: tuşunarsiz qism %q (ruxsat: maydon:qiymat, söz, \"ibora\", AND/OR/NOT, qavslar)", w)
+					return "", nil, fmt.Errorf("query: tuşunarsiz qism %q (ruxsat: maydon:qiymat, söz, \"ibora\", AND/OR/NOT, qavslar)", w)
+				}
+				if !fullPII {
+					if err := graylogGuess(w); err != nil {
+						return "", nil, err
+					}
 				}
 				bare = true
+				b.WriteString(readconf.GraylogMessage + ":" + w)
 				continue
 			}
 			if err := field(f); err != nil {
-				return nil, false, err
+				return "", nil, err
 			}
+			b.WriteString(w)
 			if v == "" {
 				m := ""
 				if i < len(q) {
 					m = gqPhrase.FindString(q[i:])
 				}
 				if m == "" {
-					return nil, false, fmt.Errorf("query: %s: dan keyin qiymat kerak", f)
+					return "", nil, fmt.Errorf("query: %s: dan keyin qiymat kerak", f)
 				}
+				b.WriteString(m)
 				i += len(m)
 				continue
 			}
 			if !gqValue.MatchString(v) && !gqRange.MatchString(v) {
-				return nil, false, fmt.Errorf("query: %s qiymati %q — harf, raqam, _.@*?-+ yoki <,<=,>,>= va son (boşqasi uçun \"ibora\")", f, v)
+				return "", nil, fmt.Errorf("query: %s qiymati %q — harf, raqam, _.@*?-+ yoki <,<=,>,>= va son (boşqasi uçun \"ibora\")", f, v)
+			}
+			if !fullPII {
+				if err := graylogGuess(v); err != nil {
+					return "", nil, err
+				}
 			}
 		}
 	}
 	if depth != 0 {
-		return nil, false, fmt.Errorf("query: qavslar mos emas")
+		return "", nil, fmt.Errorf("query: qavslar mos emas")
 	}
-	if bare && !slices.Contains(g.Open, readconf.GraylogMessage) {
-		return nil, false, fmt.Errorf("query: message yaşirin — maydonsiz söz bilan qidirib bölmaydi, maydon:qiymat yozing")
+	if bare {
+		if !slices.Contains(g.Open, readconf.GraylogMessage) {
+			return "", nil, fmt.Errorf("query: message yaşirin — maydonsiz söz bilan qidirib bölmaydi, maydon:qiymat yozing")
+		}
+		refs[readconf.GraylogMessage] = true
 	}
-	return refs, bare, nil
+	return b.String(), refs, nil
 }
 
-// graylogFullQuery — foydalanuvçi query si + hide_if çiqarişlari + stream lar.
-func graylogFullQuery(q string, refs map[string]bool, bare bool, g *readconf.Graylog) string {
+// graylogGuess — qiymat maskalangan maʼlumotni (telefon, IP, email) qisman taxmin qiliş uçun yaraydimi: * ? bilan
+// köp raqam yoki @, oraliqda katta son. Natija soni orqali yaşirin raqamlarni birma-bir topib bölardi.
+func graylogGuess(v string) error {
+	digits := 0
+	for _, c := range v {
+		if c >= '0' && c <= '9' {
+			digits++
+		}
+	}
+	switch {
+	case gqRange.MatchString(v) && digits > graylogMaxRangeDigits:
+		return fmt.Errorf("query: %q — oraliqda köpi bilan %d xonali son (telefon, ID ni taxmin qiliş yöq; aniq qiymatni yozing)", v, graylogMaxRangeDigits)
+	case strings.ContainsAny(v, "*?") && (digits > graylogMaxWildDigits || strings.Contains(v, "@")):
+		return fmt.Errorf("query: %q — * ? li qiymatda köpi bilan %d ta raqam va @ siz (telefon, IP, email ni taxmin qiliş yöq; aniq qiymatni yozing)", v, graylogMaxWildDigits)
+	}
+	return nil
+}
+
+// graylogFullQuery — tekşirilgan query (graylogQuery çiqişi) + hide_if çiqarişlari + stream lar.
+func graylogFullQuery(q string, refs map[string]bool, g *readconf.Graylog) string {
 	if strings.TrimSpace(q) == "" {
 		q = "*"
 	}
 	var excl []string
 	for _, h := range g.HideIf {
-		if refs[h.Field] || (bare && h.Field == readconf.GraylogMessage) {
+		if refs[h.Field] {
 			conds := make([]string, len(h.When))
 			for i, c := range h.When {
 				conds[i] = c.Field + ":" + luceneQuote(c.Value)
@@ -224,11 +271,11 @@ func prepareGraylog(req agentapi.LogsRequest, now time.Time) (graylogReq, error)
 		r.window = "oxirgi " + cmp.Or(req.Since, "1h")
 	}
 
-	refs, bare, err := graylogQuery(req.Query, g)
+	q, refs, err := graylogQuery(req.Query, g, req.FullPII)
 	if err != nil {
 		return r, rejected(err.Error())
 	}
-	r.queryOut = graylogFullQuery(req.Query, refs, bare, g)
+	r.queryOut = graylogFullQuery(q, refs, g)
 	v.Set("query", r.queryOut)
 	if len(g.Streams) == 1 {
 		v.Set("filter", "streams:"+g.Streams[0])
