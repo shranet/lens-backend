@@ -23,12 +23,13 @@ var (
 		{regexp.MustCompile(`([?&][A-Za-z0-9_.%-]{1,64}=)[^&\s"'#]+`), "${1}***"},
 		{regexp.MustCompile(`\b[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}[ -]?[0-9]{4}\b`), "****card****"},
 	}
-	// piiMasks — full_pii bölmasa: telefon (998XX***YY; xalqaro +XXXX***YY va telefon nomli maydonda XXXX***YY), email,
-	// IPv4 ning oxirgi qismi.
+	// piiMasks — full_pii bölmasa: telefon (998XX***YY; xalqaro +XXXX***YY; telefon nomli maydonda 7+ raqam XXXX***YY,
+	// bölgiçli 77-311-34-54 — 77***), email, IPv4 ning oxirgi qismi.
 	piiMasks = []maskRule{
 		{regexp.MustCompile(`(\+?998)[ -]?\(?([0-9]{2})\)?[ -]?[0-9]{3}[ -]?[0-9]{2}[ -]?([0-9]{2})\b`), "${1}${2}***${3}"},
 		{regexp.MustCompile(`\+([1-9][0-9]{3})[0-9]{2,9}([0-9]{2})\b`), "+${1}***${2}"},
-		{regexp.MustCompile(`(?i)(\b(to|msisdn|recipient|mobile|tel|telephone|[A-Za-z0-9_]*phone[A-Za-z0-9_]*)["']?\s*[:=]\s*["']?)\+?([0-9]{4})[0-9]{3,9}([0-9]{2})\b`), "${1}${3}***${4}"},
+		{regexp.MustCompile(`(?i)(\b(to|msisdn|recipient|mobile|tel|telephone|[A-Za-z0-9_]*phone[A-Za-z0-9_]*)["']?\s*[:=]\s*["']?)\+?([0-9]{4})[0-9]{1,9}([0-9]{2})\b`), "${1}${3}***${4}"},
+		{regexp.MustCompile(`(?i)(\b(to|msisdn|recipient|mobile|tel|telephone|[A-Za-z0-9_]*phone[A-Za-z0-9_]*)["']?\s*[:=]\s*["']?)\+?\(?([0-9]{1,4})\)?([ -]\(?[0-9]{1,4}\)?){2,6}\b`), "${1}${3}***"},
 		{regexp.MustCompile(`\b([A-Za-z0-9])[A-Za-z0-9._%+-]*@([A-Za-z0-9-]+\.[A-Za-z0-9.-]*[A-Za-z])`), "${1}***@${2}"},
 		{regexp.MustCompile(`\b([0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3})\.[0-9]{1,3}\b`), "${1}.x"},
 	}
