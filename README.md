@@ -107,17 +107,20 @@ Panel «Fayllar» tabi va MCP `files_list`, `file_read`, `file_upload_link`, `fi
 öz papkasida; `files` servisi tarmoqsiz va faqat şu papkani köradi. Çeklovlar `.env` da: `FILES_MAX_FILE_MB` (100),
 `FILES_MAX_PROJECT_GB` (5). Zaxira nusxaga kirmaydi (`slens-backup` faqat baza): kerak bölsa papkani alohida nusxalang.
 
-**Dev konteynerga `/files` (ixtiyoriy).** Dev konteynerlar claude docker ida, papka esa shranet niki (700): claude
-uni öqiy olişi uçun owner faqat öqiladigan közgu qiladi, keyin `.env` ga `DEV_FILES_DIR` va `slens-build`:
+**claude user va dev konteynerlar uçun közgu (faqat öqiş).** Papka shranet niki (700). Bu PC dagi Claude sessiyalari
+(claude user) va dev konteynerlar (claude docker) uni öqiy olişi uçun owner bir marta faqat öqiladigan bindfs közgu
+qiladi: `/srv/data/claude/slens-files/<papka>/` (papka nomi — proyekt papkasi bilan bir xil). Yoziş yöq (`ro`):
+fayllar faqat panel orqali özgaradi.
 
 ```bash
-sudo install -d -o claude -g claude -m 750 /srv/data/claude/slens-files
-echo '/srv/data/slens-files /srv/data/claude/slens-files fuse.bindfs ro,force-user=claude,force-group=claude 0 0' | sudo tee -a /etc/fstab
-sudo mount /srv/data/claude/slens-files
-echo 'DEV_FILES_DIR=/srv/data/claude/slens-files' >> ~/.config/slens/deploy/.env
+sudo install -d -o claude -g claude-projects -m 750 /srv/data/claude/slens-files
+echo '/srv/data/slens-files  /srv/data/claude/slens-files  fuse.bindfs  ro,force-user=claude,force-group=claude-projects,perms=o-rwx,allow_other,nofail,x-systemd.requires-mounts-for=/srv/data  0 0' | sudo tee -a /etc/fstab
+sudo systemctl daemon-reload && sudo mount /srv/data/claude/slens-files
+# dev konteynerlarga /files (ixtiyoriy):
+echo 'DEV_FILES_DIR=/srv/data/claude/slens-files' >> ~/.config/slens/deploy/.env && slens-build
 ```
 
-Konteynerga faqat öz proyektining papkasi ulanadi (`/files`, faqat öqiş), u konteyner işga tuşganda bor bölsa
+Dev konteynerga faqat öz proyektining papkasi ulanadi (`/files`, faqat öqiş), u konteyner işga tuşganda bor bölsa
 (birinçi yuklaşdan keyin «Qayta işga tuşiriş»).
 
 ## Serverlar
