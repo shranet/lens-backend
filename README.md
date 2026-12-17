@@ -20,8 +20,8 @@ diff -ru ~/.config/slens/scripts ~/projects/shranet-lens/lens-backend/internal/a
 install -d -m 755 ~/.config/slens/scripts && install -m 644 ~/projects/shranet-lens/lens-backend/internal/agent/remote/*.sh ~/.config/slens/scripts/
 # har yangilaş: özgarişlarni körsatadi, tasdiqdan keyin yiğadi va işga tuşiradi
 slens-build
-# proyekt fayllari papkasi (bir marta; files servisi şu yerga yozadi, faqat shranet):
-sudo install -d -o shranet -g shranet -m 700 /srv/data/slens-files
+# proyekt fayllari papkasi (bir marta; files servisi yozadi, claude-projects — faqat öqiş, «Fayllar» bölimi):
+sudo install -d -o shranet -g claude-projects -m 2750 /srv/data/slens-files
 # birinçi admin (parol söraladi, ekranda körinmaydi):
 cd ~/.config/slens/deploy && read -rsp 'Parol: ' P; echo; printf '%s\n' "$P" | docker compose exec -T backend lens admin create --login shranet --name Shranet; unset P
 ```
@@ -107,16 +107,26 @@ Panel «Fayllar» tabi va MCP `files_list`, `file_read`, `file_upload_link`, `fi
 öz papkasida; `files` servisi tarmoqsiz va faqat şu papkani köradi. Çeklovlar `.env` da: `FILES_MAX_FILE_MB` (100),
 `FILES_MAX_PROJECT_GB` (5). Zaxira nusxaga kirmaydi (`slens-backup` faqat baza): kerak bölsa papkani alohida nusxalang.
 
-**claude user va dev konteynerlar uçun közgu (faqat öqiş).** Papka shranet niki (700). Bu PC dagi Claude sessiyalari
-(claude user) va dev konteynerlar (claude docker) uni öqiy olişi uçun owner bir marta faqat öqiladigan bindfs közgu
-qiladi: `/srv/data/claude/slens-files/<papka>/` (papka nomi — proyekt papkasi bilan bir xil). Yoziş yöq (`ro`):
-fayllar faqat panel orqali özgaradi.
+**claude user öqiy oladi (guruh, faqat öqiş).** Papka `shranet:claude-projects`, `2750` (setgid): files servisi
+yaratgan papka va fayllar guruhni özi oladi (rootless docker içidan ham), papkalar `750`, fayllar `640` — bu PC dagi
+Claude sessiyalari (claude user, `claude-projects` aʼzosi) `/srv/data/slens-files/<papka>/` ni öqiydi, yoza olmaydi;
+fayllar faqat panel orqali özgaradi. Papka avval `700` bilan yaratilgan bölsa, bir marta (shranet, sudo siz — egasi
+va guruh aʼzosi):
+
+```bash
+chgrp -R claude-projects /srv/data/slens-files
+find /srv/data/slens-files -type d -exec chmod 2750 {} +
+find /srv/data/slens-files -type f -exec chmod 640 {} +
+```
+
+**Dev konteynerga `/files` (ixtiyoriy).** Dev konteynerlar claude ning rootless docker ida, u yerda qöşimça guruhlar
+(claude-projects) işlamaydi — guruh ruxsati yetmaydi. Kerak bölsa owner faqat öqiladigan bindfs közgu qiladi va
+`DEV_FILES_DIR` ni yozadi (dev konteynerdagi AI baribir MCP `files_list` / `file_read` bilan öqiy oladi):
 
 ```bash
 sudo install -d -o claude -g claude-projects -m 750 /srv/data/claude/slens-files
 echo '/srv/data/slens-files  /srv/data/claude/slens-files  fuse.bindfs  ro,force-user=claude,force-group=claude-projects,perms=o-rwx,allow_other,nofail,x-systemd.requires-mounts-for=/srv/data  0 0' | sudo tee -a /etc/fstab
 sudo systemctl daemon-reload && sudo mount /srv/data/claude/slens-files
-# dev konteynerlarga /files (ixtiyoriy):
 echo 'DEV_FILES_DIR=/srv/data/claude/slens-files' >> ~/.config/slens/deploy/.env && slens-build
 ```
 
