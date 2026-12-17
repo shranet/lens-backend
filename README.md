@@ -20,6 +20,8 @@ diff -ru ~/.config/slens/scripts ~/projects/shranet-lens/lens-backend/internal/a
 install -d -m 755 ~/.config/slens/scripts && install -m 644 ~/projects/shranet-lens/lens-backend/internal/agent/remote/*.sh ~/.config/slens/scripts/
 # har yangilaş: özgarişlarni körsatadi, tasdiqdan keyin yiğadi va işga tuşiradi
 slens-build
+# proyekt fayllari papkasi (bir marta; files servisi şu yerga yozadi, faqat shranet):
+sudo install -d -o shranet -g shranet -m 700 /srv/data/slens-files
 # birinçi admin (parol söraladi, ekranda körinmaydi):
 cd ~/.config/slens/deploy && read -rsp 'Parol: ' P; echo; printf '%s\n' "$P" | docker compose exec -T backend lens admin create --login shranet --name Shranet; unset P
 ```
@@ -98,6 +100,26 @@ Manzil javob bermasa yoki token rad etilsa, keyingisi sinaladi.
 ```
 Keyin: skriptlarni köçiriş («Skriptlar», `cmd_graylog_read.sh` yangi), panelda log-read.conf «Qöllaş».
 
+## Fayllar (proyekt hujjatlari)
+
+Panel «Fayllar» tabi va MCP `files_list`, `file_read`, `file_upload_link`, `file_save`. Arxitektura va qoidalar —
+`../lens-docs/README.md` «Fayllar». Saqlaş joyi — `SLENS_FILES` (standart `/srv/data/slens-files`, HDD), har proyekt
+öz papkasida; `files` servisi tarmoqsiz va faqat şu papkani köradi. Çeklovlar `.env` da: `FILES_MAX_FILE_MB` (100),
+`FILES_MAX_PROJECT_GB` (5). Zaxira nusxaga kirmaydi (`slens-backup` faqat baza): kerak bölsa papkani alohida nusxalang.
+
+**Dev konteynerga `/files` (ixtiyoriy).** Dev konteynerlar claude docker ida, papka esa shranet niki (700): claude
+uni öqiy olişi uçun owner faqat öqiladigan közgu qiladi, keyin `.env` ga `DEV_FILES_DIR` va `slens-build`:
+
+```bash
+sudo install -d -o claude -g claude -m 750 /srv/data/claude/slens-files
+echo '/srv/data/slens-files /srv/data/claude/slens-files fuse.bindfs ro,force-user=claude,force-group=claude 0 0' | sudo tee -a /etc/fstab
+sudo mount /srv/data/claude/slens-files
+echo 'DEV_FILES_DIR=/srv/data/claude/slens-files' >> ~/.config/slens/deploy/.env
+```
+
+Konteynerga faqat öz proyektining papkasi ulanadi (`/files`, faqat öqiş), u konteyner işga tuşganda bor bölsa
+(birinçi yuklaşdan keyin «Qayta işga tuşiriş»).
+
 ## Serverlar
 
 Admin «Serverlar» sahifasida qöşadi: nom, IPv4, SSH port. Proyektga köpi bilan bitta server, serverda köp proyekt;
@@ -137,8 +159,9 @@ keyin keş öçadi (ruxsatlar sinovi vaqtinçalik 2 daqiqalik parol qöyadi).
 |---|---|---|
 | `postgres` | postgres:18.6 | lens bazasi (volume `slens_pgdata`) |
 | `backend` | slens/backend | `/api`, `/mcp`; migratsiyalar işga tuşganda |
-| `agent` | slens/agent | `~/.ssh` (ro), `~/.config/slens/scripts` (ro), proyektlar (ro), docker socket, claude docker socketi (dev konteynerlar); volume `slens-state` (dev holati, tahlilçi nusxalari) |
+| `agent` | slens/agent | `~/.ssh` (ro), `~/.config/slens/scripts` (ro), proyektlar (ro), fayllar papkasi (ro, dev `/files` uçun), docker socket, claude docker socketi (dev konteynerlar); volume `slens-state` (dev holati, tahlilçi nusxalari) |
 | `web` | slens/web | `../lens-web`; `${LENS_BIND}:${LENS_PORT}` → 8080 |
+| `files` | slens/files | proyekt fayllari: `${SLENS_FILES}` → `/data`, socket volume `slens_files-sock` (faqat backend bilan); tarmoqsiz, read-only, `cap_drop ALL` |
 
 Dev konteynerlar **claude userning docker ida** (owner qarori 2026-12-12): `slens-dev-<user>.<papka>` (claude da
 `docker ps --filter label=uz.shranet.slens.dev`), `/workspace` — `/srv/data/claude/projects/<papka>` ning özi (bindfs siz:
