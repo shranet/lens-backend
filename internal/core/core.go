@@ -17,6 +17,7 @@ import (
 
 	"github.com/shranet/lens-backend/internal/agentapi"
 	"github.com/shranet/lens-backend/internal/db"
+	"github.com/shranet/lens-backend/internal/files"
 )
 
 // User — tekşirilgan user (sessiya yoki MCP token).
@@ -54,19 +55,21 @@ type Core struct {
 	Pool  *pgxpool.Pool
 	Q     *db.Queries
 	Agent *agentapi.Client
+	Files *files.Client
 	Log   *slog.Logger
 
-	dbRate, logRate *window
-	busy            *counter
+	dbRate, logRate, fileRate *window
+	busy                      *counter
 	// askWake — yangi savol: böş worker darhol olsin (bufer 1, ortiqçasi taşlanadi).
 	askWake chan struct{}
 	pyRate  *window
 	py      pyJobs
 }
 
-func New(pool *pgxpool.Pool, agent *agentapi.Client, log *slog.Logger) *Core {
-	return &Core{Pool: pool, Q: db.New(pool), Agent: agent, Log: log,
-		dbRate: newWindow(60, 10*time.Minute), logRate: newWindow(30, 10*time.Minute), busy: &counter{m: map[string]int{}},
+func New(pool *pgxpool.Pool, agent *agentapi.Client, fs *files.Client, log *slog.Logger) *Core {
+	return &Core{Pool: pool, Q: db.New(pool), Agent: agent, Files: fs, Log: log,
+		dbRate: newWindow(60, 10*time.Minute), logRate: newWindow(30, 10*time.Minute), fileRate: newWindow(120, 10*time.Minute),
+		busy:    &counter{m: map[string]int{}},
 		askWake: make(chan struct{}, 1), pyRate: newWindow(pyRateN, pyRatePer), py: pyJobs{m: map[string]*pyJob{}}}
 }
 

@@ -24,7 +24,8 @@ services:
     environment:
       DATABASE_URL: postgres://slens:${POSTGRES_PASSWORD}@postgres:5432/slens?sslmode=disable
       AGENT_SOCKET: /run/slens/agent.sock
-    volumes: [sockets:/run/slens]
+      FILES_SOCKET: /run/slens-files/files.sock
+    volumes: [sockets:/run/slens, files-sock:/run/slens-files]
     depends_on:
       postgres: {condition: service_healthy}
     mem_limit: 256m
@@ -54,6 +55,10 @@ services:
       DEV_GITCONFIG: /home/claude/.gitconfig
       # Tahlilçi (MCP project_ask): claude setup-token. Faqat agentda; tahlilçi konteyneriga nomi bilan uzatiladi.
       CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      # Proyekt fayllari dev konteynerga /files (faqat öqiş, faqat öz proyekti): DEV_FILES_DIR — claude docker körgan
+      # közgu (README «Fayllar»). Böş — ulanmaydi.
+      FILES_DIR: /files-ro
+      DEV_FILES_DIR: ${DEV_FILES_DIR:-}
     volumes:
       - sockets:/run/slens
       - state:/state
@@ -63,9 +68,30 @@ services:
       # Proyektlarni öqiş (repolar, conf lar, tahlilçi nusxasi): rootless docker da shranet ning qöşimça guruhlari
       # (claude-projects) yöq — /srv/data/claude/projects öqilmaydi, şuning uçun bindfs közgusi ~/projects.
       - ${SLENS_PROJECTS:-/home/shranet/projects}:${SLENS_PROJECTS:-/home/shranet/projects}:ro
+      - ${SLENS_FILES:-/srv/data/slens-files}:/files-ro:ro
       - ${XDG_RUNTIME_DIR:-/run/user/1000}/docker.sock:/var/run/docker.sock
       - ${DEV_DOCKER_SOCK:-/run/user/1001/docker.sock}:/run/dev-docker.sock
     mem_limit: 512m
+    restart: unless-stopped
+
+  # Proyekt fayllari (panel «Fayllar», MCP files_list/file_read): faqat fayllar papkasi va backend bilan alohida
+  # socket volume i (agent socketiga yetmaydi). Tarmoq, SSH kaliti, docker yöq. Papkani owner bir marta yaratadi (README).
+  files:
+    image: ${SLENS_REGISTRY:-127.0.0.1:5001}/slens/files:${SLENS_TAG:?.env da SLENS_TAG}
+    environment:
+      FILES_DIR: /data
+      FILES_SOCKET: /run/slens-files/files.sock
+      FILES_MAX_FILE_MB: ${FILES_MAX_FILE_MB:-100}
+      FILES_MAX_PROJECT_GB: ${FILES_MAX_PROJECT_GB:-5}
+    volumes:
+      - files-sock:/run/slens-files
+      - ${SLENS_FILES:-/srv/data/slens-files}:/data
+    network_mode: none
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
     restart: unless-stopped
 
   web:
@@ -81,5 +107,6 @@ services:
 volumes:
   pgdata: {}
   sockets: {}
+  files-sock: {}
   # Nomi qatʼiy: dev konteynerlar undan volume-subpath bilan IDE töplami va SSH kalitlarini oladi.
   state: {name: slens-state}

@@ -81,6 +81,7 @@ func New(c *core.Core, log *slog.Logger, mcp http.Handler) http.Handler {
 	mux.HandleFunc("GET /api/admin/scripts", s.admin(s.adminScripts))
 	mux.HandleFunc("GET /api/admin/scripts/{name}", s.admin(s.adminScript))
 	mux.HandleFunc("GET /api/admin/audit", s.admin(s.adminAudit))
+	s.routesFiles(mux)
 	s.routesOAuth(mux)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "ok") })
 	if mcp != nil {
@@ -136,7 +137,7 @@ func (s *Server) admin(h handlerFunc) http.HandlerFunc {
 	})
 }
 
-// sameOrigin — Origin bölsa Host bilan bir xil; Content-Type JSON (DELETE da tana yöq).
+// sameOrigin — Origin bölsa Host bilan bir xil; Content-Type JSON (DELETE da tana yöq; fayl bölagi — octet-stream).
 func sameOrigin(r *http.Request) bool {
 	if o := r.Header.Get("Origin"); o != "" {
 		host := strings.TrimPrefix(strings.TrimPrefix(o, "https://"), "http://")
@@ -148,6 +149,10 @@ func sameOrigin(r *http.Request) bool {
 		return true
 	}
 	ct := r.Header.Get("Content-Type")
+	// Fayl bölagi: maxsus header ni boşqa sayt CORS siz yubora olmaydi.
+	if ct == "application/octet-stream" && r.Header.Get("X-Slens-Upload") == "1" {
+		return true
+	}
 	return strings.HasPrefix(ct, "application/json")
 }
 

@@ -802,7 +802,11 @@ func (s *Server) adminDev(w http.ResponseWriter, r *http.Request, u core.User) e
 // adminStatus — tizim holati: backend→agent aloqasi, agentning öz tekşiruvlari va skriptlar papkasi. Agent işlamasa
 // ham 200 (sahifa sababni körsatadi; scripts — null).
 func (s *Server) adminStatus(w http.ResponseWriter, r *http.Request, u core.User) error {
-	out := map[string]any{"agent_ok": true, "agent_error": "", "checks": []agentapi.Check{}, "scripts": nil}
+	out := map[string]any{"agent_ok": true, "agent_error": "", "checks": []agentapi.Check{}, "scripts": nil,
+		"files_ok": true, "files_error": ""}
+	if err := s.core.Files.Health(r.Context()); err != nil {
+		out["files_ok"], out["files_error"] = false, err.Error()
+	}
 	h, err := s.core.Agent.Health(r.Context())
 	if err != nil {
 		var af *agentapi.Failure

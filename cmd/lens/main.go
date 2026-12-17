@@ -23,6 +23,7 @@ import (
 	"github.com/shranet/lens-backend/internal/agentapi"
 	"github.com/shranet/lens-backend/internal/core"
 	"github.com/shranet/lens-backend/internal/db"
+	"github.com/shranet/lens-backend/internal/files"
 	"github.com/shranet/lens-backend/internal/web"
 	"github.com/shranet/lens-backend/migrations"
 )
@@ -111,7 +112,8 @@ func serve(log *slog.Logger) error {
 		return err
 	}
 	defer p.Close()
-	c := core.New(p, agentapi.NewClient(env("AGENT_SOCKET", "/run/slens/agent.sock")), log)
+	c := core.New(p, agentapi.NewClient(env("AGENT_SOCKET", "/run/slens/agent.sock")),
+		files.NewClient(env("FILES_SOCKET", "/run/slens-files/files.sock")), log)
 	srv := &http.Server{
 		Addr:              env("LISTEN", ":8080"),
 		Handler:           web.New(c, log, web.NewMCP(c)),

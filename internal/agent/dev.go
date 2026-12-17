@@ -31,6 +31,8 @@ import (
 )
 
 const (
+	// devFilesMount — proyekt fayllari dev konteynerda (faqat öqiş).
+	devFilesMount = "/files"
 	devPrefix     = "slens-dev-"
 	devLabel      = "uz.shranet.slens.dev"
 	devImageRepo  = "slens-dev/devbox"
@@ -396,6 +398,9 @@ func (a *Agent) devUp(ctx context.Context, o *devOp, p *project, name string, st
 		if a.cfg.DevGitConfig != "" {
 			args = append(args, "--mount", "type=bind,src="+a.cfg.DevGitConfig+",dst="+devspec.HomeDir+"/.gitconfig,readonly")
 		}
+		if src, ok := a.devFiles(p.info.Folder); ok {
+			args = append(args, "--mount", "type=bind,src="+src+",dst="+devFilesMount+",readonly")
+		}
 		args = append(args, image)
 		o.logf("== konteyner: %s (IDE %d)", name, st.IDEPort)
 		var out strings.Builder
@@ -492,6 +497,19 @@ func (a *Agent) ensureImage(ctx context.Context, o *devOp, c devspec.Config, req
 		return fmt.Errorf("dev image qurilmadi: %w", err)
 	}
 	return nil
+}
+
+// devFiles — proyekt fayllari papkasi (dev docker körgan yöl), agar sozlangan va proyektda fayl papkasi bölsa: faqat
+// öşa proyektniki, boşqa proyektlar papkasi konteynerga kirmaydi.
+func (a *Agent) devFiles(folder string) (string, bool) {
+	if a.cfg.FilesDir == "" || a.cfg.DevFilesDir == "" || !folderPattern.MatchString(folder) {
+		return "", false
+	}
+	info, err := os.Lstat(filepath.Join(a.cfg.FilesDir, folder))
+	if err != nil || !info.IsDir() {
+		return "", false
+	}
+	return filepath.Join(a.cfg.DevFilesDir, folder), true
 }
 
 // ensureBundle — IDE töplami dev docker da image (FROM scratch: faqat fayllar): konteynerga type=image mount bilan

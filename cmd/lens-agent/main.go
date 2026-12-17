@@ -33,6 +33,8 @@ func main() {
 		DevDockerHost: os.Getenv("DEV_DOCKER_HOST"),
 		DevSSHDir:     os.Getenv("DEV_SSH_DIR"),
 		DevGitConfig:  os.Getenv("DEV_GITCONFIG"),
+		FilesDir:      os.Getenv("FILES_DIR"),
+		DevFilesDir:   os.Getenv("DEV_FILES_DIR"),
 	}
 	cfg.DevProjectsDir = env("DEV_PROJECTS_DIR", cfg.ProjectsDir)
 	var err error

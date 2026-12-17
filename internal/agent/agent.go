@@ -40,8 +40,13 @@ type Config struct {
 	DevProjectsDir string
 	// DevSSHDir, DevGitConfig — claude userning ~/.ssh va ~/.gitconfig i (dev docker körgan yöl): konteynerga faqat öqiş
 	// uçun ulanadi — git pull/push claude kaliti va nomi bilan. "" — ulanmaydi.
-	DevSSHDir     string
-	DevGitConfig  string
+	DevSSHDir    string
+	DevGitConfig string
+	// FilesDir — proyekt fayllari (files servisi papkasi) agent körgan yöl, faqat öqiş: dev konteynerga ulanadimi
+	// (proyekt papkasi bormi) şu yerdan tekşiriladi. DevFilesDir — öşa papkaning dev docker körgan yöli (claude öqiy
+	// oladigan közgu, README). Ikkalasi bölsa proyektning öz papkasi /files ga faqat öqiş uçun ulanadi; "" — ulanmaydi.
+	FilesDir      string
+	DevFilesDir   string
 	DevMaxRunning int
 	DevIdle       time.Duration
 	DevMaxUptime  time.Duration

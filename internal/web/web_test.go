@@ -28,6 +28,7 @@ import (
 	"github.com/shranet/lens-backend/internal/agentapi"
 	"github.com/shranet/lens-backend/internal/core"
 	"github.com/shranet/lens-backend/internal/db"
+	"github.com/shranet/lens-backend/internal/files"
 	"github.com/shranet/lens-backend/internal/web"
 )
 
@@ -193,7 +194,7 @@ func setup(t *testing.T) *env {
 	}
 	fa := &fakeAgent{hostKey: genHostKey(t)}
 	log := slog.New(slog.DiscardHandler)
-	c := core.New(pool, agentapi.NewClient(fa.serve(t)), log)
+	c := core.New(pool, agentapi.NewClient(fa.serve(t)), files.NewClient(serveFiles(t)), log)
 	srv := httptest.NewServer(web.New(c, log, web.NewMCP(c)))
 	t.Cleanup(srv.Close)
 	wctx, stopWorkers := context.WithCancel(context.Background())
@@ -584,7 +585,7 @@ func TestAdminStatus(t *testing.T) {
 	log := slog.New(slog.DiscardHandler)
 	pool, _ := pgxpool.New(context.Background(), os.Getenv("TEST_DATABASE_URL"))
 	t.Cleanup(pool.Close)
-	c := core.New(pool, agentapi.NewClient(filepath.Join(t.TempDir(), "yoq.sock")), log)
+	c := core.New(pool, agentapi.NewClient(filepath.Join(t.TempDir(), "yoq.sock")), files.NewClient(filepath.Join(t.TempDir(), "yoq.sock")), log)
 	e.srv = httptest.NewServer(web.New(c, log, nil))
 	t.Cleanup(e.srv.Close)
 	adm := e.login("admin")

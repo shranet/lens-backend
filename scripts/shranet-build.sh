@@ -110,9 +110,10 @@ review lens-backend "$tmp/backend" "$(env_get SLENS_TAG)" "$backend_sha"
 review lens-web "$tmp/web" "$(env_get SLENS_WEB_TAG)" "$web_sha"
 
 echo
-echo "=== yiğiş (shranet docker): $IMAGE_PREFIX/{backend,agent}:$tag, $IMAGE_PREFIX/web:$wtag"
+echo "=== yiğiş (shranet docker): $IMAGE_PREFIX/{backend,agent,files}:$tag, $IMAGE_PREFIX/web:$wtag"
 docker build -q --target backend -t "$IMAGE_PREFIX/backend:$tag" "$tmp/backend"
 docker build -q --target agent -t "$IMAGE_PREFIX/agent:$tag" "$tmp/backend"
+docker build -q --target files -t "$IMAGE_PREFIX/files:$tag" "$tmp/backend"
 docker build -q -t "$IMAGE_PREFIX/web:$wtag" "$tmp/web"
 
 if [ "$build_only" = 1 ]; then
@@ -147,7 +148,7 @@ echo "=== işga tuşiriş ($DEPLOY)"
 docker compose -f "$DEPLOY/compose.yaml" --project-directory "$DEPLOY" up -d
 
 # Eski image lar: har birida joriy va oldingisi qoladi.
-for img in backend agent web; do
+for img in backend agent files web; do
 	docker image ls "$IMAGE_PREFIX/$img" --format '{{.CreatedAt}}\t{{.Tag}}' | sort -r | tail -n +$((KEEP_TAGS + 1)) | cut -f2 |
 		while read -r t; do docker image rm -f "$IMAGE_PREFIX/$img:$t" >/dev/null || true; done
 done
