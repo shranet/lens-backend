@@ -45,6 +45,22 @@ type DbApplied struct {
 	ConfText  string
 }
 
+// proyekt faylini login siz yuklab oliş havolasi: token xeşi, muddat, yuklab olişlar soni
+type FileShare struct {
+	ID        int64
+	ProjectID int64
+	// proyekt papkasi içidagi yöl (fayl köçirilsa yoki öçsa havola işlamaydi)
+	Path           string
+	TokenHash      []byte
+	CreatedBy      pgtype.Int8
+	CreatedAt      pgtype.Timestamptz
+	ExpiresAt      pgtype.Timestamptz
+	RevokedAt      pgtype.Timestamptz
+	RevokedBy      pgtype.Int8
+	Downloads      int32
+	LastDownloadAt pgtype.Timestamptz
+}
+
 type LogApplied struct {
 	ProjectID  int64
 	LogProject string

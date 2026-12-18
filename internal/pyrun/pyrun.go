@@ -6,6 +6,8 @@ import (
 	"crypto/sha256"
 	_ "embed"
 	"encoding/hex"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -74,6 +76,22 @@ func FindMode(name string) (Mode, bool) {
 		}
 	}
 	return Mode{}, false
+}
+
+// Human — vaqt özbekça: 15 s, 2 daq, 6 soat, 1 soat 30 daq.
+func Human(d time.Duration) string {
+	h, m, sec := int(d.Hours()), int(d.Minutes())%60, int(d.Seconds())%60
+	var parts []string
+	if h > 0 {
+		parts = append(parts, strconv.Itoa(h)+" soat")
+	}
+	if m > 0 {
+		parts = append(parts, strconv.Itoa(m)+" daq")
+	}
+	if sec > 0 || len(parts) == 0 {
+		parts = append(parts, strconv.Itoa(sec)+" s")
+	}
+	return strings.Join(parts, " ")
 }
 
 //go:embed slens.py

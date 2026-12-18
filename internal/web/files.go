@@ -27,6 +27,12 @@ func (s *Server) routesFiles(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/projects/{folder}/files/mkdir", s.admin(s.filesMkdir))
 	mux.HandleFunc("POST /api/projects/{folder}/files/rename", s.admin(s.filesRename))
 	mux.HandleFunc("POST /api/projects/{folder}/files/delete", s.admin(s.filesDelete))
+	mux.HandleFunc("POST /api/projects/{folder}/files/share", s.admin(s.filesShare))
+	mux.HandleFunc("GET /api/projects/{folder}/files/shares", s.admin(s.filesShares))
+	mux.HandleFunc("DELETE /api/projects/{folder}/files/shares/{id}", s.admin(s.filesShareRevoke))
+	// Ommaviy havola (login siz): faqat token böyiça bitta fayl.
+	mux.HandleFunc("GET /api/share/{token}", s.shareInfo)
+	mux.HandleFunc("GET /api/share/{token}/download", s.shareDownload)
 }
 
 func (s *Server) filesList(w http.ResponseWriter, r *http.Request, u core.User) error {
@@ -125,4 +131,86 @@ func (s *Server) filesDelete(w http.ResponseWriter, r *http.Request, u core.User
 		return err
 	}
 	return writeJSON(w, map[string]bool{"ok": true})
+}
+
+// shareURL — panelning ommaviy sahifasi (/s/<token>).
+func shareURL(r *http.Request, token string) string { return baseURL(r) + "/s/" + token }
+
+func (s *Server) filesShare(w http.ResponseWriter, r *http.Request, u core.User) error {
+	var in struct {
+		Path  string `json:"path"`
+		Hours int    `json:"hours"`
+	}
+	if err := readJSON(r, &in); err != nil {
+		return err
+	}
+	sh, err := s.core.FileShareCreate(r.Context(), u, r.PathValue("folder"), in.Path, in.Hours)
+	if err != nil {
+		return err
+	}
+	return writeJSON(w, map[string]any{"id": sh.ID, "url": shareURL(r, sh.Token), "expires_at": sh.ExpiresAt})
+}
+
+func (s *Server) filesShares(w http.ResponseWriter, r *http.Request, u core.User) error {
+	list, err := s.core.FileShares(r.Context(), u, r.PathValue("folder"))
+	if err != nil {
+		return err
+	}
+	out := make([]map[string]any, 0, len(list))
+	for _, sh := range list {
+		out = append(out, map[string]any{"id": sh.ID, "path": sh.Path, "created_at": ts(sh.CreatedAt), "expires_at": ts(sh.ExpiresAt),
+			"downloads": sh.Downloads, "last_download_at": ts(sh.LastDownloadAt), "created_by": sh.CreatedBy})
+	}
+	return writeJSON(w, out)
+}
+
+func (s *Server) filesShareRevoke(w http.ResponseWriter, r *http.Request, u core.User) error {
+	id, err := pathID(r)
+	if err != nil {
+		return err
+	}
+	if err := s.core.FileShareRevoke(r.Context(), u, r.PathValue("folder"), id); err != nil {
+		return err
+	}
+	return writeJSON(w, map[string]bool{"ok": true})
+}
+
+// shareOpen — ommaviy sörov: IP böyiça çeklov; xato — panel formatida.
+func (s *Server) shareOpen(w http.ResponseWriter, r *http.Request, download bool) (core.SharedFile, bool) {
+	w.Header().Set("Referrer-Policy", "no-referrer")
+	if !s.shareIP.Allow(clientIP(r)) {
+		writeErr(w, http.StatusTooManyRequests, "rate_limited", "Juda köp sörov — biroz kuting.")
+		return core.SharedFile{}, false
+	}
+	f, err := s.core.ShareOpen(r.Context(), r.PathValue("token"), clientIP(r), download)
+	if err != nil {
+		s.fail(w, err)
+		return core.SharedFile{}, false
+	}
+	return f, true
+}
+
+func (s *Server) shareInfo(w http.ResponseWriter, r *http.Request) {
+	f, ok := s.shareOpen(w, r, false)
+	if !ok {
+		return
+	}
+	_ = writeJSON(w, map[string]any{"name": path.Base(f.Path), "size": f.Size, "expires_at": f.ExpiresAt})
+}
+
+// shareDownload — doim attachment va octet-stream: long.uz da boşqa saytning HTML i yoki skripti oçilmasin.
+func (s *Server) shareDownload(w http.ResponseWriter, r *http.Request) {
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(downloadDeadline))
+	f, ok := s.shareOpen(w, r, true)
+	if !ok {
+		return
+	}
+	defer f.Body.Close()
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Security-Policy", sandboxCSP)
+	w.Header().Set("Content-Disposition", mime.FormatMediaType("attachment", map[string]string{"filename": path.Base(f.Path)}))
+	if f.Size >= 0 {
+		w.Header().Set("Content-Length", strconv.FormatInt(f.Size, 10))
+	}
+	_, _ = io.Copy(w, f.Body)
 }

@@ -186,3 +186,90 @@ func TestFiles(t *testing.T) {
 		t.Fatalf("audit: %d %v", n, err)
 	}
 }
+
+// Ulaşiş: faqat admin yaratadi va öçiradi; havola login siz faqat şu faylni beradi (attachment, octet-stream);
+// öçirilgan, nomaʼlum va faylsiz havola — 404; audit va hisoblagiç.
+func TestFileShares(t *testing.T) {
+	e := setup(t)
+	admin := e.login("admin")
+	admin.json("POST", "/api/admin/projects", map[string]any{"folders": []string{"ruvex-shop"}}, nil)
+	admin.json("PUT", "/api/admin/projects/ruvex-shop/members", map[string]any{"user_ids": []int64{2}}, nil)
+	ali := e.login("ali")
+	data := []byte("<html><script>alert(1)</script></html>")
+	admin.json("POST", "/api/projects/ruvex-shop/files/mkdir", map[string]string{"path": "docs"}, nil)
+	if code, body := admin.upload("ruvex-shop", "docs/sahifa.txt", 0, len(data), data, true); code != 200 {
+		t.Fatalf("yuklaş: %d %s", code, body)
+	}
+
+	if code, _ := ali.do("POST", "/api/projects/ruvex-shop/files/share", map[string]any{"path": "docs/sahifa.txt", "hours": 24}); code != 403 {
+		t.Fatalf("aʼzo ulaşdi: %d", code)
+	}
+	for _, bad := range []map[string]any{{"path": "docs/sahifa.txt", "hours": 5}, {"path": "docs/yoq.txt", "hours": 24}, {"path": "../x", "hours": 24}} {
+		if code, body := admin.do("POST", "/api/projects/ruvex-shop/files/share", bad); code == 200 {
+			t.Fatalf("%v: %d %s", bad, code, body)
+		}
+	}
+	var sh struct {
+		ID  int64  `json:"id"`
+		URL string `json:"url"`
+	}
+	admin.json("POST", "/api/projects/ruvex-shop/files/share", map[string]any{"path": "docs/sahifa.txt", "hours": 24}, &sh)
+	token := sh.URL[strings.LastIndex(sh.URL, "/s/")+3:]
+	if !strings.HasPrefix(token, "s_") || len(token) < 40 {
+		t.Fatalf("havola: %s", sh.URL)
+	}
+
+	anon := e.client()
+	resp, body := anon.raw("/api/share/" + token)
+	if resp.StatusCode != 200 || !strings.Contains(body, `"name":"sahifa.txt"`) || !strings.Contains(body, fmt.Sprintf(`"size":%d`, len(data))) {
+		t.Fatalf("info: %d %s", resp.StatusCode, body)
+	}
+	resp, body = anon.raw("/api/share/" + token + "/download")
+	if resp.StatusCode != 200 || body != string(data) || resp.Header.Get("Content-Type") != "application/octet-stream" ||
+		!strings.HasPrefix(resp.Header.Get("Content-Disposition"), "attachment") || !strings.HasPrefix(resp.Header.Get("Content-Security-Policy"), "sandbox") {
+		t.Fatalf("download: %d %v %s", resp.StatusCode, resp.Header, body)
+	}
+	if resp, _ := anon.raw("/api/share/s_notogri/download"); resp.StatusCode != 404 {
+		t.Fatalf("nomaʼlum token: %d", resp.StatusCode)
+	}
+
+	var list []struct {
+		ID        int64  `json:"id"`
+		Path      string `json:"path"`
+		Downloads int    `json:"downloads"`
+	}
+	admin.json("GET", "/api/projects/ruvex-shop/files/shares", nil, &list)
+	if len(list) != 1 || list[0].Path != "docs/sahifa.txt" || list[0].Downloads != 1 {
+		t.Fatalf("röyxat: %+v", list)
+	}
+	if code, _ := ali.do("GET", "/api/projects/ruvex-shop/files/shares", nil); code != 403 {
+		t.Fatalf("aʼzo röyxati: %d", code)
+	}
+
+	// Fayl köçsa havola işlamaydi; öçirilgan havola ham.
+	admin.json("POST", "/api/projects/ruvex-shop/files/rename", map[string]string{"from": "docs/sahifa.txt", "to": "docs/b.txt"}, nil)
+	if resp, _ := anon.raw("/api/share/" + token); resp.StatusCode != 404 {
+		t.Fatalf("faylsiz havola: %d", resp.StatusCode)
+	}
+	admin.json("POST", "/api/projects/ruvex-shop/files/rename", map[string]string{"from": "docs/b.txt", "to": "docs/sahifa.txt"}, nil)
+	admin.json("DELETE", fmt.Sprintf("/api/projects/ruvex-shop/files/shares/%d", sh.ID), nil, nil)
+	if resp, _ := anon.raw("/api/share/" + token + "/download"); resp.StatusCode != 404 {
+		t.Fatalf("öçirilgan havola: %d", resp.StatusCode)
+	}
+
+	// MCP: faqat admin.
+	_, aliTok := e.mcpToken("ali")
+	_, admTok := e.mcpToken("admin")
+	if body := e.mcpTool(aliTok, "file_share", map[string]any{"project": "ruvex-shop", "path": "docs/sahifa.txt"}); !strings.Contains(body, "faqat admin") {
+		t.Fatalf("aʼzo file_share: %s", body)
+	}
+	if body := e.mcpTool(admTok, "file_share", map[string]any{"project": "ruvex-shop", "path": "docs/sahifa.txt", "hours": 1}); !strings.Contains(body, "/s/s_") {
+		t.Fatalf("file_share: %s", body)
+	}
+
+	var n int
+	if err := e.pool.QueryRow(context.Background(), `SELECT count(DISTINCT action) FROM audit_log WHERE action IN
+		('file_share', 'file_share_download', 'file_share_revoke')`).Scan(&n); err != nil || n != 3 {
+		t.Fatalf("audit: %d %v", n, err)
+	}
+}

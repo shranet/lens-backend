@@ -175,7 +175,7 @@ func (a *Agent) pyRun(ctx context.Context, id string, req agentapi.PythonRequest
 		res.Stderr += "\n[slens] iş töxtatildi"
 	case ctx.Err() != nil:
 		res.Status, res.ExitCode = agentapi.PythonTimeout, -1
-		res.Stderr += fmt.Sprintf("\n[slens] %s içida tugamadi — kod töxtatildi", mode.Timeout)
+		res.Stderr += fmt.Sprintf("\n[slens] %s içida tugamadi — kod töxtatildi", pyrun.Human(mode.Timeout))
 	case errors.As(runErr, &exit) && exit.ExitCode() == pyExitOOM:
 		res.Status, res.ExitCode = agentapi.PythonOOM, pyExitOOM
 		res.Stderr += fmt.Sprintf("\n[slens] xotira (%s) yetmadi — kamroq qator oling yoki SQL da guruhlang", mode.Memory)

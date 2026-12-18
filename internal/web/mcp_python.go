@@ -36,8 +36,8 @@ var pythonDescription = "Prod baza böyiça statistika va tahlil uçun Python 3.
 func modesText() string {
 	var b strings.Builder
 	for _, m := range pyrun.Modes {
-		fmt.Fprintf(&b, "  %s — %s, %s xotira, %d ta sörov, jami %d MB, sörov başiga %s", m.Name, m.Timeout, m.Memory,
-			m.MaxQueries, m.MaxTotalBytes>>20, m.Statement)
+		fmt.Fprintf(&b, "  %s — %s, %sB xotira, %d ta sörov, jami %d MB, sörov başiga %s", m.Name, pyrun.Human(m.Timeout),
+			strings.ToUpper(m.Memory), m.MaxQueries, m.MaxTotalBytes>>20, pyrun.Human(m.Statement))
 		if m.NeedsGrant {
 			b.WriteString(" (ruxsat bilan)")
 		} else {

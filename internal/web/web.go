@@ -31,11 +31,12 @@ type Server struct {
 	loginIP   *core.Limiter
 	loginName *core.Limiter
 	oauthReg  *core.Limiter
+	shareIP   *core.Limiter
 }
 
 func New(c *core.Core, log *slog.Logger, mcp http.Handler) http.Handler {
 	s := &Server{core: c, log: log, loginIP: core.NewLimiter(30, 10*time.Minute), loginName: core.NewLimiter(10, 10*time.Minute),
-		oauthReg: core.NewLimiter(20, time.Hour)}
+		oauthReg: core.NewLimiter(20, time.Hour), shareIP: core.NewLimiter(60, 10*time.Minute)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /api/auth/login", s.login)
 	mux.HandleFunc("POST /api/auth/logout", s.user(s.logout))

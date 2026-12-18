@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"path"
 	"strings"
+	"time"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
@@ -25,6 +26,9 @@ const (
 		"ham işlaydi). User faylni yuklagach files_list / file_read bilan öqing."
 	fileSaveDescription = "Faqat admin: siz tayyorlagan faylni proyekt fayllariga saqlaş (hisobot, CSV, markdown...; 10 MB gaça). " +
 		"content — matn yoki encoding=base64 bilan ikkilik. Nom band bölsa \"(1)\" qöşiladi. Javobda panel va yuklab oliş havolasi."
+	fileShareDescription = "Faqat admin: proyekt faylini slens ga kirmagan odamga ulaşiş — login siz yuklab olinadigan havola " +
+		"(hours: 1, 24 (standart), 168 yoki 720 soat). Havola faqat şu javobda körinadi; panel «Fayllar» → «Havolalar» da " +
+		"muddati va yuklab olişlar soni, öçiriş. Faqat user söraganda ulaşing."
 )
 
 type filesListIn struct {
@@ -172,4 +176,30 @@ func (t tools) fileSave(ctx context.Context, req *mcp.CallToolRequest, in fileSa
 	base := panelBase(req)
 	return nil, fileLinkOut{URL: filesPageURL(base, in.Project, path.Dir(p)), Path: p,
 		Download: base + "/api/projects/" + url.PathEscape(in.Project) + "/files/raw?" + url.Values{"path": {p}}.Encode()}, nil
+}
+
+type fileShareIn struct {
+	Project string `json:"project" jsonschema:"proyekt papkasi nomi (projects dan)"`
+	Path    string `json:"path" jsonschema:"fayl yöli (files_list dan)"`
+	Hours   int    `json:"hours,omitempty" jsonschema:"havola muddati soatda: 1, 24 (standart), 168 yoki 720"`
+}
+
+type fileShareOut struct {
+	URL       string    `json:"url"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+func (t tools) fileShare(ctx context.Context, req *mcp.CallToolRequest, in fileShareIn) (*mcp.CallToolResult, fileShareOut, error) {
+	u, err := userOf(req)
+	if err != nil {
+		return nil, fileShareOut{}, err
+	}
+	if in.Hours == 0 {
+		in.Hours = 24
+	}
+	sh, err := t.core.FileShareCreate(ctx, u, in.Project, in.Path, in.Hours)
+	if err != nil {
+		return nil, fileShareOut{}, toolErr(err)
+	}
+	return nil, fileShareOut{URL: panelBase(req) + "/s/" + sh.Token, ExpiresAt: sh.ExpiresAt}, nil
 }
