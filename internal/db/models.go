@@ -108,6 +108,43 @@ type ProjectMember struct {
 	CreatedAt pgtype.Timestamptz
 }
 
+// python_run uzun rejimiga ruxsat: proyekt, rejim, muddat; öçirilsa revoked_at
+type PythonGrant struct {
+	ID        int64
+	ProjectID int64
+	Mode      string
+	GrantedBy pgtype.Int8
+	CreatedAt pgtype.Timestamptz
+	ExpiresAt pgtype.Timestamptz
+	RevokedAt pgtype.Timestamptz
+	RevokedBy pgtype.Int8
+}
+
+// python_run işlari: running → ok|error|timeout|oom|killed|lost; 1 hafta saqlanadi
+type PythonJob struct {
+	ID int64
+	// agentdagi iş id si (töliq log, töxtatiş); NULL — agent hali boşlamagan
+	AgentID   pgtype.Text
+	UserID    int64
+	ProjectID int64
+	GrantID   pgtype.Int8
+	Mode      string
+	Code      string
+	Status    string
+	ExitCode  pgtype.Int4
+	// AI ga qaytgan qism (32 KB); töliq log — agentda
+	Stdout     string
+	Stderr     string
+	Truncated  bool
+	Queries    int32
+	Rows       int32
+	DurationMs pgtype.Int8
+	// kim töxtatdi: admin login, "ai" yoki "ruxsat tugadi"; böş — töxtatilmagan
+	StoppedBy  string
+	CreatedAt  pgtype.Timestamptz
+	FinishedAt pgtype.Timestamptz
+}
+
 type Server struct {
 	ID        int64
 	Name      string

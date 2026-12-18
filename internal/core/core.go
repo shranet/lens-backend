@@ -63,14 +63,13 @@ type Core struct {
 	// askWake — yangi savol: böş worker darhol olsin (bufer 1, ortiqçasi taşlanadi).
 	askWake chan struct{}
 	pyRate  *window
-	py      pyJobs
 }
 
 func New(pool *pgxpool.Pool, agent *agentapi.Client, fs *files.Client, log *slog.Logger) *Core {
 	return &Core{Pool: pool, Q: db.New(pool), Agent: agent, Files: fs, Log: log,
 		dbRate: newWindow(60, 10*time.Minute), logRate: newWindow(30, 10*time.Minute), fileRate: newWindow(120, 10*time.Minute),
 		busy:    &counter{m: map[string]int{}},
-		askWake: make(chan struct{}, 1), pyRate: newWindow(pyRateN, pyRatePer), py: pyJobs{m: map[string]*pyJob{}}}
+		askWake: make(chan struct{}, 1), pyRate: newWindow(pyRateN, pyRatePer)}
 }
 
 // Project — user köra oladigan proyekt (admin — hammasi).
@@ -105,17 +104,21 @@ func (c *Core) Projects(ctx context.Context, u User) ([]db.Project, error) {
 
 // Audit — yozib bölmasa xato (DB sörov va loglar audit siz bajarilmaydi).
 func (c *Core) Audit(ctx context.Context, u User, folder, action string, ok bool, detail map[string]any) error {
+	p := auditParams(u, folder, action, detail)
+	p.Ok = ok
+	return c.Q.InsertAudit(ctx, p)
+}
+
+// auditParams — audit qatori (tranzaksiya içida ham: q.InsertAudit); Ok — true.
+func auditParams(u User, folder, action string, detail map[string]any) db.InsertAuditParams {
 	if detail == nil {
 		detail = map[string]any{}
 	}
 	if u.Via != "" {
 		detail["via"] = u.Via
 	}
-	raw, err := json.Marshal(detail)
-	if err != nil {
-		return err
-	}
-	return c.Q.InsertAudit(ctx, db.InsertAuditParams{UserID: pgtype.Int8{Int64: u.ID, Valid: u.ID != 0}, UserLogin: u.Login, Folder: folder, Action: action, Ok: ok, Detail: raw})
+	raw, _ := json.Marshal(detail)
+	return db.InsertAuditParams{UserID: pgtype.Int8{Int64: u.ID, Valid: u.ID != 0}, UserLogin: u.Login, Folder: folder, Action: action, Ok: true, Detail: raw}
 }
 
 // Server — proyekt serveri agent uçun (biriktirilmagan — ErrNoServer).

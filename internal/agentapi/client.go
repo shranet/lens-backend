@@ -179,8 +179,25 @@ func (c *Client) AskFiles(ctx context.Context, req AskFilesRequest) (AskFilesRes
 	return r, c.do(ctx, http.MethodPost, "/v1/ask/files", req, &r)
 }
 
-// Python — python_run (2 daqiqagaça; çaqiruvçi ctx bilan çeklaydi).
-func (c *Client) Python(ctx context.Context, req PythonRequest) (PythonResult, error) {
-	var r PythonResult
-	return r, c.do(ctx, http.MethodPost, "/v1/python", req, &r)
+// PythonStart — python_run işini fonda boşlaydi (id darhol qaytadi).
+func (c *Client) PythonStart(ctx context.Context, req PythonRequest) (PythonStarted, error) {
+	var r PythonStarted
+	return r, c.do(ctx, http.MethodPost, "/v1/python/start", req, &r)
+}
+
+// PythonStatus — işlar holati.
+func (c *Client) PythonStatus(ctx context.Context, ids []string) (PythonStatuses, error) {
+	var r PythonStatuses
+	return r, c.do(ctx, http.MethodPost, "/v1/python/status", PythonStatusRequest{IDs: ids}, &r)
+}
+
+// PythonLog — töliq log bölagi.
+func (c *Client) PythonLog(ctx context.Context, req PythonLogRequest) (PythonLog, error) {
+	var r PythonLog
+	return r, c.do(ctx, http.MethodPost, "/v1/python/log", req, &r)
+}
+
+// PythonKill — işni töxtatiş (tugagan bölsa — heç narsa).
+func (c *Client) PythonKill(ctx context.Context, id string) error {
+	return c.do(ctx, http.MethodPost, "/v1/python/kill", PythonJobRequest{ID: id}, nil)
 }

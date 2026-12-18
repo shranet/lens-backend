@@ -82,6 +82,7 @@ func New(c *core.Core, log *slog.Logger, mcp http.Handler) http.Handler {
 	mux.HandleFunc("GET /api/admin/scripts/{name}", s.admin(s.adminScript))
 	mux.HandleFunc("GET /api/admin/audit", s.admin(s.adminAudit))
 	s.routesFiles(mux)
+	s.routesPython(mux)
 	s.routesOAuth(mux)
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) { _, _ = io.WriteString(w, "ok") })
 	if mcp != nil {

@@ -7,6 +7,7 @@ import (
 	"context"
 	"crypto/ed25519"
 	"encoding/json"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -41,6 +42,10 @@ type fakeAgent struct {
 	check  []agentapi.ServerRequest
 	ask    []agentapi.AskRequest
 	python []agentapi.PythonRequest
+	// pyJobs — agentdagi işlar (id → natija; nil — hali yuryapti); pyHold — yangi işlar pyRelease gaça yuradi.
+	pyJobs  map[string]*agentapi.PythonResult
+	pyHold  bool
+	pyKills []string
 	// askGate — bölsa, /v1/ask javobi undan signal kutadi (faol savol testi).
 	askGate chan struct{}
 	scripts []string
@@ -98,17 +103,57 @@ func (f *fakeAgent) serve(t *testing.T) string {
 		}
 		js(w, agentapi.AskResult{Answer: "Bonus 5% — orders.bonus ustuni. " + req.Question, CostUSD: 0.12, Turns: 4, DurationMS: 900})
 	})
-	mux.HandleFunc("POST /v1/python", func(w http.ResponseWriter, r *http.Request) {
+	mux.HandleFunc("POST /v1/python/start", func(w http.ResponseWriter, r *http.Request) {
 		var req agentapi.PythonRequest
 		_ = json.NewDecoder(r.Body).Decode(&req)
 		f.mu.Lock()
+		defer f.mu.Unlock()
 		f.python = append(f.python, req)
-		gate := f.askGate
-		f.mu.Unlock()
-		if gate != nil {
-			<-gate
+		id := fmt.Sprintf("%012x", len(f.python))
+		if f.pyJobs == nil {
+			f.pyJobs = map[string]*agentapi.PythonResult{}
 		}
-		js(w, agentapi.PythonResult{Status: agentapi.PythonOK, Stdout: "jami: 42\n", Queries: 1, Rows: 42, DurationMS: 700})
+		f.pyJobs[id] = nil
+		if !f.pyHold {
+			f.pyJobs[id] = &agentapi.PythonResult{Status: agentapi.PythonOK, Stdout: "jami: 42\n", Queries: 1, Rows: 42, DurationMS: 700}
+		}
+		js(w, agentapi.PythonStarted{ID: id})
+	})
+	mux.HandleFunc("POST /v1/python/status", func(w http.ResponseWriter, r *http.Request) {
+		var req agentapi.PythonStatusRequest
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		out := agentapi.PythonStatuses{Jobs: []agentapi.PythonStatus{}}
+		for _, id := range req.IDs {
+			res, ok := f.pyJobs[id]
+			switch {
+			case !ok:
+				out.Jobs = append(out.Jobs, agentapi.PythonStatus{ID: id, Result: agentapi.PythonResult{Status: agentapi.PythonLost}})
+			case res == nil:
+				out.Jobs = append(out.Jobs, agentapi.PythonStatus{ID: id, Running: true})
+			default:
+				out.Jobs = append(out.Jobs, agentapi.PythonStatus{ID: id, Result: *res})
+			}
+		}
+		js(w, out)
+	})
+	mux.HandleFunc("POST /v1/python/kill", func(w http.ResponseWriter, r *http.Request) {
+		var req agentapi.PythonJobRequest
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		f.pyKills = append(f.pyKills, req.ID)
+		if res, ok := f.pyJobs[req.ID]; ok && res == nil {
+			f.pyJobs[req.ID] = &agentapi.PythonResult{Status: agentapi.PythonKilled, ExitCode: -1, Stderr: "[slens] iş töxtatildi"}
+		}
+		js(w, struct{}{})
+	})
+	mux.HandleFunc("POST /v1/python/log", func(w http.ResponseWriter, r *http.Request) {
+		var req agentapi.PythonLogRequest
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		data := "qator " + req.Stream + "\n"
+		js(w, agentapi.PythonLog{Data: data[min(int(req.Offset), len(data)):], Next: int64(len(data)), Size: int64(len(data))})
 	})
 	mux.HandleFunc("POST /v1/ask/files", func(w http.ResponseWriter, r *http.Request) {
 		var req agentapi.AskFilesRequest
@@ -201,7 +246,10 @@ func setup(t *testing.T) *env {
 	workers := make(chan struct{})
 	go func() {
 		defer close(workers)
-		c.RunAskWorkers(wctx)
+		var wg sync.WaitGroup
+		wg.Go(func() { c.RunAskWorkers(wctx) })
+		wg.Go(func() { c.RunPythonWatch(wctx) })
+		wg.Wait()
 	}()
 	t.Cleanup(func() {
 		stopWorkers()
@@ -503,7 +551,7 @@ func TestSSHKeysAndTokens(t *testing.T) {
 		t.Fatalf("notöğri token: %d", code)
 	}
 	code, body := call(tok.Token, `{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}`)
-	for _, name := range []string{"projects", "db_list", "db_schema", "db_query", "prod_logs", "read_conf_guide", "read_conf_check", "devbox_guide", "devbox_check", "project_ask", "project_ask_result", "ask_ignore_guide", "ask_ignore_check", "python_run", "python_run_result"} {
+	for _, name := range []string{"projects", "db_list", "db_schema", "db_query", "prod_logs", "read_conf_guide", "read_conf_check", "devbox_guide", "devbox_check", "project_ask", "project_ask_result", "ask_ignore_guide", "ask_ignore_check", "python_run", "python_run_result", "python_kill"} {
 		if code != 200 || !strings.Contains(body, `"`+name+`"`) {
 			t.Fatalf("tools/list: %d %s", code, body)
 		}
@@ -940,6 +988,30 @@ func (e *env) mcpTool(token, name string, args map[string]any) string {
 	return string(raw)
 }
 
+// pythonStartAsync — python_run (iş yurib turadi, MCP javobi 45 s kutadi): sörov 1 s da uziladi, id bazadan.
+func (e *env) pythonStartAsync(token string, args map[string]any) int64 {
+	e.t.Helper()
+	body, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": "python_run", "arguments": args}})
+	req, _ := http.NewRequest("POST", e.srv.URL+"/mcp", bytes.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json, text/event-stream")
+	req.Header.Set("Authorization", "Bearer "+token)
+	if resp, err := (&http.Client{Timeout: time.Second}).Do(req); err == nil {
+		raw, _ := io.ReadAll(resp.Body)
+		_ = resp.Body.Close()
+		e.t.Fatalf("python_run kutmadi: %s", raw)
+	}
+	var id int64
+	for range 50 {
+		if err := e.pool.QueryRow(context.Background(), `SELECT id FROM python_jobs WHERE agent_id IS NOT NULL ORDER BY id DESC LIMIT 1`).Scan(&id); err == nil {
+			return id
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	e.t.Fatal("python işi boşlanmadi")
+	return 0
+}
+
 // project_ask: faqat aʼzo proyekt, javob faqat egasiga, bir vaqtda bitta savol; .slensignore tekşiruvi.
 func TestProjectAsk(t *testing.T) {
 	e := setup(t)
@@ -1046,40 +1118,25 @@ func TestPythonRun(t *testing.T) {
 		t.Fatalf("agent sörovi: %+v", got)
 	}
 
-	// Birinçi iş agentda töxtab turibdi — ikkinçisi rad; natija faqat egasiga.
-	gate := make(chan struct{})
+	// Birinçi iş agentda yurib turibdi — ikkinçisi rad; natija faqat egasiga.
 	e.agent.mu.Lock()
-	e.agent.askGate = gate
+	e.agent.pyHold = true
 	e.agent.mu.Unlock()
-	done := make(chan string, 1)
-	go func() { done <- run(ali) }()
-	for deadline := time.Now().Add(5 * time.Second); time.Now().Before(deadline); time.Sleep(20 * time.Millisecond) {
-		e.agent.mu.Lock()
-		n := len(e.agent.python)
-		e.agent.mu.Unlock()
-		if n == 2 {
-			break
-		}
-	}
+	id := e.pythonStartAsync(ali, map[string]any{"project": "ruvex-shop", "code": code})
 	if body := run(ali); !strings.Contains(body, "hali tugamadi") {
 		t.Fatalf("bitta vaqtda ikkita: %s", body)
 	}
-	close(gate)
-	var started struct {
-		Result struct {
-			Structured struct {
-				ID string `json:"id"`
-			} `json:"structuredContent"`
-		} `json:"result"`
-	}
-	if err := json.Unmarshal([]byte(<-done), &started); err != nil || started.Result.Structured.ID == "" {
-		t.Fatalf("id: %v %+v", err, started)
-	}
-	id := started.Result.Structured.ID
+	e.agent.finish(fmt.Sprintf("%012x", 2), agentapi.PythonResult{Status: agentapi.PythonOK, Stdout: "jami: 42\n"})
 	if body := e.mcpTool(vali, "python_run_result", map[string]any{"id": id}); !strings.Contains(body, "topilmadi") {
 		t.Fatalf("boşqa user natijasi: %s", body)
 	}
 	if body := e.mcpTool(ali, "python_run_result", map[string]any{"id": id}); !strings.Contains(body, "jami: 42") {
 		t.Fatalf("natija: %s", body)
 	}
+}
+
+func (f *fakeAgent) finish(id string, res agentapi.PythonResult) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.pyJobs[id] = &res
 }

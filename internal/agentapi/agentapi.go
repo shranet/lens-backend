@@ -321,12 +321,63 @@ type AskFilesResult struct {
 	TooBig     []string `json:"too_big"`
 }
 
-// PythonRequest — AI kodi (python_run); Conf — admin qöllagan db-read.conf (proksi faqat şu bazalarga).
+// PythonRequest — AI kodi (python_run); Conf — admin qöllagan db-read.conf (proksi faqat şu bazalarga); Mode — pyrun
+// rejimi (ruxsatni backend tekşirgan; agent vaqt, xotira va sörov limitlarini şundan oladi).
 type PythonRequest struct {
 	Server Server `json:"server"`
 	Folder string `json:"folder"`
 	Conf   string `json:"conf"`
 	Code   string `json:"code"`
+	Mode   string `json:"mode"`
+}
+
+// PythonStarted — agent işni fonda boşladi.
+type PythonStarted struct {
+	ID string `json:"id"`
+}
+
+// PythonJobRequest — bitta iş (töxtatiş).
+type PythonJobRequest struct {
+	ID string `json:"id"`
+}
+
+// PythonStatusRequest — bir neça iş holati (backend kuzatuvçisi).
+type PythonStatusRequest struct {
+	IDs []string `json:"ids"`
+}
+
+// PythonStatus — Running — hali yuryapti; aks holda Result (agent bilmagan id — PythonLost).
+type PythonStatus struct {
+	ID      string       `json:"id"`
+	Running bool         `json:"running"`
+	Result  PythonResult `json:"result"`
+}
+
+// PythonStatuses — sörovdagi har id uçun.
+type PythonStatuses struct {
+	Jobs []PythonStatus `json:"jobs"`
+}
+
+// Log oqimlari.
+const (
+	PythonStdout = "stdout"
+	PythonStderr = "stderr"
+)
+
+// PythonLogRequest — töliq log bölagi Offset dan.
+type PythonLogRequest struct {
+	ID     string `json:"id"`
+	Stream string `json:"stream"`
+	Offset int64  `json:"offset"`
+}
+
+// PythonLog — bölak (Next — keyingi offset; Size — fayl hajmi; Truncated — log çegarasiga yetdi, ortiği yozilmagan).
+type PythonLog struct {
+	Data      string `json:"data"`
+	Next      int64  `json:"next"`
+	Size      int64  `json:"size"`
+	Running   bool   `json:"running"`
+	Truncated bool   `json:"truncated"`
 }
 
 // Python işi natijasi (Status).
@@ -335,6 +386,10 @@ const (
 	PythonError   = "error"
 	PythonTimeout = "timeout"
 	PythonOOM     = "oom"
+	// PythonKilled — admin, AI yoki ruxsat tugagani uçun töxtatildi.
+	PythonKilled = "killed"
+	// PythonLost — agent qayta işga tuşdi (konteyner töxtatildi) yoki iş agentda yöq.
+	PythonLost = "lost"
 )
 
 // PythonResult — çiqiş (qirqilgan) va sarf.

@@ -113,8 +113,12 @@ func NewMCP(c *core.Core) http.Handler {
 	mcp.AddTool(server, &mcp.Tool{Name: "python_run", Description: pythonDescription}, t.pythonRun)
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "python_run_result",
-		Description: "python_run işining natijasi (id böyiça, faqat özingizniki; 15 daqiqa saqlanadi): 45 s gaça kutadi.",
+		Description: "python_run işining natijasi (id böyiça, faqat özingizniki; 1 hafta saqlanadi): 45 s gaça kutadi.",
 	}, t.pythonRunResult)
+	mcp.AddTool(server, &mcp.Tool{
+		Name:        "python_kill",
+		Description: "Özingiz boşlagan, hali yurayotgan python_run işini töxtatadi (id böyiça). Natija — python_run_result da (killed).",
+	}, t.pythonKill)
 	mcp.AddTool(server, &mcp.Tool{Name: "files_list", Description: filesListDescription}, t.filesList)
 	mcp.AddTool(server, &mcp.Tool{Name: "file_read", Description: fileReadDescription}, t.fileRead)
 	mcp.AddTool(server, &mcp.Tool{Name: "file_upload_link", Description: fileUploadLinkDescription}, t.fileUploadLink)
@@ -188,6 +192,8 @@ type projectsOut struct {
 type projectOut struct {
 	Project string `json:"project"`
 	Server  string `json:"server"`
+	// PythonModes — python_run da hozir işlatsa böladigan rejimlar (uzunlari — ruxsat muddati bilan).
+	PythonModes []core.PythonModeGrant `json:"python_modes"`
 }
 
 func (t tools) projects(ctx context.Context, req *mcp.CallToolRequest, _ struct{}) (*mcp.CallToolResult, projectsOut, error) {
@@ -204,6 +210,9 @@ func (t tools) projects(ctx context.Context, req *mcp.CallToolRequest, _ struct{
 		po := projectOut{Project: p.Folder}
 		if srv, err := t.core.Server(ctx, p); err == nil {
 			po.Server = srv.Name
+		}
+		if po.PythonModes, err = t.core.PythonModes(ctx, u, p); err != nil {
+			return nil, projectsOut{}, toolErr(err)
 		}
 		out.Projects = append(out.Projects, po)
 	}

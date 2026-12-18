@@ -9,34 +9,72 @@ import (
 	"time"
 )
 
-// Limitlar (owner qarori 2026-12-11).
+// Limitlar (owner qarori 2026-12-11); vaqt, xotira va sörovlar — rejimda (Modes).
 const (
-	// Timeout — konteyner işlaşi.
-	Timeout = 2 * time.Minute
 	// MaxCode — kod hajmi (bayt).
 	MaxCode = 20 << 10
-	// MaxQueries — bitta işda sörovlar.
-	MaxQueries = 50
 	// MaxRows — bitta sörovda qatorlar.
 	MaxRows = 100_000
 	// MaxCell — bitta qiymat (belgi); uzunroği qirqiladi.
 	MaxCell = 10_000
 	// MaxQueryBytes — bitta sörov natijasi (JSON).
 	MaxQueryBytes = 32 << 20
-	// MaxTotalBytes — bitta işdagi hamma sörovlar.
-	MaxTotalBytes = 50 << 20
 	// MaxStdout, MaxStderr — AI ga qaytadigan çiqiş.
 	MaxStdout = 32 << 10
 	MaxStderr = 4 << 10
-	// Memory, CPUs, Pids — konteyner resurslari.
-	Memory = "1g"
-	CPUs   = "1"
-	Pids   = "64"
+	// LogStdout, LogStderr — agentda saqlanadigan töliq çiqiş (panel «Python işlari»), boşidan şuncha bayt.
+	LogStdout = 5 << 20
+	LogStderr = 1 << 20
+	// LogKeep — tugagan iş logi va tarixi saqlanadi (owner qarori 2026-12-18: 1 hafta).
+	LogKeep = 7 * 24 * time.Hour
+	// Pids — konteyner jarayonlari.
+	Pids = "64"
 	// SocketDir — konteynerdagi proksi papkasi (slens.py dagi _SOCKET bilan bir xil).
 	SocketDir  = "/run/slens"
 	SocketName = "q.sock"
 	imageRepo  = "slens-python"
 )
+
+// Mode — python_run rejimi (owner qarori 2026-12-18: rejimlar kodda qatʼiy; standartdan boşqasi — faqat admin va
+// admin panelda proyektga bergan muddatli ruxsat bilan).
+type Mode struct {
+	Name string
+	// Timeout — konteyner işlaşi.
+	Timeout time.Duration
+	// Memory, CPUs — docker run qiymatlari.
+	Memory string
+	CPUs   string
+	// MaxQueries, MaxTotalBytes — bitta işdagi sörovlar soni va jami natija.
+	MaxQueries    int
+	MaxTotalBytes int
+	// Statement — bitta sörovning statement_timeout i.
+	Statement time.Duration
+	// NeedsGrant — faqat ruxsat bilan (standart — doim).
+	NeedsGrant bool
+}
+
+// Standard — rejim berilmasa.
+const Standard = "standart"
+
+// Modes — hamma rejimlar (tartib — panel va MCP tavsifida).
+var Modes = []Mode{
+	{Name: Standard, Timeout: 2 * time.Minute, Memory: "1g", CPUs: "1", MaxQueries: 50, MaxTotalBytes: 50 << 20, Statement: 15 * time.Second},
+	{Name: "uzun", Timeout: 30 * time.Minute, Memory: "2g", CPUs: "1", MaxQueries: 500, MaxTotalBytes: 500 << 20, Statement: 30 * time.Second, NeedsGrant: true},
+	{Name: "tun", Timeout: 6 * time.Hour, Memory: "4g", CPUs: "1", MaxQueries: 5000, MaxTotalBytes: 2 << 30, Statement: 60 * time.Second, NeedsGrant: true},
+}
+
+// FindMode — nom böyiça ("" — standart).
+func FindMode(name string) (Mode, bool) {
+	if name == "" {
+		name = Standard
+	}
+	for _, m := range Modes {
+		if m.Name == name {
+			return m, true
+		}
+	}
+	return Mode{}, false
+}
 
 //go:embed slens.py
 var helper string

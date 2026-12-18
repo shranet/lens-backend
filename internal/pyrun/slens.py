@@ -4,7 +4,7 @@
     rows = query("adbus2", "SELECT id, status FROM ads_adcampaign LIMIT 10")   # list[dict]
     df = query_df("adbus2", "SELECT created_at, price FROM orders")              # pandas.DataFrame
 
-Har sörov db_query qoidalaridan ötadi: bitta SELECT, ruxsat etilgan funksiyalar, faqat oçiq ustunlar, 15 s.
+Har sörov db_query qoidalaridan ötadi: bitta SELECT, ruxsat etilgan funksiyalar, faqat oçiq ustunlar, rejim vaqti (standart 15 s).
 Xato — QueryError (sabab bilan).
 """
 
@@ -23,7 +23,7 @@ class QueryError(Exception):
 
 class _UnixConnection(http.client.HTTPConnection):
     def __init__(self):
-        super().__init__("slens", timeout=60)
+        super().__init__("slens", timeout=120)
 
     def connect(self):
         self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)

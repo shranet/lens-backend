@@ -40,76 +40,121 @@ const (
 	pyExitOOM = 137
 )
 
-func (a *Agent) handlePython(ctx context.Context, req agentapi.PythonRequest) (agentapi.PythonResult, error) {
-	start := time.Now()
+// pyStart — tekşiruvlar, proksi va konteyner fonda (a.baseCtx bilan: backend sörovi tugasa ham iş davom etadi);
+// id darhol qaytadi. Çiqiş va natija <StateDir>/pylog/<id> da (pyStatus, pyLog), LogKeep dan keyin öçadi.
+func (a *Agent) pyStart(ctx context.Context, req agentapi.PythonRequest) (agentapi.PythonStarted, error) {
 	if !ValidFolder(req.Folder) {
-		return agentapi.PythonResult{}, failure(agentapi.CodeRejected, "proyekt papkasi nomi yaroqsiz")
+		return agentapi.PythonStarted{}, failure(agentapi.CodeRejected, "proyekt papkasi nomi yaroqsiz")
+	}
+	mode, ok := pyrun.FindMode(req.Mode)
+	if !ok {
+		return agentapi.PythonStarted{}, failure(agentapi.CodeRejected, "rejim nomaʼlum")
 	}
 	if strings.TrimSpace(req.Code) == "" || len(req.Code) > pyrun.MaxCode || !utf8.ValidString(req.Code) || strings.ContainsRune(req.Code, 0) {
-		return agentapi.PythonResult{}, failure(agentapi.CodeRejected, fmt.Sprintf("kod böş yoki %d KB dan katta", pyrun.MaxCode>>10))
+		return agentapi.PythonStarted{}, failure(agentapi.CodeRejected, fmt.Sprintf("kod böş yoki %d KB dan katta", pyrun.MaxCode>>10))
 	}
 	if strings.TrimSpace(req.Conf) == "" {
-		return agentapi.PythonResult{}, failure(agentapi.CodeNotConfigured,
+		return agentapi.PythonStarted{}, failure(agentapi.CodeNotConfigured,
 			"Bu proyekt uçun prod bazani öqiş yoqilmagan (db-read.conf admin tomonidan qöllanmagan).")
 	}
 	conf, err := readconf.ParseDB(req.Conf)
 	if err != nil {
-		return agentapi.PythonResult{}, failure(agentapi.CodeConfigInvalid, "qöllangan db-read.conf xato: "+err.Error())
+		return agentapi.PythonStarted{}, failure(agentapi.CodeConfigInvalid, "qöllangan db-read.conf xato: "+err.Error())
 	}
 	srv, err := checkServer(req.Server)
 	if err != nil {
-		return agentapi.PythonResult{}, err
+		return agentapi.PythonStarted{}, err
+	}
+	// Uzun rejimlar öz örinlarida: soatlab yuradigan iş standart işlarni band qilmasin.
+	sem := a.pySem
+	if mode.NeedsGrant {
+		sem = a.pyLongSem
 	}
 	select {
-	case a.pySem <- struct{}{}:
-		defer func() { <-a.pySem }()
+	case sem <- struct{}{}:
 	default:
-		return agentapi.PythonResult{}, failure(agentapi.CodeBusy, "Python işlari band — biroz kuting.")
+		return agentapi.PythonStarted{}, failure(agentapi.CodeBusy, "Python işlari band — biroz kuting.")
 	}
 	if err := a.ensurePythonImage(ctx); err != nil {
-		return agentapi.PythonResult{}, a.internal("python image", err)
+		<-sem
+		return agentapi.PythonStarted{}, a.internal("python image", err)
 	}
-	ctx, cancel := context.WithTimeout(ctx, pyrun.Timeout)
-	defer cancel()
-
 	b := make([]byte, 6)
 	_, _ = rand.Read(b)
 	id := hex.EncodeToString(b)
+	if err := os.MkdirAll(a.pyLogDir(id), 0o700); err != nil {
+		<-sem
+		return agentapi.PythonStarted{}, a.internal("python log papkasi", err)
+	}
+	jctx, cancel := context.WithTimeout(a.baseCtx, mode.Timeout)
+	j := &pyJob{cancel: cancel, done: make(chan struct{})}
+	a.pyJobs.put(id, j)
+	go func() {
+		defer func() { <-sem }()
+		defer close(j.done)
+		defer cancel()
+		res := a.pyRun(jctx, id, req, mode, srv, conf.DBs, j)
+		if err := writeFileAtomic(filepath.Join(a.pyLogDir(id), pyResultFile), res); err != nil {
+			a.log.Error("python natija", "id", id, "err", err)
+		}
+		a.pyJobs.remove(id)
+	}()
+	return agentapi.PythonStarted{ID: id}, nil
+}
+
+// pyRun — bitta iş: proksi socket, konteyner, çiqiş fayllari; natija (heç qaçon xato emas — sabab natijada).
+func (a *Agent) pyRun(ctx context.Context, id string, req agentapi.PythonRequest, mode pyrun.Mode, srv target, dbs []string, j *pyJob) agentapi.PythonResult {
+	start := time.Now()
+	fail := func(op string, err error) agentapi.PythonResult {
+		f := a.internal(op, err)
+		return agentapi.PythonResult{Status: agentapi.PythonError, ExitCode: -1, Stderr: "[slens] " + f.Message,
+			DurationMS: time.Since(start).Milliseconds()}
+	}
 	dir := filepath.Join(a.cfg.StateDir, "py", id)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return agentapi.PythonResult{}, a.internal("python papkasi", err)
+		return fail("python papkasi", err)
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	_ = os.Chmod(dir, 0o755)
 	sock := filepath.Join(dir, pyrun.SocketName)
 	ln, err := net.Listen("unix", sock)
 	if err != nil {
-		return agentapi.PythonResult{}, a.internal("python proksi", err)
+		return fail("python proksi", err)
 	}
 	// Konteyner user i (1000) socket ga yoza olsin; papka boşqa joyga ulanmaydi.
 	_ = os.Chmod(sock, 0o666)
-	px := &pyProxy{ctx: ctx, dbs: conf.DBs}
+	px := &pyProxy{ctx: ctx, dbs: dbs, mode: mode}
 	px.exec = func(ctx context.Context, db string, q sqlguard.Query) (pyResult, error) {
-		return a.pyExec(ctx, srv, conf.DBs, db, q)
+		return a.pyExec(ctx, srv, dbs, db, q, mode.Statement)
 	}
 	hs := &http.Server{Handler: px.routes(), ReadHeaderTimeout: 10 * time.Second}
 	go func() { _ = hs.Serve(ln) }()
 	defer func() { _ = hs.Close() }()
 
+	outFile, err := os.Create(filepath.Join(a.pyLogDir(id), agentapi.PythonStdout))
+	if err != nil {
+		return fail("python log", err)
+	}
+	defer func() { _ = outFile.Close() }()
+	errFile, err := os.Create(filepath.Join(a.pyLogDir(id), agentapi.PythonStderr))
+	if err != nil {
+		return fail("python log", err)
+	}
+	defer func() { _ = errFile.Close() }()
+
 	name := "slens-py-" + id
 	args := []string{"run", "--rm", "-i", "--name", name, "--label", pyLabel + "=" + req.Folder,
 		"--network", "none", "--read-only", "--tmpfs", "/tmp:rw,size=128m,uid=1000,gid=1000",
 		"--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
-		"--memory", pyrun.Memory, "--memory-swap", pyrun.Memory, "--cpus", pyrun.CPUs, "--pids-limit", pyrun.Pids,
+		"--memory", mode.Memory, "--memory-swap", mode.Memory, "--cpus", mode.CPUs, "--pids-limit", pyrun.Pids,
 		"--mount", "type=volume,src=" + a.cfg.StateVolume + ",dst=" + pyrun.SocketDir + ",volume-subpath=py/" + id + ",readonly",
 		pyrun.Image()}
 	args = append(args, pyrun.Args()...)
 	cmd := exec.CommandContext(ctx, "docker", args...)
 	cmd.Stdin = strings.NewReader(req.Code)
 	var stdout, stderr bytes.Buffer
-	out := &limitWriter{buf: &stdout, left: pyrun.MaxStdout + 1}
-	cmd.Stdout = out
-	cmd.Stderr = &tailWriter{max: pyrun.MaxStderr, buf: &stderr}
+	cmd.Stdout = io.MultiWriter(&limitWriter{buf: &stdout, left: pyrun.MaxStdout + 1}, &fileCap{f: outFile, left: pyrun.LogStdout})
+	cmd.Stderr = io.MultiWriter(&tailWriter{max: pyrun.MaxStderr, buf: &stderr}, &fileCap{f: errFile, left: pyrun.LogStderr})
 	setGroup(cmd)
 	runErr := cmd.Run()
 	if ctx.Err() != nil {
@@ -125,25 +170,30 @@ func (a *Agent) handlePython(ctx context.Context, req agentapi.PythonRequest) (a
 	}
 	var exit *exec.ExitError
 	switch {
+	case j.killed.Load():
+		res.Status, res.ExitCode = agentapi.PythonKilled, -1
+		res.Stderr += "\n[slens] iş töxtatildi"
 	case ctx.Err() != nil:
 		res.Status, res.ExitCode = agentapi.PythonTimeout, -1
-		res.Stderr += fmt.Sprintf("\n[slens] %s içida tugamadi — kod töxtatildi", pyrun.Timeout)
+		res.Stderr += fmt.Sprintf("\n[slens] %s içida tugamadi — kod töxtatildi", mode.Timeout)
 	case errors.As(runErr, &exit) && exit.ExitCode() == pyExitOOM:
 		res.Status, res.ExitCode = agentapi.PythonOOM, pyExitOOM
-		res.Stderr += fmt.Sprintf("\n[slens] xotira (%s) yetmadi — kamroq qator oling yoki SQL da guruhlang", pyrun.Memory)
+		res.Stderr += fmt.Sprintf("\n[slens] xotira (%s) yetmadi — kamroq qator oling yoki SQL da guruhlang", mode.Memory)
 	case errors.As(runErr, &exit):
 		res.Status, res.ExitCode = agentapi.PythonError, exit.ExitCode()
 	case runErr != nil:
-		return agentapi.PythonResult{}, a.internal("python konteyner", runErr)
+		return fail("python konteyner", runErr)
 	}
-	a.log.Info("python", "folder", req.Folder, "status", res.Status, "queries", res.Queries, "rows", res.Rows, "ms", res.DurationMS)
-	return res, nil
+	a.log.Info("python", "id", id, "folder", req.Folder, "mode", mode.Name, "status", res.Status, "queries", res.Queries,
+		"rows", res.Rows, "ms", res.DurationMS)
+	return res
 }
 
 // pyProxy — bitta iş uçun sörovlar: soni va hajmi çeklangan, ketma-ket.
 type pyProxy struct {
-	ctx context.Context
-	dbs []string
+	ctx  context.Context
+	dbs  []string
+	mode pyrun.Mode
 	// exec — bitta tekşirilgan sörov (prod da pyExec: tunnel, READ ONLY, deploy_readonly).
 	exec func(ctx context.Context, db string, q sqlguard.Query) (pyResult, error)
 
@@ -196,11 +246,11 @@ type pyResult struct {
 
 // query — p.mu ostida.
 func (p *pyProxy) query(db, sql string) (pyResult, error) {
-	if p.queries >= pyrun.MaxQueries {
-		return pyResult{}, failure(agentapi.CodeRejected, fmt.Sprintf("bitta işda köpi bilan %d ta sörov", pyrun.MaxQueries))
+	if p.queries >= p.mode.MaxQueries {
+		return pyResult{}, failure(agentapi.CodeRejected, fmt.Sprintf("bitta işda köpi bilan %d ta sörov (%s rejimi)", p.mode.MaxQueries, p.mode.Name))
 	}
-	if p.bytes >= pyrun.MaxTotalBytes {
-		return pyResult{}, failure(agentapi.CodeRejected, fmt.Sprintf("bitta işda jami %d MB natija çegarasi tugadi", pyrun.MaxTotalBytes>>20))
+	if p.bytes >= p.mode.MaxTotalBytes {
+		return pyResult{}, failure(agentapi.CodeRejected, fmt.Sprintf("bitta işda jami %d MB natija çegarasi tugadi (%s rejimi)", p.mode.MaxTotalBytes>>20, p.mode.Name))
 	}
 	if !readconf.PGName.MatchString(db) || !slices.Contains(p.dbs, db) {
 		return pyResult{}, failure(agentapi.CodeRejected, fmt.Sprintf("baza %q ruxsat etilmagan (ruxsat: %s)", db, strings.Join(p.dbs, ", ")))
@@ -214,7 +264,7 @@ func (p *pyProxy) query(db, sql string) (pyResult, error) {
 		return pyResult{}, failure(agentapi.CodeRejected, "rad etildi: "+err.Error())
 	}
 	p.queries++
-	ctx, cancel := context.WithTimeout(p.ctx, dbJobTimeout)
+	ctx, cancel := context.WithTimeout(p.ctx, p.mode.Statement+dbJobTimeout-statementTimeout)
 	defer cancel()
 	res, err := p.exec(ctx, db, q)
 	if err != nil {
@@ -231,10 +281,10 @@ func (p *pyProxy) query(db, sql string) (pyResult, error) {
 	return res, nil
 }
 
-// pyExec — sörov prod bazada: db_query bilan bir xil yöl (readTx), natija Python uçun (NULL — nil, tur nomlari).
-func (a *Agent) pyExec(ctx context.Context, srv target, dbs []string, db string, q sqlguard.Query) (pyResult, error) {
+// pyExec — sörov prod bazada: db_query bilan bir xil yöl (readTx; statement_timeout — rejimniki), natija Python uçun (NULL — nil, tur nomlari).
+func (a *Agent) pyExec(ctx context.Context, srv target, dbs []string, db string, q sqlguard.Query, stmt time.Duration) (pyResult, error) {
 	var res pyResult
-	err := a.readTx(ctx, srv, dbs, db, func(tx pgx.Tx) error {
+	err := a.readTx(ctx, srv, dbs, db, stmt, func(tx pgx.Tx) error {
 		if err := checkAppObjects(ctx, tx, q.Names); err != nil {
 			return err
 		}

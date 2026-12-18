@@ -142,7 +142,7 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 		}
 	}
 	var res agentapi.DBResult
-	err = a.readTx(ctx, srv, conf.DBs, database, func(tx pgx.Tx) error {
+	err = a.readTx(ctx, srv, conf.DBs, database, statementTimeout, func(tx pgx.Tx) error {
 		switch req.Kind {
 		case agentapi.DBKindList:
 			rows, err := tx.Query(ctx, listDatabasesSQL, conf.DBs)
@@ -176,7 +176,7 @@ func (a *Agent) handleDB(ctx context.Context, req agentapi.DBRequest) (agentapi.
 }
 
 // readTx — bazaga ulaniş, READ ONLY tranzaksiya, statement_timeout; fn dan keyin rollback (heç narsa yozilmaydi).
-func (a *Agent) readTx(ctx context.Context, srv target, dbs []string, database string, fn func(tx pgx.Tx) error) error {
+func (a *Agent) readTx(ctx context.Context, srv target, dbs []string, database string, stmt time.Duration, fn func(tx pgx.Tx) error) error {
 	conn, closeFn, err := a.connect(ctx, srv, dbs, database)
 	if err != nil {
 		return err
@@ -191,7 +191,7 @@ func (a *Agent) readTx(ctx context.Context, srv target, dbs []string, database s
 		defer cancel()
 		_ = tx.Rollback(rctx)
 	}()
-	if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = "+strconv.FormatInt(statementTimeout.Milliseconds(), 10)); err != nil {
+	if _, err := tx.Exec(ctx, "SET LOCAL statement_timeout = "+strconv.FormatInt(stmt.Milliseconds(), 10)); err != nil {
 		return pgError(err)
 	}
 	return fn(tx)

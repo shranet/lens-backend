@@ -135,6 +135,13 @@ func serve(log *slog.Logger) error {
 		c.RunAskWorkers(ctx)
 	}()
 	defer func() { <-asks }()
+	// python_run kuzatuvçisi: natijalar agentdan bazaga, ruxsati tugagan işlar töxtatiladi.
+	pyWatch := make(chan struct{})
+	go func() {
+		defer close(pyWatch)
+		c.RunPythonWatch(ctx)
+	}()
+	defer func() { <-pyWatch }()
 	log.Info("lens tayyor", "addr", srv.Addr)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		stop()

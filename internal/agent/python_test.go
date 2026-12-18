@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -11,7 +12,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/shranet/lens-backend/internal/agentapi"
 	"github.com/shranet/lens-backend/internal/pyrun"
 	"github.com/shranet/lens-backend/internal/sqlguard"
 )
@@ -20,7 +23,7 @@ import (
 func stubProxy(t *testing.T, dir string) (*pyProxy, *[]string) {
 	t.Helper()
 	var seen []string
-	px := &pyProxy{ctx: context.Background(), dbs: []string{"shop"}}
+	px := &pyProxy{ctx: context.Background(), dbs: []string{"shop"}, mode: pyrun.Modes[0]}
 	px.exec = func(_ context.Context, db string, q sqlguard.Query) (pyResult, error) {
 		seen = append(seen, db+": "+q.SQL)
 		return pyResult{
@@ -85,11 +88,11 @@ func TestPyProxy(t *testing.T) {
 	if code != 200 || len(out["rows"].([]any)) != 3 || !strings.Contains((*seen)[0], "LIMIT") {
 		t.Fatalf("query: %d %v %v", code, out, *seen)
 	}
-	px.queries = pyrun.MaxQueries
+	px.queries = px.mode.MaxQueries
 	if code, out := post("/query", map[string]string{"db": "shop", "sql": "SELECT 1"}); code != 400 || !strings.Contains(out["error"].(string), "sörov") {
 		t.Fatalf("sörovlar çegarasi: %d %v", code, out)
 	}
-	if q, r := px.stats(); q != pyrun.MaxQueries || r != 3 {
+	if q, r := px.stats(); q != px.mode.MaxQueries || r != 3 {
 		t.Fatalf("stats: %d %d", q, r)
 	}
 }
@@ -139,11 +142,12 @@ try:
 except OSError:
     print("fs", "faqat-oqish")
 `
-	cctx, cancel := context.WithTimeout(ctx, pyrun.Timeout)
+	std := pyrun.Modes[0]
+	cctx, cancel := context.WithTimeout(ctx, std.Timeout)
 	defer cancel()
 	cmd := exec.CommandContext(cctx, "docker", append([]string{"run", "--rm", "-i", "--network", "none", "--read-only",
 		"--tmpfs", "/tmp:rw,size=128m,uid=1000,gid=1000", "--cap-drop", "ALL", "--security-opt", "no-new-privileges:true",
-		"--memory", pyrun.Memory, "--memory-swap", pyrun.Memory, "--pids-limit", pyrun.Pids,
+		"--memory", std.Memory, "--memory-swap", std.Memory, "--pids-limit", pyrun.Pids,
 		"--mount", "type=bind,src=" + dir + ",dst=" + pyrun.SocketDir + ",readonly", image}, pyrun.Args()...)...)
 	cmd.Stdin = strings.NewReader(code)
 	out, err := cmd.CombinedOutput()
@@ -155,5 +159,57 @@ except OSError:
 		if !strings.Contains(string(out), want) {
 			t.Errorf("%q yöq:\n%s", want, out)
 		}
+	}
+}
+
+// Fondagi işlar: holat (yuryapti, natija, nomaʼlum — lost), log bölaklari (UTF-8 çegarasida), töxtatiş, eski loglar.
+func TestPyJobs(t *testing.T) {
+	a := New(Config{StateDir: t.TempDir()}, slog.New(slog.DiscardHandler))
+	running, done := "aaaaaaaaaaaa", "bbbbbbbbbbbb"
+	ctx, cancel := context.WithCancel(context.Background())
+	a.pyJobs.put(running, &pyJob{cancel: cancel, done: make(chan struct{})})
+	for _, id := range []string{running, done} {
+		if err := os.MkdirAll(a.pyLogDir(id), 0o700); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := writeFileAtomic(filepath.Join(a.pyLogDir(done), pyResultFile), agentapi.PythonResult{Status: agentapi.PythonOK, Stdout: "42"}); err != nil {
+		t.Fatal(err)
+	}
+	st, err := a.pyStatus([]string{running, done, "cccccccccccc"})
+	if err != nil || !st.Jobs[0].Running || st.Jobs[1].Result.Stdout != "42" || st.Jobs[2].Result.Status != agentapi.PythonLost {
+		t.Fatalf("status: %+v %v", st, err)
+	}
+	if _, err := a.pyStatus([]string{"../../etc"}); err == nil {
+		t.Fatal("yaroqsiz id qabul qilindi")
+	}
+
+	// Log: yurayotgan işda oxirgi tugallanmagan belgi keyingi bölakka qoladi.
+	text := "salom öğ"
+	if err := os.WriteFile(filepath.Join(a.pyLogDir(running), agentapi.PythonStdout), []byte(text[:len(text)-1]), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	l, err := a.pyLog(agentapi.PythonLogRequest{ID: running, Stream: agentapi.PythonStdout})
+	if err != nil || l.Data != "salom ö" || l.Next != int64(len("salom ö")) || !l.Running {
+		t.Fatalf("log: %+v %v", l, err)
+	}
+	for _, bad := range []agentapi.PythonLogRequest{{ID: running, Stream: "env"}, {ID: "x/../y", Stream: "stdout"}, {ID: running, Stream: "stdout", Offset: -1}} {
+		if _, err := a.pyLog(bad); err == nil {
+			t.Fatalf("%+v qabul qilindi", bad)
+		}
+	}
+
+	if err := a.pyKill(agentapi.PythonJobRequest{ID: running}); err != nil || ctx.Err() == nil || !a.pyJobs.get(running).killed.Load() {
+		t.Fatalf("kill: %v", err)
+	}
+	old := time.Now().Add(-pyrun.LogKeep - time.Hour)
+	_ = os.Chtimes(a.pyLogDir(done), old, old)
+	_ = os.Chtimes(a.pyLogDir(running), old, old)
+	a.pyClean(time.Now())
+	if _, err := os.Stat(a.pyLogDir(done)); err == nil {
+		t.Fatal("eski log öçmadi")
+	}
+	if _, err := os.Stat(a.pyLogDir(running)); err != nil {
+		t.Fatal("yurayotgan iş logi öçdi")
 	}
 }
