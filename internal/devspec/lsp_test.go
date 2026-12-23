@@ -189,13 +189,8 @@ func TestIDESemanticExclusive(t *testing.T) {
 
 // Explorer: tanlangan özgargan fayl ham git rangida (owner 2026-11-29), staged fayl — özgargan bilan bir xil rang.
 func TestIDEExplorerGitColors(t *testing.T) {
-	d := IDEBundleFiles(lspConfig("debian:13.2"))[FileDockerfile]
-	if !strings.Contains(d, "sed -i 's#"+sedPattern(ideSelectedRuleOld)+"#"+ideSelectedRuleNew+"#' "+ideWorkbenchCSS) ||
-		!strings.Contains(d, "grep -qF '"+ideSelectedRuleNew+"' "+ideWorkbenchCSS+"\n") {
+	if !slices.Contains(idePatches, idePatch{ideWorkbenchCSS, ideSelectedRuleOld, ideSelectedRuleNew}) {
 		t.Fatal("workbench.css tuzatişi yöq")
-	}
-	if strings.Contains(sedPattern(ideSelectedRuleOld), "#") || strings.Contains(ideSelectedRuleNew, "#") || strings.Contains(ideSelectedRuleNew, "'") {
-		t.Fatal("sed ajratuvçisi yoki qöştirnoq qoida içida")
 	}
 	var theme struct {
 		Colors map[string]string `json:"colors"`
@@ -206,6 +201,27 @@ func TestIDEExplorerGitColors(t *testing.T) {
 	if theme.Colors["gitDecoration.stageModifiedResourceForeground"] != theme.Colors["gitDecoration.modifiedResourceForeground"] ||
 		theme.Colors["gitDecoration.stageDeletedResourceForeground"] != theme.Colors["gitDecoration.deletedResourceForeground"] {
 		t.Errorf("staged ranglari: %v", theme.Colors)
+	}
+}
+
+// code-server fayllari tuzatişlari: har biri sed + tekşiruv bilan, sed ajratuvçisi va qöştirnoq matn içida yöq.
+func TestIDEPatches(t *testing.T) {
+	d := IDEBundleFiles(lspConfig("debian:13.2"))[FileDockerfile]
+	for _, p := range idePatches {
+		if !strings.Contains(d, "sed -i 's#"+sedPattern(p.old)+"#"+p.new+"#' "+p.file+"; \\\n") ||
+			!strings.Contains(d, "grep -qF '"+p.new+"' "+p.file) {
+			t.Errorf("%s: tuzatiş yöq", p.new)
+		}
+		for _, s := range []string{p.old, p.new} {
+			if strings.ContainsAny(s, "#'&\\") {
+				t.Errorf("%q: sed ajratuvçisi, qöştirnoq yoki & matn içida", s)
+			}
+		}
+	}
+	// Telefon: desktop kengligi, zoom ruxsat (owner 2026-12-23).
+	if !strings.Contains(ideViewportNew, "width=1280") || strings.Contains(ideViewportNew, "user-scalable=no") ||
+		!strings.Contains(ideTouchNew, "pinch-zoom") {
+		t.Error("viewport yoki touch-action")
 	}
 }
 

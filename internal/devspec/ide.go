@@ -227,6 +227,30 @@ const (
 		`.monaco-list:focus .selected .monaco-icon-label:not(.monaco-decoration-itemColor):after{color:inherit!important}`
 )
 
+// Telefonda IDE desktop körinişida (owner 2026-12-23: kodni telefonda review qiliş): sahifa ideViewportWidth px kenglikda
+// çiziladi va ekranga sigdirib kiçraytiriladi, barmoq bilan kattalaştirsa böladi. code-server viewport ni qurilma
+// kengligiga qotirib zoom ni öçiradi, workbench esa touch-action:none bilan pinch ni ham bloklaydi — ikkalasi
+// almaştiriladi (bir barmoq bilan aylantiriş VS Code ning özida qoladi). Desktop brauzer viewport ni hisobga olmaydi.
+const ideViewportWidth = 1280
+
+const (
+	ideViewportOld = `<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">`
+	ideTouchOld    = `.monaco-workbench.web{touch-action:none;`
+	ideTouchNew    = `.monaco-workbench.web{touch-action:pinch-zoom;`
+)
+
+var ideViewportNew = fmt.Sprintf(`<meta name="viewport" content="width=%d, user-scalable=yes">`, ideViewportWidth)
+
+// idePatch — code-server faylidagi aniq matn almaştiruvi; matn topilmasa (code-server yangilanib şakli boşqa) build
+// yiqiladi, jim ötib ketmaydi.
+type idePatch struct{ file, old, new string }
+
+var idePatches = []idePatch{
+	{ideWorkbenchCSS, ideSelectedRuleOld, ideSelectedRuleNew},
+	{ideWorkbenchHTML, ideViewportOld, ideViewportNew},
+	{ideWorkbenchCSS, ideTouchOld, ideTouchNew},
+}
+
 // sedPattern — sed ifodasidagi matn (ajratuvçi "#"): regex maxsus belgilari qoçiriladi.
 func sedPattern(s string) string {
 	return strings.NewReplacer(".", `\.`, "*", `\*`, "[", `\[`, "]", `\]`, "^", `\^`, "$", `\$`).Replace(s)
@@ -274,8 +298,14 @@ func ideStage(b *strings.Builder, langs []IDELanguage) {
 	}
 	fmt.Fprintf(b, "    sed -i 's#workbench/workbench.css\">#&\\n\\t\\t<link rel=\"stylesheet\" href=\"{{BASE}}/_static/src/browser/media/lens-fonts/fonts.css\">#' %s; \\\n", ideWorkbenchHTML)
 	fmt.Fprintf(b, "    grep -q 'lens-fonts/fonts.css' %s; \\\n", ideWorkbenchHTML)
-	fmt.Fprintf(b, "    sed -i 's#%s#%s#' %s; \\\n", sedPattern(ideSelectedRuleOld), ideSelectedRuleNew, ideWorkbenchCSS)
-	fmt.Fprintf(b, "    grep -qF '%s' %s\n", ideSelectedRuleNew, ideWorkbenchCSS)
+	for i, p := range idePatches {
+		end := "; \\\n"
+		if i == len(idePatches)-1 {
+			end = "\n"
+		}
+		fmt.Fprintf(b, "    sed -i 's#%s#%s#' %s; \\\n", sedPattern(p.old), p.new, p.file)
+		fmt.Fprintf(b, "    grep -qF '%s' %s%s", p.new, p.file, end)
+	}
 	fmt.Fprintf(b, "COPY --chmod=644 %s %s/fonts.css\n", FileIDEFontsCSS, IDEFontsDir)
 	// lens kengaytmasi (va til serverlari sozlamalari) — boşqa kengaytmalar yonida; papkalar 755 (COPY --chmod yaratgan
 	// papkaga ham qöyiladi).
