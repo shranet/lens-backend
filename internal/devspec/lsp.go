@@ -268,7 +268,7 @@ func lspStage(b *strings.Builder, langs []IDELanguage) {
 	if len(langs) == 0 {
 		return
 	}
-	fmt.Fprintf(b, "COPY --chmod=644 %s /opt/lens-ide-ext/lens.lens-lsp/package.json\n", FileIDELSPPackage)
+	fmt.Fprintf(b, "COPY --chmod=644 %s %s/lens.lens-lsp/package.json\n", FileIDELSPPackage, ideOwnDir)
 	if hasStack(langs, StackJVM) {
 		b.WriteString("RUN rm -f /etc/apt/apt.conf.d/docker-clean\n")
 		b.WriteString("RUN --mount=type=cache,id=lens-dev-apt-cache,target=/var/cache/apt,sharing=locked \\\n")

@@ -149,11 +149,11 @@ func TestIDEExtensions(t *testing.T) {
 	}
 	for _, want := range []string{
 		"COPY --from=lens-ide /opt/lens-ide-ext/ /code-server/lib/vscode/extensions/\n",
-		"COPY --chmod=644 " + FileIDEPackage + " /opt/lens-ide-ext/lens.lens-ide/package.json\n",
-		"COPY --chmod=644 " + FileIDEExtension + " /opt/lens-ide-ext/lens.lens-ide/extension.js\n",
-		"COPY --chmod=644 " + FileIDEIcon + " /opt/lens-ide-ext/lens.lens-ide/commit.svg\n",
-		"COPY --chmod=644 " + FileIDEGoPackages + " /opt/lens-ide-ext/lens.lens-ide/go-packages.js\n",
-		"COPY --chmod=644 " + FileIDEDiffColors + " /opt/lens-ide-ext/lens.lens-ide/diff-colors.js\n",
+		"COPY --chmod=644 " + FileIDEPackage + " /opt/lens-ide-own/lens.lens-ide/package.json\n",
+		"COPY --chmod=644 " + FileIDEExtension + " /opt/lens-ide-own/lens.lens-ide/extension.js\n",
+		"COPY --chmod=644 " + FileIDEIcon + " /opt/lens-ide-own/lens.lens-ide/commit.svg\n",
+		"COPY --chmod=644 " + FileIDEGoPackages + " /opt/lens-ide-own/lens.lens-ide/go-packages.js\n",
+		"COPY --chmod=644 " + FileIDEDiffColors + " /opt/lens-ide-own/lens.lens-ide/diff-colors.js\n",
 	} {
 		if !strings.Contains(d, want) {
 			t.Errorf("Dockerfile da %q yöq", want)
@@ -214,7 +214,7 @@ func TestIDEJetBrainsLook(t *testing.T) {
 	copied := map[string]string{}
 	for _, file := range ideFiles {
 		copied["./"+file.Name] = file.Context
-		if !strings.Contains(d, "COPY --chmod=644 "+file.Context+" /opt/lens-ide-ext/lens.lens-ide/"+file.Name+"\n") || f[file.Context] == "" {
+		if !strings.Contains(d, "COPY --chmod=644 "+file.Context+" /opt/lens-ide-own/lens.lens-ide/"+file.Name+"\n") || f[file.Context] == "" {
 			t.Errorf("%s nusxalanmaydi", file.Context)
 		}
 	}
@@ -529,10 +529,22 @@ func TestIDE(t *testing.T) {
 	}
 	b := IDEBundleFiles(ide)
 	for _, want := range []string{"FROM " + CodeServerImage + " AS lens-ide\n", "FROM scratch\n",
-		"COPY --from=lens-ide /usr/lib/code-server /code-server\n", "COPY --from=lens-ide /opt/lens-start /start\n"} {
+		"COPY --from=" + CodeServerImage + " /usr/lib/code-server /code-server\n", "COPY --from=lens-ide /opt/lens-start /start\n"} {
 		if !strings.Contains(b[FileDockerfile], want) {
 			t.Errorf("töplam Dockerfile da %q yöq", want)
 		}
+	}
+	// Yamalgan code-server fayllari töplamga ustidan alohida layer bölib tuşadi (code-server layeri — asl image dan).
+	final := b[FileDockerfile][strings.Index(b[FileDockerfile], "FROM scratch\n"):]
+	for _, p := range idePatches {
+		if !strings.Contains(final, "COPY --from=lens-ide "+p.file+" /code-server"+strings.TrimPrefix(p.file, codeServerDir)+"\n") {
+			t.Errorf("töplamda %s yöq", p.file)
+		}
+	}
+	if !strings.Contains(final, "COPY --from=lens-ide "+IDEFontsDir+"/ /code-server/src/browser/media/lens-fonts/\n") ||
+		!strings.Contains(final, "COPY --from=lens-ide "+ideOwnDir+"/ /code-server/lib/vscode/extensions/\n") ||
+		strings.Contains(final, "COPY --from=lens-ide "+codeServerDir+" ") {
+		t.Errorf("töplam layerlari:\n%s", final)
 	}
 	if s := b[FileIDEStart]; !strings.Contains(s, "exec /opt/lens-ide/code-server/bin/code-server --bind-addr 0.0.0.0:8080 --auth none "+
 		"--disable-telemetry --disable-update-check --disable-workspace-trust --reconnection-grace-time 600 /workspace\n") {

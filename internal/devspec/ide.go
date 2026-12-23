@@ -53,6 +53,18 @@ const (
 	FileIDETestPaths = "lens-ide-test-paths.js"
 )
 
+// Töplam layerlari (bundleFinal): code-server va kengaytmalar katta, lens ning özgarişlari kiçik. Har biri alohida
+// layer — lens kengaytmasi yoki yamoq özgarsa faqat kiçik layer qayta yoziladi, yamalmagan code-server layeri hamma
+// töplamlarda bitta (HDD da 1.5 GB ni qayta yoziş 7 daqiqa olardi va şu payt dev konteynerlarning extension host i
+// 60 s da işga tuşolmay, git körinmay qolardi; owner 2026-12-23).
+const (
+	codeServerDir = "/usr/lib/code-server"
+	// ideExtDir — boşqa kengaytmalar (.vsix dan; faqat ularning röyxati özgarsa yangilanadi).
+	ideExtDir = "/opt/lens-ide-ext"
+	// ideOwnDir — lens ning öz kengaytmalari (lens.lens-ide, lens.lens-lsp).
+	ideOwnDir = "/opt/lens-ide-own"
+)
+
 // IDEFontsDir — şrift fayllari code-server ning statik papkasida: brauzer ularni {{BASE}}/_static/... dan oladi.
 const IDEFontsDir = "/usr/lib/code-server/src/browser/media/lens-fonts"
 
@@ -261,7 +273,7 @@ func sedPattern(s string) string {
 // Til serveri kengaytmalari (config steklari böyiça, lsp.go) ham şu yerda; ularning ranglarga tegadigan qismlari
 // (grammatika, semantik token turlari, boşqa tillarning fayllari) olib taşlanadi — ide/lsp-strip.js.
 func ideStage(b *strings.Builder, langs []IDELanguage) {
-	const dir = "/opt/lens-ide-ext"
+	const dir = ideExtDir
 	fmt.Fprintf(b, "FROM %s AS lens-ide\n", CodeServerImage)
 	b.WriteString("USER root\n")
 	exts := append([]IDEExtension{}, IDEExtensions...)
@@ -309,25 +321,31 @@ func ideStage(b *strings.Builder, langs []IDELanguage) {
 	fmt.Fprintf(b, "COPY --chmod=644 %s %s/fonts.css\n", FileIDEFontsCSS, IDEFontsDir)
 	// lens kengaytmasi (va til serverlari sozlamalari) — boşqa kengaytmalar yonida; papkalar 755 (COPY --chmod yaratgan
 	// papkaga ham qöyiladi).
-	own := "/opt/lens-ide-ext/lens.lens-ide"
+	own := ideOwnDir + "/lens.lens-ide"
 	for _, f := range ideFiles {
 		fmt.Fprintf(b, "COPY --chmod=644 %s %s/%s\n", f.Context, own, f.Name)
 	}
 	lspStage(b, langs)
 	fmt.Fprintf(b, "COPY --chmod=755 %s /opt/lens-start\n", FileIDEStart)
-	b.WriteString("RUN find /opt/lens-ide-ext -maxdepth 1 -type d -name 'lens.*' -exec chmod 755 {} +\n")
+	fmt.Fprintf(b, "RUN find %s -maxdepth 1 -type d -name 'lens.*' -exec chmod 755 {} +\n", ideOwnDir)
 	lspGopls(b, langs)
 }
 
-// bundleFinal — töplamning özi (FROM scratch: faqat fayllar; dev-runner `docker build --output type=local` bilan
-// papkaga çiqaradi, konteynerga IDEMountDir sifatida faqat öqiş uçun ulanadi): code-server (yamoqlari bilan),
-// builtin kengaytmalar, işga tuşiriş skripti va stek til serverlari.
+// bundleFinal — töplamning özi (FROM scratch: faqat fayllar; konteynerga IDEMountDir sifatida faqat öqiş uçun
+// ulanadi): code-server, kengaytmalar, yamoqlar, işga tuşiriş skripti va stek til serverlari. Layerlar kattadan
+// kiçikka va kam özgaradigandan köp özgaradiganga (yuqoridagi izoh): yamalmagan code-server to'g'ridan-to'g'ri asl
+// image dan, yamalgan fayllar va şriftlar ustidan alohida layer.
 func bundleFinal(b *strings.Builder, langs []IDELanguage) {
 	b.WriteString("FROM scratch\n")
-	b.WriteString("COPY --from=lens-ide /usr/lib/code-server /code-server\n")
-	b.WriteString("COPY --from=lens-ide /opt/lens-ide-ext/ /code-server/lib/vscode/extensions/\n")
-	b.WriteString("COPY --from=lens-ide /opt/lens-start /start\n")
+	fmt.Fprintf(b, "COPY --from=%s %s /code-server\n", CodeServerImage, codeServerDir)
+	fmt.Fprintf(b, "COPY --from=lens-ide %s/ /code-server/lib/vscode/extensions/\n", ideExtDir)
 	lspFinal(b, langs)
+	fmt.Fprintf(b, "COPY --from=lens-ide %s/ /code-server/lib/vscode/extensions/\n", ideOwnDir)
+	for _, f := range []string{ideWorkbenchHTML, ideWorkbenchCSS} {
+		fmt.Fprintf(b, "COPY --from=lens-ide %s /code-server%s\n", f, strings.TrimPrefix(f, codeServerDir))
+	}
+	fmt.Fprintf(b, "COPY --from=lens-ide %s/ /code-server%s/\n", IDEFontsDir, strings.TrimPrefix(IDEFontsDir, codeServerDir))
+	b.WriteString("COPY --from=lens-ide /opt/lens-start /start\n")
 }
 
 // IDEMountDir — konteynerdagi IDE töplami (faqat öqiş): code-server, kengaytmalar, til serverlari, start.

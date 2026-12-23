@@ -66,7 +66,7 @@ func TestIDELanguageServers(t *testing.T) {
 	for name, f := range map[string]map[string]string{"python": py, "go": goc, "jvm": jvm} {
 		d := f[FileDockerfile]
 		if f[FileIDELSPPackage] == "" || f[FileIDELSPStrip] == "" ||
-			!strings.Contains(d, "COPY --chmod=644 "+FileIDELSPPackage+" /opt/lens-ide-ext/lens.lens-lsp/package.json\n") ||
+			!strings.Contains(d, "COPY --chmod=644 "+FileIDELSPPackage+" /opt/lens-ide-own/lens.lens-lsp/package.json\n") ||
 			!strings.Contains(d, "/usr/lib/code-server/lib/node /opt/lens-lsp-strip.js /opt/lens-ide-ext ") {
 			t.Errorf("%s: til serveri fayllari yoki lsp-strip yöq", name)
 		}
