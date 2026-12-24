@@ -216,15 +216,15 @@ func TestIDEPatches(t *testing.T) {
 			t.Errorf("%q: sed ajratuvçisi, qöştirnoq yoki almaştiruvda & bor", p.new)
 		}
 	}
-	// Telefon: desktop kengligi, zoom ruxsat (owner 2026-12-23).
-	if !strings.Contains(ideViewportNew, "width=1280") || strings.Contains(ideViewportNew, "user-scalable=no") ||
-		ideTouchOld != "touch-action:none" || ideTouchNew != "touch-action:pinch-zoom" {
-		t.Error("viewport yoki touch-action")
+	// Telefon: zoom yamoqlari yöq — rejim sahifa kengligidan (mobile.js, owner 2026-12-24), workbench.js yamalmaydi.
+	for _, want := range []string{`<script src="{{BASE}}/_static/src/browser/media/lens-fonts/mobile.js"></script>#'`,
+		"grep -q 'lens-fonts/mobile.js' " + ideWorkbenchHTML, "COPY --chmod=644 " + FileIDEMobile + " " + IDEFontsDir + "/mobile.js\n"} {
+		if !strings.Contains(d, want) {
+			t.Errorf("Dockerfile da %q yöq", want)
+		}
 	}
-	// Pinch: touchstart bekor qilinmaydi, ikki barmoqli touch VS Code ga berilmaydi (owner 2026-12-24, telefonda tekşirildi).
-	if strings.Contains(ideGestureStartNoPD, "preventDefault") || !strings.Contains(ideGestureStartPD, "preventDefault") ||
-		!strings.Contains(ideGestureStartNew, "e.touches.length>1") || !strings.Contains(ideGestureMoveNew, "e.touches.length>1") {
-		t.Error("Gesture tuzatişi")
+	if strings.Contains(d, "viewport") || strings.Contains(d, "workbench.js") || !slices.Equal(idePatchedFiles(), []string{ideWorkbenchHTML, ideWorkbenchCSS}) {
+		t.Error("viewport yoki workbench.js yamoği qolgan")
 	}
 }
 

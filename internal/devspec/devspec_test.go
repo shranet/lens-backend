@@ -245,9 +245,10 @@ func TestIDEJetBrainsLook(t *testing.T) {
 	if theme := defaults["workbench.colorTheme"]; theme != "JetBrains Islands Dark" || !labels["JetBrains Dark"] || !labels[theme.(string)] {
 		t.Fatalf("standart mavzu: %v, kengaytmadagilar: %v", theme, labels)
 	}
-	if !strings.HasPrefix(defaults["editor.fontFamily"].(string), "'JetBrains Mono'") || defaults["editor.fontSize"] != 13.0 ||
+	// Şrift ölçami rejimga qarab (mobile.js: kompyuterda 13).
+	if !strings.HasPrefix(defaults["editor.fontFamily"].(string), "'JetBrains Mono'") || !strings.Contains(ideMobile, "'editor.fontSize': 13,") ||
 		defaults["editor.lineHeight"] != 1.7 || defaults["editor.letterSpacing"] != 0.2 || defaults["editor.fontLigatures"] != false {
-		t.Errorf("şrift: %v %v %v %v %v", defaults["editor.fontFamily"], defaults["editor.fontSize"], defaults["editor.lineHeight"],
+		t.Errorf("şrift: %v %v %v %v", defaults["editor.fontFamily"], defaults["editor.lineHeight"],
 			defaults["editor.letterSpacing"], defaults["editor.fontLigatures"])
 	}
 	if assoc, _ := defaults["files.associations"].(map[string]any); assoc["*.j2"] != "jinja-html" || assoc["**/templates/**/*.html"] != "jinja-html" {
@@ -264,7 +265,7 @@ func TestIDEJetBrainsLook(t *testing.T) {
 			t.Errorf("şrift %s: tekşiruv, manzil yoki CSS yöq", font.File)
 		}
 	}
-	for _, want := range []string{"lens-fonts/fonts.css\">#' " + ideWorkbenchHTML, "grep -q 'lens-fonts/fonts.css' " + ideWorkbenchHTML,
+	for _, want := range []string{"lens-fonts/fonts.css\">\\n", "mobile.js\"></script>#' " + ideWorkbenchHTML, "grep -q 'lens-fonts/fonts.css' " + ideWorkbenchHTML,
 		"COPY --chmod=644 " + FileIDEFontsCSS + " " + IDEFontsDir + "/fonts.css\n"} {
 		if !strings.Contains(d, want) {
 			t.Errorf("Dockerfile da %q yöq", want)

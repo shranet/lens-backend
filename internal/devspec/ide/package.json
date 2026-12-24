@@ -59,10 +59,19 @@
         "description": "Kotlin: kengaytma funksiya çaqiruvi (KOTLIN_EXTENSION_FUNCTION_CALL)"
       }
     ],
+    "configuration": {
+      "title": "lens",
+      "properties": {
+        "lens.mobile": {
+          "type": "boolean",
+          "default": false,
+          "description": "Telefon rejimi: sahifa kengligidan özi tanlanadi (qölda özgartiriş kerak emas)."
+        }
+      }
+    },
     "configurationDefaults": {
       "workbench.colorTheme": "JetBrains Islands Dark",
       "editor.fontFamily": "'JetBrains Mono', Menlo, Consolas, 'DejaVu Sans Mono', monospace",
-      "editor.fontSize": 13,
       "editor.lineHeight": 1.7,
       "editor.letterSpacing": 0.2,
       "editor.fontLigatures": false,
@@ -85,13 +94,11 @@
       "files.autoSaveDelay": 1000,
       "files.trimTrailingWhitespace": true,
       "files.insertFinalNewline": true,
-      "scm.defaultViewMode": "tree",
       "git.autoRepositoryDetection": true,
       "git.repositoryScanMaxDepth": 2,
       "git.openDiffOnClick": true,
       "git.untrackedChanges": "separate",
       "git.confirmSync": true,
-      "diffEditor.renderSideBySide": true,
       "diffEditor.useInlineViewWhenSpaceIsLimited": true,
       "diffEditor.ignoreTrimWhitespace": false,
       "diffEditor.hideUnchangedRegions.enabled": false,
@@ -204,11 +211,6 @@
         "icon": "$(git-merge)"
       },
       {
-        "command": "lens.mobile.toggle",
-        "title": "Mobil rejim (yoqiş/öçiriş)",
-        "icon": "$(device-mobile)"
-      },
-      {
         "command": "lens.changes.previous",
         "title": "Oldingi özgargan fayl",
         "icon": "$(arrow-left)"
@@ -241,6 +243,26 @@
       {
         "command": "lens.android.reveal",
         "title": "Explorer da körsatiş"
+      },
+      {
+        "command": "lens.editor.wrap",
+        "title": "Qatorlarni öraş (gorizontal aylantirişsiz)",
+        "icon": "$(word-wrap)"
+      },
+      {
+        "command": "lens.editor.unwrap",
+        "title": "Qatorlarni öramaslik (gorizontal aylantiriş)",
+        "icon": "$(arrow-both)"
+      },
+      {
+        "command": "lens.diff.inline",
+        "title": "Diff bitta ustunda",
+        "icon": "$(diff-single)"
+      },
+      {
+        "command": "lens.diff.sideBySide",
+        "title": "Diff yonma-yon",
+        "icon": "$(split-horizontal)"
       }
     ],
     "menus": {
@@ -323,7 +345,7 @@
       "editor/title": [
         {
           "command": "lens.changes.toggleView",
-          "when": "lens.mobile",
+          "when": "config.lens.mobile",
           "group": "navigation@-3"
         },
         {
@@ -335,6 +357,26 @@
           "command": "lens.changes.next",
           "when": "isInDiffEditor && lens.changes.count > 1",
           "group": "navigation@-1"
+        },
+        {
+          "command": "lens.diff.inline",
+          "when": "isInDiffEditor && !diffEditorInlineMode",
+          "group": "navigation@-5"
+        },
+        {
+          "command": "lens.diff.sideBySide",
+          "when": "isInDiffEditor && diffEditorInlineMode",
+          "group": "navigation@-5"
+        },
+        {
+          "command": "lens.editor.wrap",
+          "when": "canToggleWordWrap && !editorWordWrap",
+          "group": "navigation@-4"
+        },
+        {
+          "command": "lens.editor.unwrap",
+          "when": "canToggleWordWrap && editorWordWrap",
+          "group": "navigation@-4"
         }
       ]
     },

@@ -11,15 +11,16 @@ import (
 
 // Brauzer IDE ning JetBrains ga yaqin körinişi (owner qarori 2026-11-23, lens-docs/38 19–23-qarorlar): Open VSX
 // kengaytmalari aniq versiya va sha256 bilan, lens ning öz kengaytmasi (ide/ — standart sozlamalar, faqat özgargan
-// repolar körinadigan Commit oynasi, mobil rejim, JetBrains Dark / Islands Dark rang mavzulari, Android Studio va PyCharm
-// ranglari uçun semantik tokenlar, Kotlin/TOML/ProGuard grammatikalari, Explorer dagi "Android" körinişi) va JetBrains Mono şrifti
+// repolar körinadigan Commit oynasi, telefon rejimi (sahifa kengligidan, mobile.js), JetBrains Dark / Islands Dark rang
+// mavzulari, Android Studio va PyCharm ranglari uçun semantik tokenlar, Kotlin/TOML/ProGuard grammatikalari, Explorer
+// dagi "Android" körinişi) va JetBrains Mono şrifti
 // (code-server özi beradi — qurilmada örnatilişi şart emas). Hammasi code-server ning içki (builtin) kengaytmalari papkasiga
 // qöyiladi: /root volume i (user kengaytmalari) ularni yopmaydi, image yangilansa — ular ham yangilanadi. Til serverlari
 // (24-qaror) — konteyner steki böyiça, lsp.go.
 
 // ideRenderVersion — IDE qismi (Dockerfile bosqiçlari) şakli; lens kengaytmasi fayllari va kengaytmalar röyxati
 // ideVersion ga özi qöşiladi — ular özgarsa versiyani qölda oşiriş şart emas.
-const ideRenderVersion = "5"
+const ideRenderVersion = "6"
 
 // IDEBuiltinDir — code-server içidagi builtin kengaytmalar papkasi (CodeServerImage dagi yöl).
 const IDEBuiltinDir = "/usr/lib/code-server/lib/vscode/extensions"
@@ -52,6 +53,8 @@ const (
 	FileIDESemanticExclusive = "lens-ide-semantic-exclusive.js"
 	// Commit oynasida test fayllarni aniqlaş (Testlarni yaşiriş).
 	FileIDETestPaths = "lens-ide-test-paths.js"
+	// Telefon yoki kompyuter rejimi sahifa kengligidan (sahifaga ulanadi, workbench.js dan oldin; IDEFontsDir da).
+	FileIDEMobile = "lens-ide-mobile.js"
 )
 
 // Töplam layerlari (bundleFinal): code-server va kengaytmalar katta, lens ning özgarişlari kiçik. Har biri alohida
@@ -66,7 +69,8 @@ const (
 	ideOwnDir = "/opt/lens-ide-own"
 )
 
-// IDEFontsDir — şrift fayllari code-server ning statik papkasida: brauzer ularni {{BASE}}/_static/... dan oladi.
+// IDEFontsDir — şrift fayllari (va mobile.js) code-server ning statik papkasida: brauzer ularni {{BASE}}/_static/...
+// dan oladi.
 const IDEFontsDir = "/usr/lib/code-server/src/browser/media/lens-fonts"
 
 // ideWorkbenchHTML — code-server sahifasi: şrift CSS i şu yerga ulanadi (workbench.css dan keyin).
@@ -111,6 +115,8 @@ var (
 	ideSemanticExclusive string
 	//go:embed ide/test-paths.js
 	ideTestPaths string
+	//go:embed ide/mobile.js
+	ideMobile string
 )
 
 // ideFiles — build kontekstidagi lens kengaytmasi fayllari va ularning kengaytma papkasidagi nomi.
@@ -145,7 +151,7 @@ func ideContents() map[string]string {
 		FileIDEPythonSemantic: idePythonSemantic,
 		FileIDEKotlinGrammar:  ideKotlinGrammar, FileIDEKotlinLanguage: ideKotlinLanguage, FileIDEKotlinLicense: ideKotlinLicense,
 		FileIDETomlGrammar: ideTomlGrammar, FileIDEProguardGrammar: ideProguardGrammar,
-		FileIDESemanticExclusive: ideSemanticExclusive, FileIDETestPaths: ideTestPaths,
+		FileIDESemanticExclusive: ideSemanticExclusive, FileIDETestPaths: ideTestPaths, FileIDEMobile: ideMobile,
 	}
 }
 
@@ -240,49 +246,12 @@ const (
 		`.monaco-list:focus .selected .monaco-icon-label:not(.monaco-decoration-itemColor):after{color:inherit!important}`
 )
 
-// Telefonda IDE desktop körinişida (owner 2026-12-23: kodni telefonda review qiliş): sahifa ideViewportWidth px kenglikda
-// çiziladi va ekranga sigdirib kiçraytiriladi, barmoq bilan kattalaştirsa böladi. code-server viewport ni qurilma
-// kengligiga qotirib zoom ni öçiradi; pinch ni yana ikki narsa bloklaydi (owner 2026-12-24: "zoom işlamadi", telefonda
-// tekşirildi — har biri yolğiz yetmaydi):
-//   - CSS dagi touch-action:none (workbench, röyxat qatorlari, sash...) — hammasi pinch-zoom ga;
-//   - VS Code ning Gesture i (touch.ts): editor, röyxat va panellarda touchstart va touchmove ni preventDefault qiladi,
-//     Chrome esa boşlanişi bekor qilingan touch ketma-ketligida pinch qilmaydi. touchstart endi bekor qilinmaydi
-//     (sahifani aylantirişni touch-action, sintetik sichqonça va click ni touchend dagi preventDefault toxtatadi),
-//     ikki barmoqli touch esa VS Code ga berilmaydi — uni brauzer pinch qiladi.
-//
-// Bir barmoq bilan aylantiriş, teginiş va uzoq bosiş (menyu) VS Code ning özida qoladi. Desktop brauzer (touch yöq)
-// viewport ni hisobga olmaydi, Gesture esa umuman yaratilmaydi.
-const ideViewportWidth = 1280
-
-// ideWorkbenchJS — code-server sahifasining skripti (Gesture tuzatişi).
-const ideWorkbenchJS = "/usr/lib/code-server/lib/vscode/out/vs/code/browser/workbench/workbench.js"
-
-const (
-	ideViewportOld = `<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">`
-	ideTouchOld    = `touch-action:none`
-	ideTouchNew    = `touch-action:pinch-zoom`
-
-	ideGestureStartOld  = `onTouchStart(e){let t=Date.now();`
-	ideGestureStartNew  = `onTouchStart(e){if(e.touches.length>1){this.dispatched=!1;return}let t=Date.now();`
-	ideGestureStartPD   = `this.dispatchEvent(a)}this.dispatched&&(e.preventDefault(),e.stopPropagation(),this.dispatched=!1)}onTouchEnd(`
-	ideGestureStartNoPD = `this.dispatchEvent(a)}this.dispatched=!1}onTouchEnd(`
-	ideGestureMoveOld   = `onTouchMove(e){let t=Date.now();`
-	ideGestureMoveNew   = `onTouchMove(e){if(e.touches.length>1){this.dispatched=!1;return}let t=Date.now();`
-)
-
-var ideViewportNew = fmt.Sprintf(`<meta name="viewport" content="width=%d, user-scalable=yes">`, ideViewportWidth)
-
 // idePatch — code-server faylidagi aniq matn almaştiruvi (hamma uçraği); matn topilmasa (code-server yangilanib şakli
 // boşqa) build yiqiladi, jim ötib ketmaydi.
 type idePatch struct{ file, old, new string }
 
 var idePatches = []idePatch{
 	{ideWorkbenchCSS, ideSelectedRuleOld, ideSelectedRuleNew},
-	{ideWorkbenchHTML, ideViewportOld, ideViewportNew},
-	{ideWorkbenchCSS, ideTouchOld, ideTouchNew},
-	{ideWorkbenchJS, ideGestureStartOld, ideGestureStartNew},
-	{ideWorkbenchJS, ideGestureStartPD, ideGestureStartNoPD},
-	{ideWorkbenchJS, ideGestureMoveOld, ideGestureMoveNew},
 }
 
 // sedPattern — sed ifodasidagi matn (ajratuvçi "#"): regex maxsus belgilari qoçiriladi.
@@ -330,8 +299,9 @@ func ideStage(b *strings.Builder, langs []IDELanguage) {
 		fmt.Fprintf(b, "    echo '%s  %s' | sha256sum -c --status || curl -fsSL -o %s '%s'; \\\n", f.SHA256, c, c, f.URL())
 		fmt.Fprintf(b, "    echo '%s  %s' | sha256sum -c -; install -m 644 %s %s/%s; \\\n", f.SHA256, c, c, IDEFontsDir, f.File)
 	}
-	fmt.Fprintf(b, "    sed -i 's#workbench/workbench.css\">#&\\n\\t\\t<link rel=\"stylesheet\" href=\"{{BASE}}/_static/src/browser/media/lens-fonts/fonts.css\">#' %s; \\\n", ideWorkbenchHTML)
-	fmt.Fprintf(b, "    grep -q 'lens-fonts/fonts.css' %s; \\\n", ideWorkbenchHTML)
+	fmt.Fprintf(b, "    sed -i 's#workbench/workbench.css\">#&\\n\\t\\t<link rel=\"stylesheet\" href=\"{{BASE}}/_static/src/browser/media/lens-fonts/fonts.css\">"+
+		"\\n\\t\\t<script src=\"{{BASE}}/_static/src/browser/media/lens-fonts/mobile.js\"></script>#' %s; \\\n", ideWorkbenchHTML)
+	fmt.Fprintf(b, "    grep -q 'lens-fonts/fonts.css' %s; grep -q 'lens-fonts/mobile.js' %s; \\\n", ideWorkbenchHTML, ideWorkbenchHTML)
 	for i, p := range idePatches {
 		end := "; \\\n"
 		if i == len(idePatches)-1 {
@@ -341,6 +311,7 @@ func ideStage(b *strings.Builder, langs []IDELanguage) {
 		fmt.Fprintf(b, "    grep -qF '%s' %s%s", p.new, p.file, end)
 	}
 	fmt.Fprintf(b, "COPY --chmod=644 %s %s/fonts.css\n", FileIDEFontsCSS, IDEFontsDir)
+	fmt.Fprintf(b, "COPY --chmod=644 %s %s/mobile.js\n", FileIDEMobile, IDEFontsDir)
 	// lens kengaytmasi (va til serverlari sozlamalari) — boşqa kengaytmalar yonida; papkalar 755 (COPY --chmod yaratgan
 	// papkaga ham qöyiladi).
 	own := ideOwnDir + "/lens.lens-ide"
@@ -370,9 +341,9 @@ func bundleFinal(b *strings.Builder, langs []IDELanguage) {
 	b.WriteString("COPY --from=lens-ide /opt/lens-start /start\n")
 }
 
-// idePatchedFiles — yamalgan code-server fayllari (idePatches tartibida, takrorsiz).
+// idePatchedFiles — yamalgan code-server fayllari: sahifa (şrift va mobile.js ulanadi) va idePatches dagilar (takrorsiz).
 func idePatchedFiles() []string {
-	var files []string
+	files := []string{ideWorkbenchHTML}
 	for _, p := range idePatches {
 		if !slices.Contains(files, p.file) {
 			files = append(files, p.file)

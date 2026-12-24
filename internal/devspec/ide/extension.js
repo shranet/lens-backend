@@ -4,7 +4,8 @@
 //    Status bar dagi "Özgarişlar (N)" tugmasi oynani oçadi/yopadi; diff da — oldingi/keyingi özgargan fayl.
 //    Sarlavhadagi köz tugmasi test fayllarni yaşiradi (test-paths.js): yaşirilgan, lekin belgilangan test ham
 //    commit ga kiradi — commit oynasi sarlavhasida soni körinadi.
-// 2) "Mobil rejim" — telefon ekraniga mos sozlamalar (status bar tugmasi); qayta bosilsa oldingi qiymatlar qaytadi.
+// 2) Telefon rejimi — sahifa kengligidan özi tanlanadi (mobile.js); editor sarlavhasida qator öraş va diff körinişi
+//    tugmalari.
 // 3) Go semantik ranglari GoLand dagidek: paket, konstanta, qabul qiluvçi, izohdagi nom (go-packages.js).
 // 4) Diff ranglari GoLand dagidek: özgargan qator va sözlar kök (diff-colors.js).
 // 5) Explorer dagi "Android" körinişi (Android Studio dagidek) va Java/Kotlin semantik ranglari (android-view.js,
@@ -33,45 +34,32 @@ const REFRESH_DELAY_MS = 200;
 // HIDE_TESTS_KEY — "testlarni yaşiriş" holati globalState da (brauzerda): telefon va kompyuterda alohida.
 const HIDE_TESTS_KEY = 'lens.changes.hideTests';
 
-// MOBILE — telefon uçun sozlamalar. Sozlamalar konteyner user ida (telefon va kompyuter uçun bitta), extension
-// globalState esa brauzerda — şuning uçun holat sozlamalarning özidan aniqlanadi, oldingi qiymatlar — konteynerdagi
-// faylda (globalStorageUri, server tomonda).
-// Activity bar çapda qoladi: tepada (yon panel içida) bölsa, panel yopilganda ikonkalar ham yöqolardi.
-// Diff da qator öralmaydi va şrift kiçik — ekranga köproq kod siğadi.
-const MOBILE = {
-  'workbench.activityBar.location': 'default',
-  'workbench.editor.showTabs': 'single',
-  'workbench.layoutControl.enabled': false,
-  'window.menuBarVisibility': 'compact',
-  'breadcrumbs.enabled': false,
-  'editor.wordWrap': 'on',
-  'editor.folding': false,
-  'editor.glyphMargin': false,
-  'editor.stickyScroll.enabled': false,
-  'editor.fontSize': 12,
-  'editor.hover.delay': 1500,
-  'diffEditor.wordWrap': 'off',
-  'diffEditor.renderSideBySide': false,
-  'diffEditor.renderMarginRevertIcon': false,
-  'scm.defaultViewMode': 'list',
-};
-// LEGACY_MOBILE — mobil rejimning oldingi versiyasi qiymatlari: "oldingi qiymat" sifatida saqlanmaydi (öçirilganda
-// standartga qaytadi).
-const LEGACY_MOBILE = { 'workbench.activityBar.location': 'top', 'editor.fontSize': 14, 'diffEditor.wordWrap': 'on' };
-const MOBILE_PREVIOUS_FILE = 'mobile-previous.json';
+// Telefon rejimi sahifa kengligidan özi tanlanadi (mobile.js: sozlamalar brauzerdagi standart qiymat, lens.mobile).
+// MANUAL_MOBILE_KEYS — oldingi qöl bilan yoqiladigan mobil rejim user sozlamalariga (telefon va kompyuter uçun bitta)
+// yozgan kalitlar; MANUAL_MOBILE_FILE — u saqlagan oldingi qiymatlar: fayl bor bölsa, ular bir marta qaytariladi.
+const MANUAL_MOBILE_KEYS = [
+  'workbench.activityBar.location', 'workbench.editor.showTabs', 'workbench.layoutControl.enabled', 'window.menuBarVisibility',
+  'breadcrumbs.enabled', 'editor.wordWrap', 'editor.folding', 'editor.glyphMargin', 'editor.stickyScroll.enabled',
+  'editor.fontSize', 'editor.hover.delay', 'diffEditor.wordWrap', 'diffEditor.renderSideBySide',
+  'diffEditor.renderMarginRevertIcon', 'scm.defaultViewMode',
+];
+const MANUAL_MOBILE_FILE = 'mobile-previous.json';
+
+function isMobile() {
+  return vscode.workspace.getConfiguration('lens').get('mobile', false);
+}
 
 async function activate(context) {
   const changes = new ChangesProvider(context.globalState);
   const view = vscode.window.createTreeView('lens.changes', { treeDataProvider: changes, manageCheckboxStateManually: true });
   changes.view = view;
-  const mobile = new MobileMode(context);
   context.subscriptions.push(
     view,
     view.onDidChangeCheckboxState((e) => changes.setChecked(e.items)),
     vscode.commands.registerCommand('lens.changes.refresh', () => changes.refresh()),
-    vscode.commands.registerCommand('lens.changes.open', (f) => openDiff(changes, f, mobile.on)),
-    vscode.commands.registerCommand('lens.changes.next', () => openSibling(changes, 1, mobile.on)),
-    vscode.commands.registerCommand('lens.changes.previous', () => openSibling(changes, -1, mobile.on)),
+    vscode.commands.registerCommand('lens.changes.open', (f) => openDiff(changes, f)),
+    vscode.commands.registerCommand('lens.changes.next', () => openSibling(changes, 1)),
+    vscode.commands.registerCommand('lens.changes.previous', () => openSibling(changes, -1)),
     vscode.commands.registerCommand('lens.changes.toggleView', () => toggleView(view)),
     vscode.commands.registerCommand('lens.changes.hideTests', () => changes.setHideTests(true)),
     vscode.commands.registerCommand('lens.changes.showTests', () => changes.setHideTests(false)),
@@ -81,11 +69,12 @@ async function activate(context) {
     vscode.commands.registerCommand('lens.changes.commit', (r) => commit(changes, r)),
     // Git Log — VS Code ning öz grafigi (daraxt; webview siz — http da ham işlaydi).
     vscode.commands.registerCommand('lens.changes.log', () => vscode.commands.executeCommand('workbench.scm.history.focus')),
-    // Kutilmaydi: tugma darhol javob beradi, sozlamalar fonda yoziladi.
-    vscode.commands.registerCommand('lens.mobile.toggle', () => {
-      mobile.toggle();
-    }),
-    mobile,
+    // Editor sarlavhasidagi tugmalar: qator öraş — faqat şu fayl uçun (VS Code ning öz buyruği, saqlanmaydi);
+    // diff körinişi — VS Code ning sozlamasi (diffEditor.renderSideBySide).
+    vscode.commands.registerCommand('lens.editor.wrap', () => vscode.commands.executeCommand('editor.action.toggleWordWrap')),
+    vscode.commands.registerCommand('lens.editor.unwrap', () => vscode.commands.executeCommand('editor.action.toggleWordWrap')),
+    vscode.commands.registerCommand('lens.diff.inline', () => vscode.commands.executeCommand('diffEditor.setViewMode.inline')),
+    vscode.commands.registerCommand('lens.diff.sideBySide', () => vscode.commands.executeCommand('diffEditor.setViewMode.sideBySide')),
     changes.statusItem,
     goPackages.register(),
     diffColors.register(),
@@ -93,8 +82,11 @@ async function activate(context) {
     androidSemantic.register(),
     pythonSemantic.register(),
   );
-  if (mobile.on) {
-    vscode.commands.executeCommand('workbench.view.extension.lens-commit'); // telefonda birinçi ekran — özgarişlar
+  restoreManualMobile(context).catch(() => undefined);
+  if (isMobile()) {
+    // Telefonda birinçi ekran — özgarişlar; öng panel (chat) yopiladi (oldin oçilgan bölsa ham — holati brauzerda).
+    vscode.commands.executeCommand('workbench.action.closeAuxiliaryBar');
+    vscode.commands.executeCommand('workbench.view.extension.lens-commit');
   }
   // Restricted Mode da git öçiq: papkaga işonilgaç git kengaytmasi biroz keyin yoqiladi (extensions.onDidChange) —
   // şunda ulanadi (oyna qayta yuklanmaydi).
@@ -290,34 +282,38 @@ function repoName(repo) {
   return rel || path.basename(repo.rootUri.fsPath);
 }
 
-// openDiff — JetBrains kabi: çapda HEAD, öngda işçi nusxa (index alohida körsatilmaydi). Mobil rejimda yon panel
+// openDiff — JetBrains kabi: çapda HEAD, öngda işçi nusxa (index alohida körsatilmaydi). Telefon rejimida yon panel
 // yopiladi — diff butun ekranda; röyxatga qaytiş — Commit ikonkasi.
-async function openDiff(changes, f, mobile) {
+async function openDiff(changes, f) {
   const api = changes.api;
   changes.current = f.uri.fsPath;
   const name = path.basename(f.uri.fsPath);
   const head = api.toGitUri(f.originalUri || f.uri, 'HEAD');
+  // Telefonda editor fokus olmaydi — aks holda ekran klaviaturasi çiqib, diff ning yarmini yopardi.
+  const show = { preserveFocus: isMobile() };
   if (f.added) {
-    await vscode.commands.executeCommand('vscode.open', f.uri);
+    await vscode.commands.executeCommand('vscode.open', f.uri, show);
   } else if (f.deleted) {
-    await vscode.commands.executeCommand('vscode.open', head);
+    await vscode.commands.executeCommand('vscode.open', head, show);
   } else {
-    await vscode.commands.executeCommand('vscode.diff', head, f.uri, `${name} (HEAD ↔ işçi nusxa)`);
+    await vscode.commands.executeCommand('vscode.diff', head, f.uri, `${name} (HEAD ↔ işçi nusxa)`, show);
   }
-  if (mobile) {
+  if (isMobile()) {
+    // Yon panel yopilganda fokus editorga ötadi — ekran klaviaturasi çiqmasligi uçun activity bar ga olinadi.
     await vscode.commands.executeCommand('workbench.action.closeSidebar');
+    await vscode.commands.executeCommand('workbench.action.focusActivityBar');
   }
 }
 
 // openSibling — JetBrains diff dagi "keyingi/oldingi fayl" (oxiridan boşiga aylanadi).
-function openSibling(changes, step, mobile) {
+function openSibling(changes, step) {
   const files = changes.allFiles();
   if (files.length === 0) {
     return;
   }
   const i = files.findIndex((f) => f.uri.fsPath === changes.current);
   const next = i < 0 ? (step > 0 ? 0 : files.length - 1) : (i + step + files.length) % files.length;
-  return openDiff(changes, files[next], mobile);
+  return openDiff(changes, files[next]);
 }
 
 // toggleView — Commit oynasi körinib turgan bölsa yon panel yopiladi, aks holda oyna oçiladi.
@@ -400,100 +396,20 @@ function gitReason(err) {
   return code ? `${text} (${code})` : text;
 }
 
-// --- Mobil rejim ----------------------------------------------------------------------------------------------------
+// --- Oldingi mobil rejim ------------------------------------------------------------------------------------------
 
-// MobileMode — holat sozlamalarning özidan (hamma mobil sozlama user darajasida mobil qiymatda); tugma darhol
-// javob beradi (aylanuvçi belgi), sozlamalar fonda parallel yoziladi, yozilayotganda qayta bosiş e'tiborga olinmaydi.
-class MobileMode {
-  constructor(context) {
-    this.context = context;
-    this.busy = false;
-    this.item = vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 1000);
-    this.item.command = 'lens.mobile.toggle';
-    this.on = this.read();
-    this.show();
-    this.sub = vscode.workspace.onDidChangeConfiguration((e) => {
-      if (!this.busy && Object.keys(MOBILE).some((key) => e.affectsConfiguration(key))) {
-        this.on = this.read(); // boşqa qurilmada almaştirilgan bölsa ham
-        this.show();
-      }
-    });
+// restoreManualMobile — qöl bilan yoqilgan eski mobil rejim qoldirgan user sozlamalari oldingi qiymatlariga qaytadi
+// (aks holda ular kompyuterda ham amal qilardi va kenglikka qarab tanlangan standartlarni bosib ketardi).
+async function restoreManualMobile(context) {
+  const file = vscode.Uri.joinPath(context.globalStorageUri, MANUAL_MOBILE_FILE);
+  const raw = await vscode.workspace.fs.readFile(file).then((data) => data, () => undefined);
+  if (raw === undefined) {
+    return;
   }
-
-  read() {
-    const conf = vscode.workspace.getConfiguration();
-    return Object.keys(MOBILE).every((key) => {
-      const v = conf.inspect(key);
-      return v !== undefined && v.globalValue === MOBILE[key];
-    });
-  }
-
-  show() {
-    vscode.commands.executeCommand('setContext', 'lens.mobile', this.on);
-    if (this.busy) {
-      this.item.text = this.on ? '$(sync~spin) Mobil' : '$(sync~spin)';
-      this.item.tooltip = 'Mobil rejim almaştirilmoqda…';
-    } else {
-      this.item.text = this.on ? '$(device-mobile) Mobil' : '$(device-desktop)';
-      this.item.tooltip = this.on ? "Mobil rejim yoqilgan — bosing: öçiriş" : 'Mobil rejim (telefon ekrani uçun)';
-    }
-    this.item.show();
-  }
-
-  async toggle() {
-    if (this.busy) {
-      return;
-    }
-    this.busy = true;
-    this.on = !this.on;
-    this.show();
-    if (this.on) {
-      vscode.commands.executeCommand('workbench.view.extension.lens-commit');
-    }
-    try {
-      await (this.on ? this.enable() : this.disable());
-    } catch (err) {
-      this.on = this.read();
-      vscode.window.showErrorMessage(`Mobil rejim almaşmadi: ${err.message || err}`);
-    } finally {
-      this.busy = false;
-      this.show();
-    }
-  }
-
-  async enable() {
-    const conf = vscode.workspace.getConfiguration();
-    const saved = {};
-    for (const key of Object.keys(MOBILE)) {
-      const v = conf.inspect(key);
-      const value = v ? v.globalValue : undefined;
-      saved[key] = value === MOBILE[key] || value === LEGACY_MOBILE[key] ? undefined : value;
-    }
-    await vscode.workspace.fs.createDirectory(this.context.globalStorageUri);
-    await vscode.workspace.fs.writeFile(this.file(), Buffer.from(JSON.stringify(saved)));
-    await this.write(MOBILE);
-  }
-
-  async disable() {
-    // Oldingi qiymatlar fayli yöq bölsa (boşqa versiyada yoqilgan) — mobil qiymatlar olib taşlanadi (standartga).
-    const previous = await vscode.workspace.fs.readFile(this.file()).then((raw) => JSON.parse(Buffer.from(raw).toString()), () => ({}));
-    await this.write(previous);
-    await vscode.workspace.fs.delete(this.file()).then(undefined, () => undefined);
-  }
-
-  write(values) {
-    const conf = vscode.workspace.getConfiguration();
-    return Promise.all(Object.keys(MOBILE).map((key) => conf.update(key, values[key], vscode.ConfigurationTarget.Global)));
-  }
-
-  file() {
-    return vscode.Uri.joinPath(this.context.globalStorageUri, MOBILE_PREVIOUS_FILE);
-  }
-
-  dispose() {
-    this.sub.dispose();
-    this.item.dispose();
-  }
+  const previous = JSON.parse(Buffer.from(raw).toString());
+  const conf = vscode.workspace.getConfiguration();
+  await Promise.all(MANUAL_MOBILE_KEYS.map((key) => conf.update(key, previous[key], vscode.ConfigurationTarget.Global)));
+  await vscode.workspace.fs.delete(file);
 }
 
 function deactivate() {}
