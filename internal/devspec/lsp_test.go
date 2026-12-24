@@ -208,20 +208,23 @@ func TestIDEExplorerGitColors(t *testing.T) {
 func TestIDEPatches(t *testing.T) {
 	d := IDEBundleFiles(lspConfig("debian:13.2"))[FileDockerfile]
 	for _, p := range idePatches {
-		if !strings.Contains(d, "sed -i 's#"+sedPattern(p.old)+"#"+p.new+"#' "+p.file+"; \\\n") ||
+		if !strings.Contains(d, "sed -i 's#"+sedPattern(p.old)+"#"+p.new+"#g' "+p.file+"; \\\n") ||
 			!strings.Contains(d, "grep -qF '"+p.new+"' "+p.file) {
 			t.Errorf("%s: tuzatiş yöq", p.new)
 		}
-		for _, s := range []string{p.old, p.new} {
-			if strings.ContainsAny(s, "#'&\\") {
-				t.Errorf("%q: sed ajratuvçisi, qöştirnoq yoki & matn içida", s)
-			}
+		if strings.ContainsAny(p.old, "#'\\") || strings.ContainsAny(p.new, "#'&\\") {
+			t.Errorf("%q: sed ajratuvçisi, qöştirnoq yoki almaştiruvda & bor", p.new)
 		}
 	}
 	// Telefon: desktop kengligi, zoom ruxsat (owner 2026-12-23).
 	if !strings.Contains(ideViewportNew, "width=1280") || strings.Contains(ideViewportNew, "user-scalable=no") ||
-		!strings.Contains(ideTouchNew, "pinch-zoom") {
+		ideTouchOld != "touch-action:none" || ideTouchNew != "touch-action:pinch-zoom" {
 		t.Error("viewport yoki touch-action")
+	}
+	// Pinch: touchstart bekor qilinmaydi, ikki barmoqli touch VS Code ga berilmaydi (owner 2026-12-24, telefonda tekşirildi).
+	if strings.Contains(ideGestureStartNoPD, "preventDefault") || !strings.Contains(ideGestureStartPD, "preventDefault") ||
+		!strings.Contains(ideGestureStartNew, "e.touches.length>1") || !strings.Contains(ideGestureMoveNew, "e.touches.length>1") {
+		t.Error("Gesture tuzatişi")
 	}
 }
 

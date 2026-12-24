@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"encoding/hex"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -241,26 +242,47 @@ const (
 
 // Telefonda IDE desktop körinişida (owner 2026-12-23: kodni telefonda review qiliş): sahifa ideViewportWidth px kenglikda
 // çiziladi va ekranga sigdirib kiçraytiriladi, barmoq bilan kattalaştirsa böladi. code-server viewport ni qurilma
-// kengligiga qotirib zoom ni öçiradi, workbench esa touch-action:none bilan pinch ni ham bloklaydi — ikkalasi
-// almaştiriladi (bir barmoq bilan aylantiriş VS Code ning özida qoladi). Desktop brauzer viewport ni hisobga olmaydi.
+// kengligiga qotirib zoom ni öçiradi; pinch ni yana ikki narsa bloklaydi (owner 2026-12-24: "zoom işlamadi", telefonda
+// tekşirildi — har biri yolğiz yetmaydi):
+//   - CSS dagi touch-action:none (workbench, röyxat qatorlari, sash...) — hammasi pinch-zoom ga;
+//   - VS Code ning Gesture i (touch.ts): editor, röyxat va panellarda touchstart va touchmove ni preventDefault qiladi,
+//     Chrome esa boşlanişi bekor qilingan touch ketma-ketligida pinch qilmaydi. touchstart endi bekor qilinmaydi
+//     (sahifani aylantirişni touch-action, sintetik sichqonça va click ni touchend dagi preventDefault toxtatadi),
+//     ikki barmoqli touch esa VS Code ga berilmaydi — uni brauzer pinch qiladi.
+//
+// Bir barmoq bilan aylantiriş, teginiş va uzoq bosiş (menyu) VS Code ning özida qoladi. Desktop brauzer (touch yöq)
+// viewport ni hisobga olmaydi, Gesture esa umuman yaratilmaydi.
 const ideViewportWidth = 1280
+
+// ideWorkbenchJS — code-server sahifasining skripti (Gesture tuzatişi).
+const ideWorkbenchJS = "/usr/lib/code-server/lib/vscode/out/vs/code/browser/workbench/workbench.js"
 
 const (
 	ideViewportOld = `<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no">`
-	ideTouchOld    = `.monaco-workbench.web{touch-action:none;`
-	ideTouchNew    = `.monaco-workbench.web{touch-action:pinch-zoom;`
+	ideTouchOld    = `touch-action:none`
+	ideTouchNew    = `touch-action:pinch-zoom`
+
+	ideGestureStartOld  = `onTouchStart(e){let t=Date.now();`
+	ideGestureStartNew  = `onTouchStart(e){if(e.touches.length>1){this.dispatched=!1;return}let t=Date.now();`
+	ideGestureStartPD   = `this.dispatchEvent(a)}this.dispatched&&(e.preventDefault(),e.stopPropagation(),this.dispatched=!1)}onTouchEnd(`
+	ideGestureStartNoPD = `this.dispatchEvent(a)}this.dispatched=!1}onTouchEnd(`
+	ideGestureMoveOld   = `onTouchMove(e){let t=Date.now();`
+	ideGestureMoveNew   = `onTouchMove(e){if(e.touches.length>1){this.dispatched=!1;return}let t=Date.now();`
 )
 
 var ideViewportNew = fmt.Sprintf(`<meta name="viewport" content="width=%d, user-scalable=yes">`, ideViewportWidth)
 
-// idePatch — code-server faylidagi aniq matn almaştiruvi; matn topilmasa (code-server yangilanib şakli boşqa) build
-// yiqiladi, jim ötib ketmaydi.
+// idePatch — code-server faylidagi aniq matn almaştiruvi (hamma uçraği); matn topilmasa (code-server yangilanib şakli
+// boşqa) build yiqiladi, jim ötib ketmaydi.
 type idePatch struct{ file, old, new string }
 
 var idePatches = []idePatch{
 	{ideWorkbenchCSS, ideSelectedRuleOld, ideSelectedRuleNew},
 	{ideWorkbenchHTML, ideViewportOld, ideViewportNew},
 	{ideWorkbenchCSS, ideTouchOld, ideTouchNew},
+	{ideWorkbenchJS, ideGestureStartOld, ideGestureStartNew},
+	{ideWorkbenchJS, ideGestureStartPD, ideGestureStartNoPD},
+	{ideWorkbenchJS, ideGestureMoveOld, ideGestureMoveNew},
 }
 
 // sedPattern — sed ifodasidagi matn (ajratuvçi "#"): regex maxsus belgilari qoçiriladi.
@@ -315,7 +337,7 @@ func ideStage(b *strings.Builder, langs []IDELanguage) {
 		if i == len(idePatches)-1 {
 			end = "\n"
 		}
-		fmt.Fprintf(b, "    sed -i 's#%s#%s#' %s; \\\n", sedPattern(p.old), p.new, p.file)
+		fmt.Fprintf(b, "    sed -i 's#%s#%s#g' %s; \\\n", sedPattern(p.old), p.new, p.file)
 		fmt.Fprintf(b, "    grep -qF '%s' %s%s", p.new, p.file, end)
 	}
 	fmt.Fprintf(b, "COPY --chmod=644 %s %s/fonts.css\n", FileIDEFontsCSS, IDEFontsDir)
@@ -341,11 +363,22 @@ func bundleFinal(b *strings.Builder, langs []IDELanguage) {
 	fmt.Fprintf(b, "COPY --from=lens-ide %s/ /code-server/lib/vscode/extensions/\n", ideExtDir)
 	lspFinal(b, langs)
 	fmt.Fprintf(b, "COPY --from=lens-ide %s/ /code-server/lib/vscode/extensions/\n", ideOwnDir)
-	for _, f := range []string{ideWorkbenchHTML, ideWorkbenchCSS} {
+	for _, f := range idePatchedFiles() {
 		fmt.Fprintf(b, "COPY --from=lens-ide %s /code-server%s\n", f, strings.TrimPrefix(f, codeServerDir))
 	}
 	fmt.Fprintf(b, "COPY --from=lens-ide %s/ /code-server%s/\n", IDEFontsDir, strings.TrimPrefix(IDEFontsDir, codeServerDir))
 	b.WriteString("COPY --from=lens-ide /opt/lens-start /start\n")
+}
+
+// idePatchedFiles — yamalgan code-server fayllari (idePatches tartibida, takrorsiz).
+func idePatchedFiles() []string {
+	var files []string
+	for _, p := range idePatches {
+		if !slices.Contains(files, p.file) {
+			files = append(files, p.file)
+		}
+	}
+	return files
 }
 
 // IDEMountDir — konteynerdagi IDE töplami (faqat öqiş): code-server, kengaytmalar, til serverlari, start.
