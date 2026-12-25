@@ -104,7 +104,7 @@ Keyin: skriptlarni köçiriş («Skriptlar», `cmd_graylog_read.sh` yangi), pane
 
 Panel «Fayllar» tabi va MCP `files_list`, `file_read`, `file_upload_link`, `file_save`. Arxitektura va qoidalar —
 `../lens-docs/README.md` «Fayllar». Saqlaş joyi — `SLENS_FILES` (standart `/srv/data/slens-files`, HDD), har proyekt
-öz papkasida; `files` servisi tarmoqsiz va faqat şu papkani köradi. Çeklovlar `.env` da: `FILES_MAX_FILE_MB` (100),
+öz papkasida; `files` servisi tarmoqsiz va faqat şu papkani köradi. Çeklovlar `.env` da: `FILES_MAX_FILE_MB` (1024),
 `FILES_MAX_PROJECT_GB` (5). Zaxira nusxaga kirmaydi (`slens-backup` faqat baza): kerak bölsa papkani alohida nusxalang.
 
 **claude user öqiy oladi (guruh, faqat öqiş).** Papka `shranet:claude-projects`, `2750` (setgid): files servisi

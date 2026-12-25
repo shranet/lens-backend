@@ -81,7 +81,7 @@ services:
     environment:
       FILES_DIR: /data
       FILES_SOCKET: /run/slens-files/files.sock
-      FILES_MAX_FILE_MB: ${FILES_MAX_FILE_MB:-100}
+      FILES_MAX_FILE_MB: ${FILES_MAX_FILE_MB:-1024}
       FILES_MAX_PROJECT_GB: ${FILES_MAX_PROJECT_GB:-5}
     volumes:
       - files-sock:/run/slens-files

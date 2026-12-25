@@ -22,7 +22,7 @@ func env(k, def string) string {
 
 func main() {
 	log := slog.New(slog.NewTextHandler(os.Stdout, nil))
-	maxFile, err1 := strconv.ParseInt(env("FILES_MAX_FILE_MB", "100"), 10, 64)
+	maxFile, err1 := strconv.ParseInt(env("FILES_MAX_FILE_MB", "1024"), 10, 64)
 	maxProject, err2 := strconv.ParseInt(env("FILES_MAX_PROJECT_GB", "5"), 10, 64)
 	if err1 != nil || err2 != nil || maxFile < 1 || maxProject < 1 {
 		log.Error("FILES_MAX_FILE_MB / FILES_MAX_PROJECT_GB yaroqsiz")
