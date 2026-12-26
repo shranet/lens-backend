@@ -201,3 +201,21 @@ func (c *Client) PythonLog(ctx context.Context, req PythonLogRequest) (PythonLog
 func (c *Client) PythonKill(ctx context.Context, id string) error {
 	return c.do(ctx, http.MethodPost, "/v1/python/kill", PythonJobRequest{ID: id}, nil)
 }
+
+// GitChanges — commit qilinmagan özgarişlar va oxirgi commitlar.
+func (c *Client) GitChanges(ctx context.Context, req GitChangesRequest) (GitChanges, error) {
+	var r GitChanges
+	return r, c.do(ctx, http.MethodPost, "/v1/git/changes", req, &r)
+}
+
+// GitCommit — commit fayllari.
+func (c *Client) GitCommit(ctx context.Context, req GitCommitRequest) (GitCommitFiles, error) {
+	var r GitCommitFiles
+	return r, c.do(ctx, http.MethodPost, "/v1/git/commit", req, &r)
+}
+
+// GitFile — bitta faylning ikki tomoni.
+func (c *Client) GitFile(ctx context.Context, req GitFileRequest) (GitFileContent, error) {
+	var r GitFileContent
+	return r, c.do(ctx, http.MethodPost, "/v1/git/file", req, &r)
+}

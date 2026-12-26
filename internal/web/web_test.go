@@ -189,6 +189,14 @@ func (f *fakeAgent) serve(t *testing.T) string {
 		}
 		js(w, agentapi.CheckResult{OK: true, Output: "host: shop\n"})
 	})
+	mux.HandleFunc("POST /v1/git/changes", func(w http.ResponseWriter, r *http.Request) {
+		js(w, agentapi.GitChanges{Repos: []agentapi.GitRepo{{Name: "shop-backend", Files: []agentapi.GitFile{{Path: "main.go", Status: agentapi.GitModified}}}}})
+	})
+	mux.HandleFunc("POST /v1/git/file", func(w http.ResponseWriter, r *http.Request) {
+		var req agentapi.GitFileRequest
+		_ = json.NewDecoder(r.Body).Decode(&req)
+		js(w, agentapi.GitFileContent{GitFile: agentapi.GitFile{Path: req.Path}, New: req.Folder + "/" + req.Repo + "/" + req.Path})
+	})
 	mux.HandleFunc("GET /v1/scripts", func(w http.ResponseWriter, r *http.Request) {
 		js(w, agentapi.Scripts{Dir: "/scripts", Files: []agentapi.ScriptFile{{Name: "base.sh", Role: "Umumiy", Status: agentapi.ScriptOK},
 			{Name: "pg.sh", Role: "PostgreSQL", Status: agentapi.ScriptDiffers, Diff: "--- namuna/pg.sh\n"}}})

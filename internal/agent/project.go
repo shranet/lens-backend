@@ -122,17 +122,21 @@ func readConfAny(ctx context.Context, repo, rel, file string) agentapi.Conf {
 // errNotInGit — fayl HEAD da yöq.
 var errNotInGit = errors.New("fayl commit qilinmagan")
 
-// gitArgs — proyekt repolari claude (AI) niki: ularning .git/config i agent içida dastur işga tuşira olmasin
-// (fsmonitor, hook). Faqat plumbing buyruqlari (cat-file, ls-tree) — filtr/textconv işlatmaydi.
-func gitArgs(repo string, args ...string) []string {
-	return append([]string{"-C", repo, "-c", "safe.directory=*", "-c", "core.fsmonitor=false", "-c", "core.hooksPath=/dev/null"}, args...)
+// gitCmd — proyekt repolari claude (AI) niki: ularning .git/config i agent içida dastur işga tuşira olmasin
+// (fsmonitor, hook, yetişmagan obyektni masofadan oliş — ext:: transport). Faqat plumbing buyruqlari (cat-file, ls-tree) —
+// filtr/textconv işlatmaydi.
+func gitCmd(ctx context.Context, repo string, args ...string) *exec.Cmd {
+	cmd := exec.CommandContext(ctx, "git", append([]string{"-C", repo, "-c", "safe.directory=*", "-c", "core.fsmonitor=false",
+		"-c", "core.hooksPath=/dev/null"}, args...)...)
+	cmd.Env = append(os.Environ(), "GIT_NO_LAZY_FETCH=1", "GIT_ALLOW_PROTOCOL=none")
+	return cmd
 }
 
 // gitShow — repo HEAD dagi fayl matni (git cat-file blob: textconv va filtrlar yöq).
 func gitShow(ctx context.Context, repo, file string) (string, error) {
 	ctx, cancel := context.WithTimeout(ctx, gitTimeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "git", gitArgs(repo, "cat-file", "-s", "HEAD:"+file)...)
+	cmd := gitCmd(ctx, repo, "cat-file", "-s", "HEAD:"+file)
 	out, err := cmd.Output()
 	if err != nil {
 		return "", errNotInGit
@@ -140,7 +144,7 @@ func gitShow(ctx context.Context, repo, file string) (string, error) {
 	if n, _ := strconv.Atoi(strings.TrimSpace(string(out))); n > readconf.MaxSize {
 		return "", fmt.Errorf("%s: fayl juda katta", file)
 	}
-	cmd = exec.CommandContext(ctx, "git", gitArgs(repo, "cat-file", "blob", "HEAD:"+file)...)
+	cmd = gitCmd(ctx, repo, "cat-file", "blob", "HEAD:"+file)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
 	out, err = cmd.Output()
@@ -254,7 +258,7 @@ func (a *Agent) loadDevbox(ctx context.Context, p *project) {
 func gitListRoot(ctx context.Context, repo string) []string {
 	ctx, cancel := context.WithTimeout(ctx, gitTimeout)
 	defer cancel()
-	out, err := exec.CommandContext(ctx, "git", gitArgs(repo, "ls-tree", "--name-only", "HEAD")...).Output()
+	out, err := gitCmd(ctx, repo, "ls-tree", "--name-only", "HEAD").Output()
 	if err != nil {
 		return nil
 	}

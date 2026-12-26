@@ -403,3 +403,78 @@ type PythonResult struct {
 	Rows       int    `json:"rows"`
 	DurationMS int64  `json:"duration_ms"`
 }
+
+// GitChangesRequest — hamma repolarning commit qilinmagan özgarişlari va oxirgi commitlari.
+type GitChangesRequest struct {
+	Folder string `json:"folder"`
+}
+
+// GitCommitRequest — bitta commit fayllari (birinçi ota-commitga nisbatan).
+type GitCommitRequest struct {
+	Folder string `json:"folder"`
+	Repo   string `json:"repo"`
+	Commit string `json:"commit"`
+}
+
+// GitFileRequest — bitta fayl: Commit böş — HEAD va işçi nusxa. Path va OldPath — röyxatdagi juftlik.
+type GitFileRequest struct {
+	Folder  string `json:"folder"`
+	Repo    string `json:"repo"`
+	Commit  string `json:"commit"`
+	Path    string `json:"path"`
+	OldPath string `json:"old_path"`
+}
+
+// Fayl holati (GitFile.Status).
+const (
+	GitAdded    = "A"
+	GitModified = "M"
+	GitDeleted  = "D"
+	GitRenamed  = "R"
+)
+
+// GitFile — özgargan fayl. Path — repo ildiziga nisbatan; Hidden — sir (mazmuni berilmaydi).
+type GitFile struct {
+	Path    string `json:"path"`
+	OldPath string `json:"old_path,omitempty"`
+	Status  string `json:"status"`
+	Add     int    `json:"add"`
+	Del     int    `json:"del"`
+	Binary  bool   `json:"binary,omitempty"`
+	Hidden  bool   `json:"hidden,omitempty"`
+}
+
+type GitCommit struct {
+	SHA     string `json:"sha"`
+	Author  string `json:"author"`
+	Time    int64  `json:"time"`
+	Subject string `json:"subject"`
+}
+
+// GitRepo — Name "." bölsa papkaning özi repo. Error — git öqilmadi (qolgan repolar körsatiladi).
+type GitRepo struct {
+	Name      string      `json:"name"`
+	Branch    string      `json:"branch"`
+	Head      string      `json:"head"`
+	Files     []GitFile   `json:"files"`
+	Commits   []GitCommit `json:"commits"`
+	Truncated bool        `json:"truncated,omitempty"`
+	Error     string      `json:"error,omitempty"`
+}
+
+type GitChanges struct {
+	Repos []GitRepo `json:"repos"`
+}
+
+type GitCommitFiles struct {
+	Files     []GitFile `json:"files"`
+	Truncated bool      `json:"truncated,omitempty"`
+}
+
+// GitFileContent — ikki tomon matni (Binary, Hidden, TooLarge bölsa — böş).
+type GitFileContent struct {
+	GitFile
+	Old      string `json:"old"`
+	New      string `json:"new"`
+	TooLarge bool   `json:"too_large,omitempty"`
+}

@@ -124,7 +124,7 @@ func (a *Agent) handleAsk(ctx context.Context, req agentapi.AskRequest) (agentap
 	if err != nil {
 		return agentapi.AskResult{}, a.internal("tahlil nusxasi", err)
 	}
-	if err := a.ensureAnalystImage(ctx); err != nil {
+	if err := a.ensureToolImage(ctx, analyst.Image(), "analyst-", askLabel, analyst.BuildFiles()); err != nil {
 		return agentapi.AskResult{}, a.internal("tahlilçi image", err)
 	}
 	lock.RLock()
@@ -176,9 +176,8 @@ func (a *Agent) runAnalyst(ctx context.Context, folder, question string) ([]byte
 	return stdout.Bytes(), err
 }
 
-// ensureAnalystImage — image yöq bölsa yiğiladi (birinçi savol biroz uzoq).
-func (a *Agent) ensureAnalystImage(ctx context.Context) error {
-	image := analyst.Image()
+// ensureToolImage — image yöq bölsa files dan yiğiladi (birinçi sörov biroz uzoq).
+func (a *Agent) ensureToolImage(ctx context.Context, image, prefix, label string, files map[string]string) error {
 	if _, err := a.dockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
 		return nil
 	}
@@ -187,13 +186,13 @@ func (a *Agent) ensureAnalystImage(ctx context.Context) error {
 	if _, err := a.dockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
 		return nil
 	}
-	dir, err := writeContext(filepath.Join(a.cfg.StateDir, "build"), "analyst-", analyst.BuildFiles())
+	dir, err := writeContext(filepath.Join(a.cfg.StateDir, "build"), prefix, files)
 	if err != nil {
 		return err
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	var out bytes.Buffer
-	if err := a.docker(ctx, &limitWriter{buf: &out, left: 64 << 10}, "build", "-q", "-t", image, "--label", askLabel+".image=1", dir); err != nil {
+	if err := a.docker(ctx, &limitWriter{buf: &out, left: 64 << 10}, "build", "-q", "-t", image, "--label", label+".image=1", dir); err != nil {
 		return errors.New(tail(out.String(), 500))
 	}
 	return nil

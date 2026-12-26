@@ -75,7 +75,7 @@ func (a *Agent) pyStart(ctx context.Context, req agentapi.PythonRequest) (agenta
 	default:
 		return agentapi.PythonStarted{}, failure(agentapi.CodeBusy, "Python işlari band — biroz kuting.")
 	}
-	if err := a.ensurePythonImage(ctx); err != nil {
+	if err := a.ensureToolImage(ctx, pyrun.Image(), "python-", pyLabel, pyrun.BuildFiles()); err != nil {
 		<-sem
 		return agentapi.PythonStarted{}, a.internal("python image", err)
 	}
@@ -367,27 +367,4 @@ func (w *tailWriter) Write(p []byte) (int, error) {
 		w.buf.Write(rest)
 	}
 	return len(p), nil
-}
-
-// ensurePythonImage — image yöq bölsa yiğiladi (birinçi iş biroz uzoq).
-func (a *Agent) ensurePythonImage(ctx context.Context) error {
-	image := pyrun.Image()
-	if _, err := a.dockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
-		return nil
-	}
-	a.dev.build.Lock()
-	defer a.dev.build.Unlock()
-	if _, err := a.dockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
-		return nil
-	}
-	dir, err := writeContext(filepath.Join(a.cfg.StateDir, "build"), "python-", pyrun.BuildFiles())
-	if err != nil {
-		return err
-	}
-	defer func() { _ = os.RemoveAll(dir) }()
-	var out bytes.Buffer
-	if err := a.docker(ctx, &limitWriter{buf: &out, left: 64 << 10}, "build", "-q", "-t", image, "--label", pyLabel+".image=1", dir); err != nil {
-		return errors.New(tail(out.String(), 500))
-	}
-	return nil
 }

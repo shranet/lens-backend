@@ -69,11 +69,17 @@ type Agent struct {
 	pySem     chan struct{}
 	pyLongSem chan struct{}
 	pyJobs    pyJobs
+	// gitSem — bir vaqtda işlaydigan git körsatkiç konteynerlari.
+	gitSem chan struct{}
+	// gitRun — git körsatkiç skripti (runGitView; testda konteynersiz).
+	gitRun func(ctx context.Context, folder string, args []string) ([]byte, error)
 }
 
 func New(cfg Config, log *slog.Logger) *Agent {
-	return &Agent{cfg: cfg, log: log, dbSem: make(chan struct{}, 4), logSem: make(chan struct{}, 3), askSem: make(chan struct{}, 2),
-		pySem: make(chan struct{}, 2), pyLongSem: make(chan struct{}, 2)}
+	a := &Agent{cfg: cfg, log: log, dbSem: make(chan struct{}, 4), logSem: make(chan struct{}, 3), askSem: make(chan struct{}, 2),
+		pySem: make(chan struct{}, 2), pyLongSem: make(chan struct{}, 2), gitSem: make(chan struct{}, 3)}
+	a.gitRun = a.runGitView
+	return a
 }
 
 // setGroup — bola jarayon öz guruhida; ctx tugasa butun guruh öldiriladi (ssh, docker build qoldiqlari qolmasin).
@@ -205,6 +211,15 @@ func (a *Agent) routes() http.Handler {
 	}))
 	mux.HandleFunc("POST /v1/ask/files", handle(a, func(ctx context.Context, req agentapi.AskFilesRequest) (any, error) {
 		return a.handleAskFiles(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/git/changes", handle(a, func(ctx context.Context, req agentapi.GitChangesRequest) (any, error) {
+		return a.handleGitChanges(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/git/commit", handle(a, func(ctx context.Context, req agentapi.GitCommitRequest) (any, error) {
+		return a.handleGitCommit(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/git/file", handle(a, func(ctx context.Context, req agentapi.GitFileRequest) (any, error) {
+		return a.handleGitFile(ctx, req)
 	}))
 	mux.HandleFunc("GET /v1/scripts", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, a.scripts(r.Context()))
