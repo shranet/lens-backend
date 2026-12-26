@@ -425,6 +425,27 @@ type GitFileRequest struct {
 	OldPath string `json:"old_path"`
 }
 
+// GitSaveRequest — tanlangan fayllarni (GitFile.Path) commit qiliş. Head — panel körgan HEAD (böş — hali commit yöq).
+type GitSaveRequest struct {
+	Folder  string   `json:"folder"`
+	Repo    string   `json:"repo"`
+	Head    string   `json:"head"`
+	Message string   `json:"message"`
+	Paths   []string `json:"paths"`
+}
+
+// GitSaved — yangi HEAD.
+type GitSaved struct {
+	Head string `json:"head"`
+}
+
+// GitPushRequest — hozirgi branch ni origin ga push qiliş (Head — panel körgan HEAD).
+type GitPushRequest struct {
+	Folder string `json:"folder"`
+	Repo   string `json:"repo"`
+	Head   string `json:"head"`
+}
+
 // Fayl holati (GitFile.Status).
 const (
 	GitAdded    = "A"
@@ -459,7 +480,10 @@ type GitRepo struct {
 	Files     []GitFile   `json:"files"`
 	Commits   []GitCommit `json:"commits"`
 	Truncated bool        `json:"truncated,omitempty"`
-	Error     string      `json:"error,omitempty"`
+	// Unpushed — origin da yöq commitlar soni; CanPush — paneldan push işlaydi (branch da, origin — GitHub SSH).
+	Unpushed int    `json:"unpushed"`
+	CanPush  bool   `json:"can_push"`
+	Error    string `json:"error,omitempty"`
 }
 
 type GitChanges struct {

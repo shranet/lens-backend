@@ -36,7 +36,22 @@ func TestGitDiff(t *testing.T) {
 			t.Errorf("kirmagan %q: %d", p, code)
 		}
 	}
-	if _, audit := admin.do("GET", "/api/admin/audit", nil); !strings.Contains(audit, "git_diff") {
+	for p, body := range map[string]map[string]any{
+		"/commit": {"repo": "shop-backend", "head": "x", "message": "m", "paths": []string{"main.go"}},
+		"/push":   {"repo": "shop-backend", "head": "x"},
+	} {
+		if code, out := ali.do("POST", "/api/projects/ruvex-shop/git"+p, body); code != 200 {
+			t.Errorf("aʼzo %q: %d %s", p, code, out)
+		}
+		if code, _ := vali.do("POST", "/api/projects/ruvex-shop/git"+p, body); code != 404 {
+			t.Errorf("begona user %q: %d", p, code)
+		}
+		if code, _ := e.client().do("POST", "/api/projects/ruvex-shop/git"+p, body); code != 401 {
+			t.Errorf("kirmagan %q: %d", p, code)
+		}
+	}
+	if _, audit := admin.do("GET", "/api/admin/audit", nil); !strings.Contains(audit, "git_diff") ||
+		!strings.Contains(audit, "git_commit") || !strings.Contains(audit, "git_push") {
 		t.Errorf("audit: %s", audit)
 	}
 }

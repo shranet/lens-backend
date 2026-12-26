@@ -124,7 +124,7 @@ func (a *Agent) handleAsk(ctx context.Context, req agentapi.AskRequest) (agentap
 	if err != nil {
 		return agentapi.AskResult{}, a.internal("tahlil nusxasi", err)
 	}
-	if err := a.ensureToolImage(ctx, analyst.Image(), "analyst-", askLabel, analyst.BuildFiles()); err != nil {
+	if err := a.ensureToolImage(ctx, "", analyst.Image(), "analyst-", askLabel, analyst.BuildFiles()); err != nil {
 		return agentapi.AskResult{}, a.internal("tahlilçi image", err)
 	}
 	lock.RLock()
@@ -176,14 +176,14 @@ func (a *Agent) runAnalyst(ctx context.Context, folder, question string) ([]byte
 	return stdout.Bytes(), err
 }
 
-// ensureToolImage — image yöq bölsa files dan yiğiladi (birinçi sörov biroz uzoq).
-func (a *Agent) ensureToolImage(ctx context.Context, image, prefix, label string, files map[string]string) error {
-	if _, err := a.dockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
+// ensureToolImage — image yöq bölsa files dan yiğiladi (birinçi sörov biroz uzoq). host — docker ("" — agentniki).
+func (a *Agent) ensureToolImage(ctx context.Context, host, image, prefix, label string, files map[string]string) error {
+	if _, err := runDockerOut(ctx, host, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
 		return nil
 	}
 	a.dev.build.Lock()
 	defer a.dev.build.Unlock()
-	if _, err := a.dockerOut(ctx, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
+	if _, err := runDockerOut(ctx, host, "image", "inspect", "--format", "{{.Id}}", image); err == nil {
 		return nil
 	}
 	dir, err := writeContext(filepath.Join(a.cfg.StateDir, "build"), prefix, files)
@@ -192,7 +192,7 @@ func (a *Agent) ensureToolImage(ctx context.Context, image, prefix, label string
 	}
 	defer func() { _ = os.RemoveAll(dir) }()
 	var out bytes.Buffer
-	if err := a.docker(ctx, &limitWriter{buf: &out, left: 64 << 10}, "build", "-q", "-t", image, "--label", label+".image=1", dir); err != nil {
+	if err := runDocker(ctx, host, &limitWriter{buf: &out, left: 64 << 10}, "build", "-q", "-t", image, "--label", label+".image=1", dir); err != nil {
 		return errors.New(tail(out.String(), 500))
 	}
 	return nil

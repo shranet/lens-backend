@@ -16,7 +16,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -45,7 +44,7 @@ const (
 	gitBinaryProbe = 8000
 
 	gitDockerfile = `FROM alpine:3.24.4
-RUN --mount=type=cache,id=apk-cache,target=/var/cache/apk,sharing=locked apk add git
+RUN --mount=type=cache,id=apk-cache,target=/var/cache/apk,sharing=locked apk add git openssh-client-default
 `
 )
 
@@ -173,7 +172,7 @@ func (a *Agent) gitView(ctx context.Context, folder string, args ...string) (git
 	case <-ctx.Done():
 		return nil, failure(agentapi.CodeBusy, "git band — keyinroq")
 	}
-	out, err := a.gitRun(ctx, folder, args)
+	out, err := a.gitRun(ctx, gitJob{folder: folder, script: gitViewScript, wait: gitViewWait, args: args})
 	if errors.Is(err, context.DeadlineExceeded) {
 		return nil, failure(agentapi.CodeInternal, "git bir daqiqada ulgurmadi")
 	}
@@ -187,37 +186,61 @@ func (a *Agent) gitView(ctx context.Context, folder string, args ...string) (git
 	return secs, nil
 }
 
-// runGitView — sandbox. Papka dev docker dagi haqiqiy yöl bilan ulanadi (git worktree lar töliq yöl yozadi).
-func (a *Agent) runGitView(ctx context.Context, folder string, view []string) ([]byte, error) {
-	if err := a.ensureToolImage(ctx, gitImage(), "git-", gitLabel, map[string]string{"Dockerfile": gitDockerfile}); err != nil {
+// gitJob — bitta sandbox işi. host — docker ("" — agentniki); write, network va mounts — faqat commit/push da.
+type gitJob struct {
+	host    string
+	folder  string
+	script  string
+	args    []string
+	stdin   string
+	env     []string
+	mounts  []string
+	write   bool
+	network bool
+	wait    time.Duration
+}
+
+// runGit — sandbox. Papka dev docker dagi haqiqiy yöl bilan ulanadi (git worktree lar töliq yöl yozadi). Xatoda ham
+// stdout qaytadi.
+func (a *Agent) runGit(ctx context.Context, job gitJob) ([]byte, error) {
+	if err := a.ensureToolImage(ctx, job.host, gitImage(), "git-", gitLabel, map[string]string{"Dockerfile": gitDockerfile}); err != nil {
 		return nil, fmt.Errorf("image: %w", err)
 	}
-	ctx, cancel := context.WithTimeout(ctx, gitViewWait)
+	ctx, cancel := context.WithTimeout(ctx, job.wait)
 	defer cancel()
 	b := make([]byte, 6)
 	_, _ = rand.Read(b)
 	name := "slens-git-" + hex.EncodeToString(b)
-	dst := filepath.Join(a.cfg.DevProjectsDir, folder)
-	args := []string{"run", "--rm", "--name", name, "--label", gitLabel + "=" + folder,
-		"--network", "none", "--read-only", "--tmpfs", "/tmp:rw,size=64m", "-e", "HOME=/tmp",
+	dst := filepath.Join(a.cfg.DevProjectsDir, job.folder)
+	args := []string{"run", "--rm", "-i", "--name", name, "--label", gitLabel + "=" + job.folder,
+		"--read-only", "--tmpfs", "/tmp:rw,size=64m", "-e", "HOME=/tmp",
 		"--cap-drop", "ALL", "--security-opt", "no-new-privileges:true", "--log-driver", "none",
 		"--memory", gitMemory, "--memory-swap", gitMemory, "--cpus", gitCPUs, "--pids-limit", gitPids,
-		"--mount", "type=bind,src=" + filepath.Join(a.cfg.ProjectsDir, folder) + ",dst=" + dst + ",readonly",
-		gitImage(), "sh", "-c", gitViewScript, "gitview", dst}
-	cmd := exec.CommandContext(ctx, "docker", append(args, view...)...)
+		"--mount", a.gitMount(job, dst)}
+	if !job.network {
+		args = append(args, "--network", "none")
+	}
+	for _, m := range job.mounts {
+		args = append(args, "--mount", m)
+	}
+	for _, e := range job.env {
+		args = append(args, "-e", e)
+	}
+	args = append(args, gitImage(), "sh", "-c", job.script, "git", dst)
+	cmd := dockerCmd(ctx, job.host, append(args, job.args...)...)
 	var stdout, stderr bytes.Buffer
+	cmd.Stdin = strings.NewReader(job.stdin)
 	cmd.Stdout = &limitWriter{buf: &stdout, left: gitMaxOutput}
 	cmd.Stderr = &limitWriter{buf: &stderr, left: 16 << 10}
-	setGroup(cmd)
 	err := cmd.Run()
 	if ctx.Err() != nil {
 		rctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		_ = exec.CommandContext(rctx, "docker", "rm", "-f", name).Run()
+		_ = dockerCmd(rctx, job.host, "rm", "-f", name).Run()
 		return nil, ctx.Err()
 	}
 	if err != nil {
-		return nil, fmt.Errorf("%w: %s", err, tail(stderr.String(), 500))
+		return stdout.Bytes(), fmt.Errorf("%w: %s", err, tail(stderr.String(), 500))
 	}
 	return stdout.Bytes(), nil
 }
@@ -240,6 +263,8 @@ func (s gitSections) get(name string) gitSection {
 	}
 	return gitSection{name: name, rc: 1}
 }
+
+func (s gitSections) text(name string) string { return strings.TrimSpace(string(s.get(name).body)) }
 
 func parseGitSections(out []byte) (gitSections, error) {
 	r := bufio.NewReader(bytes.NewReader(out))
@@ -286,8 +311,9 @@ func parseRepo(secs gitSections, m *analyst.Matcher) (agentapi.GitRepo, error) {
 		r.Error = "git repo öqilmadi"
 		return r, nil
 	}
-	r.Head = strings.TrimSpace(string(secs.get("head").body))
-	r.Branch = strings.TrimSpace(string(secs.get("branch").body))
+	r.Head, r.Branch = secs.text("head"), secs.text("branch")
+	r.Unpushed, _ = strconv.Atoi(secs.text("unpushed"))
+	r.CanPush = r.Branch != "" && gitRemote.MatchString(secs.text("remote"))
 	var err error
 	if r.Files, r.Truncated, err = parseFiles(secs, r.Name, m); err != nil {
 		return r, err

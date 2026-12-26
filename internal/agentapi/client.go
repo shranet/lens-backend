@@ -219,3 +219,14 @@ func (c *Client) GitFile(ctx context.Context, req GitFileRequest) (GitFileConten
 	var r GitFileContent
 	return r, c.do(ctx, http.MethodPost, "/v1/git/file", req, &r)
 }
+
+// GitSave — tanlangan fayllarni commit qiliş.
+func (c *Client) GitSave(ctx context.Context, req GitSaveRequest) (GitSaved, error) {
+	var r GitSaved
+	return r, c.do(ctx, http.MethodPost, "/v1/git/save", req, &r)
+}
+
+// GitPush — hozirgi branch ni origin ga.
+func (c *Client) GitPush(ctx context.Context, req GitPushRequest) error {
+	return c.do(ctx, http.MethodPost, "/v1/git/push", req, nil)
+}

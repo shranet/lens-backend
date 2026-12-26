@@ -82,6 +82,9 @@ changes)
 		section check 1000 g rev-parse --git-dir
 		section head 1000 g rev-parse -q --verify 'HEAD^{commit}'
 		section branch 1000 g symbolic-ref -q --short HEAD
+		section remote 1000 g config --get remote.origin.url
+		section objects 4096 g rev-parse --path-format=absolute --git-path objects
+		section unpushed 1000 g rev-list --count HEAD --not --remotes=origin
 		section diff $MAX_LIST diff_list "$(work_base)"
 		section untracked $MAX_LIST untracked
 		section log $MAX_LOG g log -z -n $MAX_COMMITS --no-show-signature --no-color --format='%H%x1f%an%x1f%ct%x1f%s'

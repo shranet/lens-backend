@@ -71,14 +71,14 @@ type Agent struct {
 	pyJobs    pyJobs
 	// gitSem — bir vaqtda işlaydigan git körsatkiç konteynerlari.
 	gitSem chan struct{}
-	// gitRun — git körsatkiç skripti (runGitView; testda konteynersiz).
-	gitRun func(ctx context.Context, folder string, args []string) ([]byte, error)
+	// gitRun — git skriptlari (runGit; testda konteynersiz).
+	gitRun func(ctx context.Context, job gitJob) ([]byte, error)
 }
 
 func New(cfg Config, log *slog.Logger) *Agent {
 	a := &Agent{cfg: cfg, log: log, dbSem: make(chan struct{}, 4), logSem: make(chan struct{}, 3), askSem: make(chan struct{}, 2),
 		pySem: make(chan struct{}, 2), pyLongSem: make(chan struct{}, 2), gitSem: make(chan struct{}, 3)}
-	a.gitRun = a.runGitView
+	a.gitRun = a.runGit
 	return a
 }
 
@@ -220,6 +220,12 @@ func (a *Agent) routes() http.Handler {
 	}))
 	mux.HandleFunc("POST /v1/git/file", handle(a, func(ctx context.Context, req agentapi.GitFileRequest) (any, error) {
 		return a.handleGitFile(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/git/save", handle(a, func(ctx context.Context, req agentapi.GitSaveRequest) (any, error) {
+		return a.handleGitSave(ctx, req)
+	}))
+	mux.HandleFunc("POST /v1/git/push", handle(a, func(ctx context.Context, req agentapi.GitPushRequest) (any, error) {
+		return a.handleGitPush(ctx, req)
 	}))
 	mux.HandleFunc("GET /v1/scripts", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, a.scripts(r.Context()))

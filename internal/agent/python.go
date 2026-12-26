@@ -75,7 +75,7 @@ func (a *Agent) pyStart(ctx context.Context, req agentapi.PythonRequest) (agenta
 	default:
 		return agentapi.PythonStarted{}, failure(agentapi.CodeBusy, "Python işlari band — biroz kuting.")
 	}
-	if err := a.ensureToolImage(ctx, pyrun.Image(), "python-", pyLabel, pyrun.BuildFiles()); err != nil {
+	if err := a.ensureToolImage(ctx, "", pyrun.Image(), "python-", pyLabel, pyrun.BuildFiles()); err != nil {
 		<-sem
 		return agentapi.PythonStarted{}, a.internal("python image", err)
 	}

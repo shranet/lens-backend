@@ -22,11 +22,11 @@ const basePath = VenvDir + "/bin:/usr/local/go/bin:/root/go/bin:/usr/local/sbin:
 func GoImage(v string) string   { return "golang:" + v + "-trixie" }
 func NodeImage(v string) string { return "node:" + v + "-trixie-slim" }
 
-// githubKnownHosts — github.com host kalitlari (2026-12-11 da ssh-keyscan bilan olingan, barmoq izlari GitHub ning
+// GithubKnownHosts — github.com host kalitlari (2026-12-11 da ssh-keyscan bilan olingan, barmoq izlari GitHub ning
 // rasmiy röyxati bilan bir xil: ED25519 SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU, ECDSA
 // SHA256:p2QAMXNIC1TJYWeIOttrVc98/R1BUFWu3/LiyKgUfQM, RSA SHA256:uNiVztksCsDhcc0u9e8BujQXVUpKZIDTMczCvj3tD2s): git push
 // birinçi ulanişda kalit söramaydi va almaştirilgan kalitga ulanmaydi.
-const githubKnownHosts = `github.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=
+const GithubKnownHosts = `github.com ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBEmKSENjQEezOmxkZMy7opKgwFB9nkt5YRrYMjNuG5N87uRgg6CLrbo5wAdT/y6v0mKV0U2w0WZ2YB/++Tpockg=
 github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl
 github.com ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQCj7ndNxQowgcQnjshcLrqPEiiphnt+VTTvDP6mHBL9j1aNUkY4Ue1gvwnGLVlOhGeYrnZaMgRK6+PKCUXaDbC7qtbW8gIkhL7aGCsOr/C56SJMy/BCZfxd1nWzAOxSDPgVsmerOBYfNqltV9/hWCqBywINIR+5dIg6JTJ72pcEpEjcYgXkE2YEFXV1JHnsKgbLWNlhScqb2UmyRkQyytRLtL+38TGxkxCflmO+5Z8CSSNY7GidjMIZ7Q4zMjA2n1nGrlTDkzwDCsw+wqFPGQA179cnfGWOWRVruj16z6XyvxvjJwbz0wQZ75XK5tKSb7FNyeIEs4TT4jk+S4dhPeAUC5y+bDYirYgM4GC7uEnztnZyaVWQ7B381AK4Qdrwt51ZqExKbQpTUNn+EjqoTwvqNj4kqx5QUCI0ThS/YkOxJCXmPUWZbhjpCg56i+2aB6CmK2JGhn57K5mj0MNdBXA4/WnwH6XoPWJzK5Nyu2zB3nAZp+S5hpQs+p1vN1/wsjk=
 `
@@ -44,7 +44,7 @@ func BuildFiles(c Config, reqs ...string) map[string]string {
 		FileEntrypoint:  entrypoint(c.IDE),
 		FileProfile:     profile(c.Env),
 		FileEnvironment: environment(c.Env),
-		FileKnownHosts:  githubKnownHosts,
+		FileKnownHosts:  GithubKnownHosts,
 	}
 	for i, r := range reqs {
 		f[requirementsFile(i)] = r

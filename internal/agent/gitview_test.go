@@ -16,8 +16,11 @@ import (
 func gitAgent(t *testing.T, root string) *Agent {
 	t.Helper()
 	a := New(Config{ProjectsDir: root}, slog.New(slog.DiscardHandler))
-	a.gitRun = func(ctx context.Context, folder string, args []string) ([]byte, error) {
-		return exec.CommandContext(ctx, "sh", append([]string{"-c", gitViewScript, "gitview", filepath.Join(root, folder)}, args...)...).Output()
+	a.gitRun = func(ctx context.Context, job gitJob) ([]byte, error) {
+		cmd := exec.CommandContext(ctx, "sh", append([]string{"-c", job.script, "git", filepath.Join(root, job.folder)}, job.args...)...)
+		cmd.Stdin = strings.NewReader(job.stdin)
+		cmd.Env = append(os.Environ(), job.env...)
+		return cmd.Output()
 	}
 	return a
 }
